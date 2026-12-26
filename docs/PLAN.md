@@ -453,8 +453,8 @@ Demande de l'utilisateur : « On peut les placer où on veut sur le plateau et o
 
 - **Placement libre.** Le plateau est une surface en deux dimensions, plus grande que l'écran. Une combinaison reste exactement là où on la lâche. Aucun rangement automatique en lignes.
 - **Déplacer** une combinaison entière en la tirant par son bord, même sans rien jouer.
-- **Se promener** : glisser sur le fond vide, au doigt ou à la souris. Sur PC, aussi avec la molette et les flèches.
-- **Zoomer** : pincer à deux doigts, ou Ctrl + molette, centré sur les doigts ou le curseur. Double toucher sur le fond : voir tout le plateau.
+- **Deux doigts : la vue.** Glisser à deux doigts pour se promener, pincer pour zoomer, les deux en même temps. Double toucher sur le fond : voir tout le plateau. Sur PC : molette pour zoomer autour du curseur, clic du milieu ou Espace + glisser pour se promener, flèches au clavier.
+- **Un doigt : les tuiles.** Sur une tuile, on la tire. Sur le fond vide, on trace un **lasso** : on entoure les tuiles voulues, elles se sélectionnent, et tirer l'une d'elles les déplace toutes. À la souris, pareil avec le bouton gauche. Toucher le fond vide annule la sélection. L'utilisateur n'est pas sûr que ce soit utile : le faire simplement, à la fin de B2b, puis lui demander après essai.
 - **En tirant une tuile près d'un bord**, le plateau défile, pour la poser plus loin.
 - **Pas de chevauchement** : si l'on lâche trop près d'une combinaison sans se coller, la nouvelle s'écarte juste assez.
 - **Stabilité** : les places sont gardées d'un tour à l'autre et avec la sauvegarde. Le coup d'un bot ne bouge que les combinaisons qu'il modifie ; ses nouvelles combinaisons vont dans un espace vide proche, et la vue les montre si elles sont hors de l'écran.
@@ -469,13 +469,21 @@ Quatre degrés, pour aider sans donner la réponse : « tu peux jouer », puis l
 
 ### Apparence
 
-- Une identité propre, avec des tuiles très lisibles. Le choix visuel se fera sur maquette au début du lot B2.
+- Une identité propre, avec des tuiles très lisibles.
+- **Grosse refonte visuelle (B19), demandée par l'utilisateur : « vraiment beaucoup » d'améliorations.** L'apparence actuelle ne lui plaît pas ; elle sert de base de travail, pas de style définitif. À couvrir :
+  - tuiles avec matière, relief, ombres et reflets, qui donnent envie de les toucher ;
+  - plateau et chevalet avec une vraie texture et une lumière cohérente ;
+  - mouvements : tuiles qui se soulèvent, se collent avec un petit choc, glissent lors du coup d'un bot, distribution au début, célébration de la victoire ;
+  - accueil, menus, fin de partie, profil et analyseur dessinés comme un vrai jeu, pas comme un formulaire ;
+  - avatars des bots, icônes, typographie, écran de lancement et icône de l'application ;
+  - thèmes réellement différents, pas seulement des couleurs changées.
+  Montrer d'abord des captures de plusieurs directions à l'utilisateur, qui choisit.
 - Thèmes clair, sombre et table en bois ; plusieurs dessins de tuiles.
 - Sons et vibrations réglables séparément.
 
 ### Accessibilité
 
-- Chaque couleur a aussi un **symbole** : jamais de couleur seule.
+- **Mode daltonien**, dans les réglages : ajoute un symbole à chaque couleur. **Désactivé par défaut**, à la demande de l'utilisateur. Les quatre couleurs doivent donc être bien distinctes sans lui, et la lecture d'écran annonce toujours la couleur.
 - Tuiles agrandissables, zones tactiles de 44 px minimum, animations réductibles.
 - Lecture d'écran et parcours clavier complets.
 - Français d'abord, puis anglais ; tous les textes sont dans des fichiers de langue.
