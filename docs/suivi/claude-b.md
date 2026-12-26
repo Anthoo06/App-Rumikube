@@ -21,6 +21,7 @@ Branche : `claude/awesome-mendel-mexdht`
 | B9 | terminé : bilan de partie (`#/bilan`), ouvert depuis la fin de partie et l'historique. Courbe de mes tours, parcourue au doigt, à la souris ou au clavier, précision, chance, catégories, trois moments clés qui ouvrent l'analyse. Calculé une fois puis gardé (table `reviews`, version 2 de la base). Reste « M'entraîner sur mes erreurs », qui attend l'écran d'exercices (B11) |
 | B11 | terminé : écran « S'entraîner », 11 types, modes normal, 3 minutes, 3 vies et zen, trois aides, solution montrée, « Rejouer mes erreurs » depuis le bilan. Claude A fait B8, et B12 avec mon accord |
 | B13 | terminé : six leçons (`src/training/lessons.ts`), une phrase et un geste par étape, puis cinq exercices faciles du même thème. Chaque étape est vérifiée par le moteur dans les tests. Leçons finies gardées par profil (base en version 4) |
+| B14 | en cours : Elo, titres, courbes, statistiques |
 | Règles réglables | terminé : « Tierce pour ouvrir » (franche par défaut, avec ou sans joker, aucune) et « Après avoir pioché » (tour fini par défaut, ou on peut jouer) dans Nouvelle partie ; messages de la table, bouton « Terminer », analyse, exercices et leçons à jour. `rulesOf` et `DEFAULT_RULES` dans `match.ts` : à utiliser partout au lieu de recopier les champs. Elo (à venir) : seulement si `rulesOf(setup)` vaut `DEFAULT_RULES`, temps mis à part |
 | B0b | terminé : installés et ouverts dans GitHub Actions sur Windows et sur un émulateur Android 14, le moteur natif y rend le même contrôle que `self-test.txt` |
 
