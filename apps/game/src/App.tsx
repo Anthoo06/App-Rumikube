@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useRoute, type Route } from './router';
+import { AnalysisScreen } from './screens/AnalysisScreen';
 import { GameScreen } from './screens/GameScreen';
 import { History } from './screens/History';
 import { Home } from './screens/Home';
@@ -11,7 +12,7 @@ import { appearanceOf, useSettings } from './settings';
 import { useLanguage } from './useText';
 
 const SCREENS: Record<Route, () => React.JSX.Element | null> = {
-  home: Home, new: NewGame, game: GameScreen, table: PracticeTable, history: History, profiles: Profiles, settings: SettingsScreen,
+  home: Home, new: NewGame, game: GameScreen, table: PracticeTable, history: History, profiles: Profiles, settings: SettingsScreen, analysis: AnalysisScreen,
 };
 
 /** Reporte les réglages sur la page : le CSS s'appuie sur ces attributs. */

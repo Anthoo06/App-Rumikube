@@ -137,6 +137,8 @@ export class Storage {
     return this.#games.where(index).between([...prefix, Dexie.minKey], [...prefix, Dexie.maxKey]).reverse().limit(limit).toArray();
   }
 
+  game = (id: string): Promise<SavedGame | undefined> => this.#games.get(id);
+
   async setFavorite(gameId: string, favorite: boolean): Promise<void> {
     await this.#games.update(gameId, { favorite: favorite ? 1 : 0 });
   }

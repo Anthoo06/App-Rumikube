@@ -22,7 +22,7 @@
 .who { display: grid; font-size: 17px; }
 .who small { font-size: 13px; }
 .pool { display: grid; justify-items: center; gap: 4px; font-size: 13px; }
-.clock { min-width: 58px; padding: 6px 8px; border-radius: var(--radius); background: var(--field-bg); color: var(--field-ink); font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; }
+.clock { min-width: 58px; padding: 6px 8px; border-radius: var(--radius); background: var(--field-bg); color: var(--field-ink); font-size: 18px; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; text-align: center; }
 .clock[data-short] { background: var(--wrong); color: var(--wrong-ink); }
 .menu-button { flex: none; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: var(--radius); background: var(--btn-bg); color: var(--btn-ink); box-shadow: var(--btn-shadow); cursor: pointer; }
 .menu-button svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }

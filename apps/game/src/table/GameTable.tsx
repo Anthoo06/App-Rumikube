@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { kindOf, type EngineMove, type TableSet, type TileId } from '@rumikube/bridge';
 import { applyStep } from '../game/steps';
 import type { TextKey } from '../i18n';
-import { Avatar, faceOfPlayer } from '../ui/Avatar';
+import { Avatar, type Face } from '../ui/Avatar';
 import { Tile } from '../ui/Tile';
 import { useLanguage, useText } from '../useText';
 import { hintMessage, hintTiles, type Hint } from './hint';
@@ -21,7 +21,7 @@ import { boxOf, finishMoves, measureTiles, useDrag, type Lifted, type Snapshot }
 import { useFit } from './useFit';
 import './GameTable.css';
 
-export interface TablePlayer { name: string; level?: number; tiles: number; active?: boolean }
+export interface TablePlayer { name: string; face: Face; level?: number; tiles: number; active?: boolean }
 
 interface GameTableProps {
   rules: Rules;
@@ -44,7 +44,13 @@ interface GameTableProps {
   clock?: ReactNode;
   /** Rend faux si les règles refusent ce coup. */
   onPlay: (table: TableSet[]) => boolean;
-  onDraw: () => void;
+  /** Absent : on ne pioche pas ici. */
+  onDraw?: () => void;
+  playLabel?: string;
+  /** Quoi faire quand rien n'est encore posé. */
+  idle?: string;
+  /** À côté de la table, ou dessous sur un petit écran. Laisse la place aux boutons pendant un essai. */
+  panel?: ReactNode;
   /** Le meilleur coup depuis le début du tour, ou null. Absent : pas de conseils. */
   onHint?: (() => Promise<EngineMove | null>) | undefined;
 }
@@ -75,6 +81,7 @@ function comfortableSize(): number {
 const ARROW_PAN = 60;
 /** Entre deux étapes de la solution, le temps de suivre. */
 const STEP_PAUSE = 650;
+const NOTICE_TIME = 3500;
 /** En largeurs de tuile. */
 const HARMLESS_OVERHANG = 0.6;
 const WORLD_STYLE = { '--tile-width': `${WORLD_TILE}px`, '--tile-scale': 1, '--gap': GAP, '--pad-x': PAD_X, '--pad-y': PAD_Y } as CSSProperties;
@@ -83,7 +90,7 @@ const RACK_WIDTHS = [54, 51, 48, 45, 42, 39, 36];
 const isAnimated = () =>
   document.documentElement.dataset.motion !== 'reduced' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poolCount, lastTiles, drawn, places: savedPlaces, onPlaces, menu, clock, onPlay, onDraw, onHint }: GameTableProps) {
+export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poolCount, lastTiles, drawn, places: savedPlaces, onPlaces, menu, clock, onPlay, onDraw, playLabel, idle, panel, onHint }: GameTableProps) {
   const text = useText();
   const language = useLanguage();
   const root = useRef<HTMLElement>(null);
@@ -333,8 +340,16 @@ export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poo
     return () => clearTimeout(timer);
   }, [solution, turn, camera]);
 
+  // Dans l'analyse, l'avis couvre le panneau : il s'efface seul.
+  const hasPanel = panel !== undefined;
+  useEffect(() => {
+    if (!hasPanel || !notice) return;
+    const timer = setTimeout(() => setNotice(null), NOTICE_TIME);
+    return () => clearTimeout(timer);
+  }, [hasPanel, notice]);
+
   const draw = () => {
-    if (!myTurn) return;
+    if (!myTurn || !onDraw) return;
     if (placedSome) setNotice('table.notice.draw-after-reset');
     else onDraw();
   };
@@ -411,18 +426,20 @@ export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poo
     : notice ? text(notice)
     : hint && !isHintRead ? hintMessage(language, hint, start.table)
     : news && turn.table === start.table ? news
+    : idle && problem?.code === 'nothing-played' ? idle
     : problem ? text(`table.problem.${problem.code}`, { ...problem })
     : text('table.ready');
 
   return (
-    <section ref={root} className="game" data-waiting={!isMyTurn || undefined} data-dragging={held !== null || undefined}>
+    <section ref={root} className="game" data-waiting={!isMyTurn || undefined} data-dragging={held !== null || undefined}
+      data-panel={panel ? 'yes' : undefined} data-draft={turn.table !== start.table || selected.length > 0 || undefined} data-notice={notice !== null || undefined}>
       <header className="players">
         {menu}
         <div className="seats">
           {opponents.map((player) => (
             <span key={player.name} className="player" data-active={player.active || undefined}>
               <span className="coin">
-                <Avatar face={faceOfPlayer({ kind: 'bot', name: player.name })} />
+                <Avatar face={player.face} />
                 <b className="count">{player.tiles}</b>
               </span>{' '}
               <span className="who">
@@ -481,10 +498,12 @@ export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poo
           <IconButton icon="tidy" label={text('table.tidy')} disabled={!myTurn || turn.table.length === 0} onClick={tidyUp} />
         </div>
         <div className="turn-end">
-          <button type="button" className="draw" disabled={!myTurn} aria-disabled={placedSome} onClick={draw}>{text(poolCount > 0 ? 'table.draw' : 'table.pass')}</button>
-          <button type="button" className="play" disabled={!myTurn || problem !== null} onClick={play}>{text('table.play')}</button>
+          {onDraw ? <button type="button" className="draw" disabled={!myTurn} aria-disabled={placedSome} onClick={draw}>{text(poolCount > 0 ? 'table.draw' : 'table.pass')}</button> : null}
+          <button type="button" className="play" disabled={!myTurn || problem !== null} onClick={play}>{playLabel ?? text('table.play')}</button>
         </div>
       </div>
+
+      {panel}
 
       {held ? (
         <>

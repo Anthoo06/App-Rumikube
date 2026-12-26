@@ -1,8 +1,9 @@
 // La partie ouverte dans l'application.
 import { create } from 'zustand';
-import { createEngine, initCore } from '@rumikube/bridge';
+import { initCore } from '@rumikube/bridge';
 import { useSettings, type Settings } from '../settings';
 import { storage } from '../storage/storage';
+import { getEngine } from './engine';
 import { nextRound, startMatch, type GameSetup, type Match } from './match';
 import { GameSession, type SessionOptions } from './session';
 
@@ -25,12 +26,6 @@ function pause(moment: 'thinking' | 'step', signal: AbortSignal): Promise<void> 
     }, { once: true });
   });
 }
-
-const engine = () => {
-  shared ??= createEngine();
-  return shared;
-};
-let shared: ReturnType<typeof createEngine> | undefined;
 
 interface CurrentGame {
   session: GameSession | null;
@@ -62,7 +57,7 @@ export const useCurrentGame = create<CurrentGame>()((set, get) => {
     const onChange: SessionOptions['onChange'] = (next, result) => {
       if (profileId) void attempt(() => storage.saveMatch(profileId, next, result));
     };
-    const session = new GameSession({ core, engine: await engine(), match, pause, onChange });
+    const session = new GameSession({ core, engine: await getEngine(), match, pause, onChange });
     onChange(match, session.view().state.result);
     set({ session });
     session.start();

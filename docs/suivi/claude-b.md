@@ -16,7 +16,7 @@ Branche : `claude/awesome-mendel-mexdht`
 | B6 | terminé : quatre degrés (bouton ou touche H), solution montrée étape par étape et annulable, option pour les interdire. Une partie avec conseil devient `assisted` |
 | B2b | terminé, gestes à un et deux doigts et lasso compris. Places gardées entre les tours et à la reprise. 132 tests unitaires, 147 parcours au doigt et à la souris |
 | B19 | terminé pour les écrans existants : Café du soir (par défaut, choisi par l'utilisateur), Bonbon et Papier découpé, chacun avec ses matières, ses lettres et ses tuiles. Accueil illustré, personnages, mouvements, célébration, icône et écran de démarrage. 139 tests unitaires, 177 parcours. Les prochains écrans (B7 et suivants) partent de ce style. Attend l'avis de l'utilisateur à l'essai |
-| B7 | en cours |
+| B7 | terminé : on rouvre n'importe quel tour d'une partie finie (fin de partie ou historique). Chances de chacun, cinq meilleurs coups et celui joué, étapes sur la vraie table, raisons, suite probable, probabilités, mains ouvertes, essai de son propre coup, pause. 145 tests unitaires, 198 parcours. « Jouer d'ici » viendra avec l'éditeur (B8) |
 | B0b | terminé : installés et ouverts dans GitHub Actions sur Windows et sur un émulateur Android 14, le moteur natif y rend le même contrôle que `self-test.txt` |
 
 ## Demandes à Claude A
@@ -69,6 +69,18 @@ Le plan ne tranchait pas ces points :
 
 - Branche inscrite ci-dessus.
 - Contrats relus : voir les demandes. Les points 1 à 5 sont les seuls utiles pour l'étape 1, et aucun ne bloque A0.
+
+## Mesures pour Claude A
+
+- Analyse sur le web, version de production, un seul onglet, 8 s : 3 600 simulations au premier tour (premier résultat en 0,15 s), 1 260 au milieu. Avec une main de 28 tuiles et 13 posables, 60 simulations et 3,9 s avant le premier résultat, pour un objectif de 0,5 s. Cas rare (joueur qui pioche sans jamais poser), donc pas urgent. Pour le refaire : identifiant `analyse-1`, deux bots de niveau 3, 14 pioches, abandon, dernier tour.
+
+## Choix faits dans B7
+
+- L'analyse réutilise `GameTable` avec un panneau : mêmes gestes, mêmes mouvements.
+- Une position s'évalue 8 s, puis s'arrête pour la batterie. « Continuer » va jusqu'à la pause.
+- Le point de vue est celui du joueur au trait, bots compris.
+- Le tour affiché est dans l'adresse (`#/analyse?partie=…&coup=…`). Changer de tour n'ajoute rien au bouton retour.
+- « Ouvre avec N points » remplace « Retire N points » quand les deux sont vrais.
 
 ## Choix faits dans B19
 

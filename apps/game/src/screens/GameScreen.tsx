@@ -8,6 +8,7 @@ import { hrefOf } from '../router';
 import { GameTable } from '../table/GameTable';
 import type { Places } from '../table/places';
 import type { TurnStart } from '../table/turn';
+import { faceOfPlayer } from '../ui/Avatar';
 import { useCore } from '../useCore';
 import { useText } from '../useText';
 import { GameMenu } from './GameMenu';
@@ -81,7 +82,7 @@ function OpenGame({ session }: { session: GameSession }) {
         myTurn={isMyTurn}
         news={news}
         opponents={state.seats.flatMap((seat, i) => (seat.kind === 'bot'
-          ? [{ name: seat.name, level: seat.level, tiles: state.racks[i]!.length, active: state.current === i }] : []))}
+          ? [{ name: seat.name, face: faceOfPlayer(seat), level: seat.level, tiles: state.racks[i]!.length, active: state.current === i }] : []))}
         poolCount={state.pool.length}
         lastTiles={lastTiles}
         drawn={drawn}

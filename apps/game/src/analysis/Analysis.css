@@ -1,0 +1,80 @@
+.analysis { grid-area: panel; position: relative; z-index: 2; display: grid; align-content: start; gap: 12px; min-width: 0; overflow: hidden auto; padding: 12px; background: var(--page-bg); color: var(--ink); --tile-scale: 1; --tile-width: 25px; }
+.analysis .tiles { display: inline-flex; flex-wrap: wrap; gap: 5px 3px; vertical-align: middle; }
+.analysis .avatar { width: 28px; height: 28px; }
+.analysis h2, .analysis h3 { margin: 0; font-size: 16px; }
+.analysis .icon { flex: none; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: var(--radius); background: var(--btn-bg); color: var(--btn-ink); box-shadow: var(--btn-shadow); cursor: pointer; }
+.analysis .icon:disabled { opacity: 0.4; cursor: default; }
+.analysis .icon svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+
+.analysis .turns { display: flex; align-items: center; gap: 12px; }
+.analysis .turns > div { flex: 1; min-width: 0; text-align: center; }
+.analysis .turns b { display: flex; align-items: center; justify-content: center; gap: 9px; line-height: 1.2; }
+.analysis input[type='range'] { width: 100%; height: 26px; margin: 2px 0 0; accent-color: var(--select); cursor: pointer; }
+
+.chances ul { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 7px; padding: 0 4px; list-style: none; font-size: 19px; }
+.chances li { display: flex; align-items: center; gap: 9px; font-variant-numeric: lining-nums tabular-nums; }
+.chances .bar { display: flex; gap: 2px; height: 14px; overflow: hidden; border-radius: 7px; box-shadow: 0 0 0 2px var(--field-bg); background: var(--field-bg); }
+.chances .bar i { flex-basis: 0; transition: flex-grow 0.25s; }
+.share-cat { background: #2b9aa8; }
+.share-fox { background: #ee7a2f; }
+.share-owl { background: #9a5fc6; }
+.share-bear { background: #e3b73f; }
+
+.analysis .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 6px; }
+.analysis .controls p { flex: 1 1 80px; line-height: 1.2; font-size: 15px; font-variant-numeric: lining-nums tabular-nums; }
+.analysis .icon[aria-pressed='true'] { background: var(--go-bg); color: var(--go-ink); box-shadow: var(--go-shadow); }
+
+.lines { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
+.lines > li { border-radius: var(--radius); background: var(--card-bg); color: var(--card-ink); box-shadow: var(--card-shadow); }
+.lines > li[data-open] { outline: 2px solid var(--line); }
+.lines > li > button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 7px 12px; border: 0; border-radius: inherit; background: none; color: inherit; text-align: start; cursor: pointer; }
+.lines .rate { flex: none; display: grid; width: 54px; line-height: 1.15; font-variant-numeric: lining-nums tabular-nums; }
+.lines .rate b { font-size: 20px; }
+.lines .rate small { font-size: 13px; }
+.lines .move { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-weight: 700; }
+.lines .move small { font-size: 13px; font-weight: 500; }
+.lines .tag { flex: none; padding: 2px 9px; border-radius: 99px; background: var(--badge-bg); color: var(--badge-ink); font-size: 13px; font-weight: 700; }
+.lines .details { display: grid; gap: 10px; padding: 4px 12px 14px; }
+.lines .steps { display: flex; align-items: center; gap: 12px; }
+.lines .steps p { flex: 1; font-size: 15px; line-height: 1.35; }
+.lines .details ul { display: grid; gap: 5px; margin: 0; padding: 0 0 0 20px; }
+.lines .reply { display: grid; gap: 8px; }
+.lines .reply p { display: flex; align-items: center; gap: 12px; padding-left: 4px; }
+
+.analysis .hand { display: grid; gap: 8px; }
+.analysis .hand h2 { display: flex; align-items: center; gap: 10px; }
+.analysis .help { display: grid; gap: 10px; }
+
+.odds { display: grid; gap: 10px; container-type: inline-size; }
+.odds p { min-height: 3em; }
+.odds .grid { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 7px 1px; justify-items: center; --tile-width: min(25px, 7.1cqw); }
+.odds button { display: grid; justify-items: center; gap: 5px; width: 100%; padding: 4px 0; border: 0; border-radius: 6px; background: none; cursor: pointer; }
+.odds button[data-gone] .tile { opacity: 0.28; }
+.odds button[data-useful] { box-shadow: 0 0 0 2px var(--select); }
+.odds button[aria-pressed='true'] { background: var(--select); }
+.odds .joker { grid-column: 1 / span 2; }
+/* La jauge : plus elle est pleine, plus la tuile a de chances d'être dans la pioche. */
+.odds i { width: 84%; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #35a852 calc(var(--part) * 100%), var(--field-bg) 0); box-shadow: 0 0 0 1px var(--line); }
+
+/* --- La table à côté --- */
+.game[data-panel] { grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr) clamp(330px, 34vw, 440px); grid-template-areas: 'players players' 'board panel' 'rack panel' 'actions panel'; }
+.game[data-panel] .players { grid-area: players; }
+.game[data-panel] .board-area { grid-area: board; }
+.game[data-panel] .rack { grid-area: rack; }
+.game[data-panel] .actions { grid-area: actions; }
+
+/* Sur un petit écran, l'analyse passe dessous et cède sa place aux boutons pendant un essai. */
+@media (max-width: 699px) {
+  .game[data-panel] { grid-template: auto minmax(0, 1fr) auto 43dvh / minmax(0, 1fr); grid-template-areas: 'players' 'board' 'rack' 'panel'; }
+  .analysis { gap: 9px; padding-top: 8px; }
+  .game[data-panel] .rack { max-height: 19dvh; min-height: 66px; }
+  .game[data-panel] .actions { grid-area: panel; align-content: start; }
+  .game[data-panel][data-draft] .analysis { visibility: hidden; }
+  .game[data-panel]:not([data-draft]) .actions { visibility: hidden; }
+  .game[data-panel][data-notice]:not([data-draft]) .actions { visibility: visible; z-index: 3; align-self: start; padding-block: 12px; }
+  .game[data-panel]:not([data-draft]) .actions :is(.tools, .turn-end) { display: none; }
+}
+@media (max-height: 480px) and (min-width: 700px) {
+  .game[data-panel] .actions { padding: 4px 8px 8px; }
+  .game[data-panel] .actions p { flex-basis: 100%; font-size: 14px; }
+}

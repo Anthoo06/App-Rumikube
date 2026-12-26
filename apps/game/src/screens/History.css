@@ -1,4 +1,6 @@
 .history ul { display: grid; gap: 13px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.history li .button { min-height: 46px; padding-inline: 14px; }
+@media (max-width: 480px) { .history li { flex-wrap: wrap; } .history li > div { flex-basis: 55%; } .history li .button { order: 1; flex: 1; } }
 .history li { display: flex; align-items: center; gap: 16px; padding: 14px 10px 14px 16px; }
 .history li > .avatar { width: 48px; height: 48px; }
 .history li > div { flex: 1; min-width: 0; }
