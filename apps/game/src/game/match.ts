@@ -27,7 +27,7 @@ export interface Match {
   places?: Places;
 }
 
-const BOT_NAMES = ['Léo', 'Mia', 'Noé'];
+export const BOT_NAMES = ['Léo', 'Mia', 'Noé'];
 const ROUNDS = { one: 1, three: 3, five: 5 } as const;
 const POINTS_TO_WIN = 200;
 

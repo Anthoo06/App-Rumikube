@@ -51,14 +51,14 @@ async function pan(page: Page, from: Point, to: Point) {
   await page.mouse.up({ button: 'middle' });
 }
 
-/** Un point du fond, loin de toute combinaison. */
+/** Un point du fond, assez loin des combinaisons pour qu'une tuile posée là n'ait pas à s'écarter. */
 async function emptyPoint(page: Page): Promise<Point> {
   const found = await page.evaluate(() => {
     const area = document.querySelector('.board')!;
     const { left, top, right, bottom } = area.getBoundingClientRect();
-    for (let y = bottom - 45; y > top + 45; y -= 10) {
-      for (let x = left + 50; x < right - 50; x += 10) {
-        if ([[-40, 0], [40, 0], [0, 0], [0, -40], [0, 40]].every(([dx, dy]) => document.elementFromPoint(x + dx!, y + dy!) === area)) return { x, y };
+    for (let y = bottom - 52; y > top + 52; y -= 10) {
+      for (let x = left + 52; x < right - 52; x += 10) {
+        if ([-50, 0, 50].flatMap((dx) => [-50, 0, 50].map((dy) => [dx, dy])).every(([dx, dy]) => document.elementFromPoint(x + dx!, y + dy!) === area)) return { x, y };
       }
     }
     return null;

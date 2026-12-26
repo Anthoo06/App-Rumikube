@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { kindOf, type EngineMove, type TableSet, type TileId } from '@rumikube/bridge';
 import { applyStep } from '../game/steps';
 import type { TextKey } from '../i18n';
+import { Avatar, faceOfPlayer } from '../ui/Avatar';
 import { Tile } from '../ui/Tile';
 import { useLanguage, useText } from '../useText';
 import { hintMessage, hintTiles, type Hint } from './hint';
@@ -16,7 +17,7 @@ import {
 } from './turn';
 import { WORLD_TILE, useCamera } from './useCamera';
 import type { Grab } from './grab';
-import { boxOf, measureTiles, useDrag, type Lifted, type Snapshot } from './useDrag';
+import { boxOf, finishMoves, measureTiles, useDrag, type Lifted, type Snapshot } from './useDrag';
 import { useFit } from './useFit';
 import './GameTable.css';
 
@@ -373,18 +374,25 @@ export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poo
     const isFirst = settled.current === null;
     const old = before.current ?? settled.current;
     before.current = null;
-    for (const animation of root.current!.getAnimations({ subtree: true })) animation.finish();
+    finishMoves(root.current!);
 
     camera.content = boundsOf(turn.table, turn.places);
     if (isFirst) camera.showAll(false);
     const now: Snapshot = { boxes: measureTiles(root.current!), camera: camera.get() };
     settled.current = now;
-    if (old && isAnimated()) glide(root.current!, board.current!, old, now);
+    if (isAnimated()) {
+      if (old) glide(root.current!, board.current!, old, now);
+      else if (turn.table.length === 0) deal(rackArea.current!);
+    }
 
     const rects = turn.table.map(({ id, tiles }) => ({ key: `${id} ${tiles.join()} ${JSON.stringify(turn.places[id])}`, tiles, rect: rectOf(tiles.length, turn.places[id]!) }));
     const mine = dropped.current;
     dropped.current = null;
     const touched = around(rects.filter(({ key, tiles }) => (mine ? tiles.some((tile) => mine.includes(tile)) : !shown.current.includes(key))).map(({ rect }) => rect));
+    if (mine && isAnimated()) {
+      const joined = turn.table.find(({ tiles }) => tiles.some((tile) => mine.includes(tile)) && tiles.some((tile) => !mine.includes(tile)));
+      if (joined) bump(root.current!, joined, mine);
+    }
     shown.current = rects.map(({ key }) => key);
     // Un bord qui dépasse à peine ne vaut pas de bouger la vue sous le doigt.
     if (touched && !isFirst) camera.reveal(mine ? grow(touched, -HARMLESS_OVERHANG) : touched, isAnimated(), !mine);
@@ -411,7 +419,8 @@ export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poo
       <header className="players">
         {menu}
         {opponents.map((player) => (
-          <span key={player.name} data-active={player.active || undefined}>
+          <span key={player.name} className="player" data-active={player.active || undefined}>
+            <Avatar face={faceOfPlayer({ kind: 'bot', name: player.name })} />
             <b>{player.name}</b>{player.level === undefined ? null : ` ${text('table.level', { level: player.level })}`} <b className="count">{player.tiles}</b>
           </span>
         ))}
@@ -510,6 +519,27 @@ function glide(root: HTMLElement, board: HTMLElement, old: Snapshot, now: Snapsh
       { duration: 170, easing: 'cubic-bezier(.2, .8, .3, 1)' },
     );
   }
+}
+
+/** Au début d'une manche, les tuiles arrivent une par une. */
+function deal(rack: HTMLElement): void {
+  [...rack.children].forEach((tile, i) => tile.animate(
+    [{ opacity: 0, transform: 'translateY(-90px) rotate(-14deg) scale(1.15)' }, { opacity: 1, transform: 'none' }],
+    { duration: 260, delay: i * 38, easing: 'cubic-bezier(.2, .9, .3, 1.15)', fill: 'backwards' },
+  ));
+}
+
+/** Les tuiles déjà là reçoivent le petit choc de celles qui se collent. */
+function bump(root: HTMLElement, { tiles }: TableSet, mine: readonly TileId[]): void {
+  const first = tiles.findIndex((tile) => mine.includes(tile));
+  tiles.forEach((tile, i) => {
+    if (mine.includes(tile)) return;
+    const push = i < first ? -1 : 1;
+    root.querySelector(`[data-tile="${tile}"]`)!.animate(
+      [{ transform: 'none' }, { transform: `translateX(${push * 5}px)` }, { transform: `translateX(${push * -1.5}px)` }, { transform: 'none' }],
+      { duration: 210, delay: 110, easing: 'ease-out', composite: 'add' },
+    );
+  });
 }
 
 const ARROWS = { left: { x: -1, y: 0 }, right: { x: 1, y: 0 }, up: { x: 0, y: -1 }, down: { x: 0, y: 1 } };

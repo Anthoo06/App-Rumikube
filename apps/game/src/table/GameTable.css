@@ -5,6 +5,10 @@
   overflow: hidden;
 }
 .players { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; padding: 8px 12px; font-size: 15px; line-height: 1.4; }
+.player { display: inline-flex; align-items: center; gap: 5px; }
+.players .avatar { width: 34px; height: 34px; }
+.players [data-active] .avatar { animation: hop 0.9s ease-in-out infinite; }
+@keyframes hop { 50% { transform: translateY(-3px) rotate(-5deg); } }
 .players .count { display: inline-block; min-width: 24px; padding: 0 5px; border-radius: 5px; background: var(--ink); color: var(--page); text-align: center; }
 .players [data-active] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .last-move::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; border: 2px solid var(--ink); }
@@ -64,12 +68,16 @@
 
 @media (max-height: 480px) {
   .players { padding-block: 3px; }
+  .players .avatar { width: 26px; height: 26px; }
   .actions .turn-end { flex-basis: 220px; max-width: 300px; }
   .rack { padding-block: 6px; min-height: 66px; max-height: 31dvh; }
   .actions { padding-block: 4px 6px; }
 }
 
 @media (max-width: 480px) {
+  .players { gap: 2px 9px; padding-inline: 8px; }
+  .players .avatar { width: 26px; height: 26px; }
+  .player { gap: 3px; }
   .actions .turn-end { flex-basis: 100%; max-width: none; }
 }
 

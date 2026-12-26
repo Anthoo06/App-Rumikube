@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import type { TextKey } from '../i18n';
 import { useCurrentGame } from '../game/current';
-import type { BotSetup, GameSetup } from '../game/match';
+import { BOT_NAMES, type BotSetup, type GameSetup } from '../game/match';
 import { DEFAULT_SETUP, MAX_LEVEL, PERSONAS, RULE_VALUES, loadSetup, saveSetup } from '../game/setup';
 import { hrefOf } from '../router';
 import { useSavedMatch } from '../storage/hooks';
+import { Avatar, faceOfPlayer } from '../ui/Avatar';
 import { Choice } from '../ui/Choice';
 import { useText } from '../useText';
 import './NewGame.css';
@@ -54,7 +55,7 @@ export function NewGame() {
         <div className="bots">
           {setup.bots.map((bot, i) => (
             <fieldset key={i} className="bot">
-              <legend>{text('new.opponent', { n: i + 1 })}</legend>
+              <legend><Avatar face={faceOfPlayer({ kind: 'bot', name: BOT_NAMES[i]! })} /> {BOT_NAMES[i]}</legend>
               <label htmlFor={`level-${i}`}>{text('new.level', { level: bot.level, name: text(`level.${bot.level}` as TextKey) })}</label>
               <input id={`level-${i}`} type="range" min={0} max={MAX_LEVEL} value={bot.level} onChange={(e) => setBot(i, { level: Number(e.target.value) })} />
               <label htmlFor={`persona-${i}`}>{text('new.persona')}</label>
