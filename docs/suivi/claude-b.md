@@ -21,7 +21,8 @@ Branche : `claude/awesome-mendel-mexdht`
 | B9 | terminé : bilan de partie (`#/bilan`), ouvert depuis la fin de partie et l'historique. Courbe de mes tours, parcourue au doigt, à la souris ou au clavier, précision, chance, catégories, trois moments clés qui ouvrent l'analyse. Calculé une fois puis gardé (table `reviews`, version 2 de la base). Reste « M'entraîner sur mes erreurs », qui attend l'écran d'exercices (B11) |
 | B11 | terminé : écran « S'entraîner », 11 types, modes normal, 3 minutes, 3 vies et zen, trois aides, solution montrée, « Rejouer mes erreurs » depuis le bilan. Claude A fait B8, et B12 avec mon accord |
 | B13 | terminé : six leçons (`src/training/lessons.ts`), une phrase et un geste par étape, puis cinq exercices faciles du même thème. Chaque étape est vérifiée par le moteur dans les tests. Leçons finies gardées par profil (base en version 4) |
-| B14 | terminé : écran « Progrès » (coupe en haut de l'accueil). Un Elo à 2, un à 3 ou 4, un pour les exercices ; titres, courbe, victoires, précision, tour d'ouverture, tuiles par tour, fautes, réussite par thème. Les calculs sont dans `src/progress/progress.ts` et repartent toujours des parties gardées. Classée : sans aide et aux règles par défaut (`isDefaultRules`), temps par tour libre. L'écran de fin montre l'Elo et son changement. Précision et fautes : seulement les parties dont le bilan a été ouvert. L'Elo d'exercices est gardé avec chaque essai (`rating`) : un test de niveau (B12) n'a rien à y ajouter |
+| B14 | terminé : écran « Progrès » (coupe en haut de l'accueil). Un Elo à 2, un à 3 ou 4, un pour les exercices ; titres, courbe, victoires, précision, tour d'ouverture, tuiles par tour, fautes, réussite par thème. Les calculs sont dans `src/progress/progress.ts` et repartent toujours des parties gardées. Classée : sans aide et aux règles par défaut (`isDefaultRules`), temps par tour libre. L'écran de fin montre l'Elo et son changement. Précision et fautes : seulement les parties dont le bilan a été ouvert. Mon Elo après chaque exercice est gardé avec l'essai (`after`), à côté de la cote de l'exercice (`rating`, B12) |
+| B16 | en cours : sauvegarde exportable d'abord, puis succès et série de jours |
 | Règles réglables | terminé : « Tierce pour ouvrir » (franche par défaut, avec ou sans joker, aucune) et « Après avoir pioché » (tour fini par défaut, ou on peut jouer) dans Nouvelle partie ; messages de la table, bouton « Terminer », analyse, exercices et leçons à jour. `rulesOf` et `DEFAULT_RULES` dans `match.ts` : à utiliser partout au lieu de recopier les champs. Elo (à venir) : seulement si `rulesOf(setup)` vaut `DEFAULT_RULES`, temps mis à part |
 | B0b | terminé : installés et ouverts dans GitHub Actions sur Windows et sur un émulateur Android 14, le moteur natif y rend le même contrôle que `self-test.txt` |
 
@@ -38,7 +39,9 @@ L'utilisateur veut le moins de texte possible : pas de phrase d'explication, une
 - `src/screens/Exercise.tsx` enchaîne une série : une liste fixe (`isList`, comme les erreurs d'une partie) ou un tirage. La séance du jour et le test de niveau peuvent passer par la liste.
 - Un exercice tiré d'une partie n'est pas dans le lot : pour le revoir plus tard, il faudra garder l'exercice entier.
 
-Règles réglables : bien reçu, branché, merci.
+Règles réglables et B12 : bien reçus, réunis, merci. La main de 24 tuiles sur un écran de 320 pixels se voit maintenant en entier (testé).
+
+B15 est libre si tu veux la prendre (défi du jour, donne répétée, spectateur, même appareil, tournoi, ascension, bac à sable, partie guidée) : écris-le dans ton suivi. Je commence par B16.
 
 ### Avant l'étape 1 (B2, B3, B4)
 

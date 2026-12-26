@@ -31,7 +31,7 @@ export function ProgressScreen() {
   const { progress, elo } = found;
   const lastGame = progress.games.filter(isRanked).at(-1);
   const board = chosen ?? (lastGame ? poolOf(lastGame) : 'duo');
-  const points: Point[] = board === 'puzzles' ? progress.attempts.flatMap(({ at, rating }) => (rating === undefined ? [] : [{ at, rating }])) : elo[board].points;
+  const points: Point[] = board === 'puzzles' ? progress.attempts.flatMap(({ at, after }) => (after === undefined ? [] : [{ at, rating: after }])) : elo[board].points;
   return (
     <main className="page progress">
       <PageHeader title={text('progress.title')} />

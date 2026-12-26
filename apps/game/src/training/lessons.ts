@@ -2,7 +2,7 @@
 import { JOKER_KIND, kindOf, tileId, type Color, type CoreApi, type EngineApi, type Puzzle, type PuzzleChoice, type PuzzleGoal, type PuzzleTheme, type Seat, type TileKind } from '@rumikube/bridge';
 import { DEFAULT_RULES } from '../game/match';
 import type { TextKey } from '../i18n';
-import { pickPuzzle } from './training';
+import { pickPuzzle } from './adapt';
 
 export type LessonId = 'basics' | 'moves' | 'advanced' | 'strategy' | 'reading' | 'endgame';
 
@@ -122,6 +122,9 @@ export function exercisesOf(pack: readonly Puzzle[], id: LessonId, random: () =>
   const { themes, kinds } = FOLLOW_UP[id];
   const about = pack.filter((puzzle) => themes.includes(puzzle.themes[0]!) && (!kinds || kinds.includes(puzzle.kind)));
   const chosen: Puzzle[] = [];
-  while (chosen.length < FOLLOW_UP_COUNT) chosen.push(pickPuzzle(about, { rating: 0, recent: chosen.map((puzzle) => puzzle.id) }, random));
+  while (chosen.length < FOLLOW_UP_COUNT) {
+    const others = about.filter((puzzle) => !chosen.includes(puzzle));
+    chosen.push(pickPuzzle(others, { rating: 0, past: [], now: 0 }, random));
+  }
   return chosen.sort((a, b) => a.rating - b.rating);
 }

@@ -51,3 +51,13 @@ test('sans tierce franche, la table dit ce qui manque et refuse de valider', asy
   await pick('10 rouge', '11 rouge', '12 rouge');
   await expect(page.getByRole('button', { name: 'Valider' })).toBeEnabled();
 });
+
+test('une main de 24 tuiles se voit en entier', async ({ page }) => {
+  const mine = [...Array.from({ length: 13 }, (_, i) => `K${i + 1}`), ...Array.from({ length: 11 }, (_, i) => `R${i + 1}`)].join('.');
+  await page.goto(`/#/position?p=v1/-/${mine};%3F14/68/0/00`);
+  await page.getByRole('button', { name: /^Jouer/ }).click();
+  await expect(hand(page)).toHaveCount(24);
+  const rack = await page.getByRole('group', { name: 'Ta main' }).evaluate((element) => ({ hidden: element.scrollHeight - element.clientHeight, tile: element.querySelector('.tile')!.getBoundingClientRect().width }));
+  expect(rack.hidden).toBeLessThanOrEqual(0);
+  expect(rack.tile).toBeGreaterThanOrEqual(33);
+});

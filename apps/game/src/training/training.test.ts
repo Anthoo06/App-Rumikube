@@ -1,28 +1,9 @@
 import { expect, test } from 'vitest';
 import { loadPuzzlePack, type Puzzle } from '@rumikube/bridge';
-import { aidsOf, isRunOver, pickPuzzle, tablesToRemember } from './training';
+import { aidsOf, isRunOver, tablesToRemember } from './training';
 
 const pack = await loadPuzzlePack();
-const first = () => 0;
 const of = (kind: Puzzle['kind']) => pack.find((puzzle) => puzzle.kind === kind)!;
-
-test('un exercice est un peu plus facile que mon niveau, pour réussir trois fois sur quatre', () => {
-  for (const rating of [700, 1000, 1500]) {
-    const puzzle = pickPuzzle(pack, { rating, recent: [] }, Math.random);
-    expect(Math.abs(puzzle.rating - (rating - 190))).toBeLessThan(120);
-  }
-});
-
-test('un exercice récent ne revient pas, un type choisi est respecté', () => {
-  const again = pickPuzzle(pack, { rating: 1000, recent: [] }, first);
-  expect(pickPuzzle(pack, { rating: 1000, recent: [again.id] }, first).id).not.toBe(again.id);
-  expect(pickPuzzle(pack, { rating: 1000, recent: [], kind: 'memory' }, first).kind).toBe('memory');
-});
-
-test('quand tout a été vu, on recommence', () => {
-  const recent = pack.map(({ id }) => id);
-  expect(pickPuzzle(pack, { rating: 1000, recent }, first)).toBeDefined();
-});
 
 test('la course dure trois minutes, la survie s’arrête à trois erreurs', () => {
   expect(isRunOver({ mode: 'race', solved: 9, failed: 5 }, 179_999)).toBe(false);

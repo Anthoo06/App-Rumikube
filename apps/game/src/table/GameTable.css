@@ -50,8 +50,8 @@
 /* --- Chevalet --- */
 .rack, .actions { background: var(--bar-bg); color: var(--bar-ink); }
 .rack {
-  --row: calc(var(--tile-width, 54px) * var(--tile-scale) * 1.36 + 12px);
-  position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-content: flex-start; justify-content: safe center; gap: 12px 6px; padding: 14px 10px 10px; max-height: 27dvh; min-height: 84px; overflow: hidden auto;
+  --row: calc(var(--tile-width, 54px) * var(--tile-scale) * 1.36 + var(--rack-gap, 12px));
+  position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-content: flex-start; justify-content: safe center; gap: var(--rack-gap, 12px) 6px; padding: 14px 10px 10px; max-height: max(27dvh, min(210px, 38dvh)); min-height: 84px; overflow: hidden auto;
   background: var(--ledge) 0 14px / 100% var(--row) repeat-y local, var(--bar-bg);
   box-shadow: var(--rack-shadow);
 }
@@ -84,6 +84,7 @@
 .actions .when-focused:not(:focus-visible) { position: absolute; width: 1px; height: 1px; min-width: 0; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
 
 @media (max-width: 380px) {
+  .rack { --rack-gap: 9px; column-gap: 4px; }
   .actions { gap: 8px; padding-inline: 8px; }
   .actions .tools { gap: 5px; }
   .actions .icon { width: 44px; height: 44px; }

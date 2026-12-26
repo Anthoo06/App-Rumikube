@@ -1,4 +1,4 @@
-// Choix d'un exercice et déroulement d'une série.
+// Déroulement d'une série. Le choix des exercices est dans adapt.ts.
 import type { MoveStep, Puzzle, PuzzleKind, PuzzleTheme, TableSet, TileId } from '@rumikube/bridge';
 
 export const MODES = ['normal', 'race', 'survival', 'zen'] as const;
@@ -7,24 +7,6 @@ export type Mode = (typeof MODES)[number];
 export const KINDS: readonly PuzzleKind[] = [
   'valid-set', 'opening', 'max-play', 'place-tile', 'free-joker', 'finish', 'repair', 'best-move', 'odds', 'memory', 'endgame',
 ];
-
-/** Un exercice de cet écart sous mon niveau se réussit trois fois sur quatre. */
-const EASIER = 400 * Math.log10(3);
-/** On tire parmi les plus proches, pour varier. */
-const CLOSEST = 12;
-
-interface Wanted { rating: number; recent: readonly string[]; kind?: PuzzleKind | undefined }
-
-export function pickPuzzle(pack: readonly Puzzle[], { rating, recent, kind }: Wanted, random: () => number): Puzzle {
-  const all = kind ? pack.filter((puzzle) => puzzle.kind === kind) : pack;
-  const done = new Set(recent);
-  const fresh = all.filter(({ id }) => !done.has(id));
-  // Tout a été fait : on recommence, sauf par le dernier.
-  const pool = fresh.length > 0 ? fresh : all.filter(({ id }) => id !== recent[0]);
-  const distance = (puzzle: Puzzle) => Math.abs(puzzle.rating - (rating - EASIER));
-  const closest = [...pool].sort((a, b) => distance(a) - distance(b)).slice(0, CLOSEST);
-  return closest[Math.floor(random() * closest.length)]!;
-}
 
 export const RACE_SECONDS = 180;
 export const LIVES = 3;

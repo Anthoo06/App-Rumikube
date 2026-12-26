@@ -2,11 +2,12 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import type { Puzzle, PuzzleKind } from '@rumikube/bridge';
-import { KINDS, pickPuzzle } from '../src/training/training';
+import { pickPuzzle, type Past } from '../src/training/adapt';
+import { KINDS } from '../src/training/training';
 
 const pack: Puzzle[] = JSON.parse(readFileSync(fileURLToPath(new URL('../../../packages/bridge/src/puzzles.json', import.meta.url)), 'utf8'));
 /** L'exercice proposé à un nouveau joueur, le hasard étant fixé. */
-const firstOf = (kind: PuzzleKind) => pickPuzzle(pack, { rating: 1000, recent: [], kind }, () => 0);
+const firstOf = (kind: PuzzleKind) => pickPuzzle(pack, { rating: 1000, past: [], now: 0, kind }, () => 0);
 const verdict = (page: Page) => page.getByRole('status', { name: 'Résultat' });
 const next = (page: Page) => page.getByRole('button', { name: 'Suivant' });
 
@@ -124,13 +125,64 @@ test('une finale se joue contre le moteur, dont on voit la main', async ({ page 
   }).toPass({ timeout: 25_000 });
 });
 
+/** Répond au hasard à l'exercice affiché, quel que soit son type. */
+async function giveUp(page: Page) {
+  const more = page.getByRole('button', { name: 'Continuer' });
+  const solution = page.getByRole('button', { name: 'Solution' });
+  const pass = page.getByRole('button', { name: 'Passer' });
+  await expect(async () => {
+    if (await verdict(page).isVisible()) return;
+    if (await more.isVisible()) await more.click({ timeout: 500 });
+    else if (await choices(page).first().isVisible()) await choices(page).first().click({ timeout: 500 });
+    else if (await solution.isEnabled({ timeout: 100 }).catch(() => false)) await solution.click({ timeout: 500 });
+    else if (await pass.isEnabled({ timeout: 100 }).catch(() => false)) await pass.click({ timeout: 500 });
+    await expect(verdict(page)).toBeVisible({ timeout: 200 });
+  }).toPass({ timeout: 25_000 });
+}
+
+test('test de niveau : dix questions, puis mon niveau', async ({ page }) => {
+  await page.goto('/#/entrainement');
+  await page.getByRole('link', { name: 'Trouver mon niveau' }).click();
+  for (let index = 1; index <= 10; index++) {
+    await expect(page.locator('.clock')).toHaveText(`${index}/10`);
+    await giveUp(page);
+    await next(page).click();
+  }
+  await expect(page.getByRole('heading', { name: /^Ton niveau : \d+$/ })).toBeVisible();
+  await page.getByRole('link', { name: 'S’entraîner' }).last().click();
+  await expect(page.getByLabel('Ton niveau')).not.toHaveText('1000');
+  await expect(page.getByRole('link', { name: 'Trouver mon niveau' })).toBeHidden();
+});
+
+test('séance du jour : on la quitte, on la reprend, elle se finit', async ({ page }) => {
+  test.slow();
+  await page.goto('/#/entrainement');
+  const daily = page.getByRole('link', { name: 'Séance du jour' });
+  await daily.click();
+  for (let index = 1; index <= 10; index++) {
+    await expect(page.locator('.clock')).toHaveText(`${index}/10`);
+    await giveUp(page);
+    if (index === 2) {
+      await page.getByRole('link', { name: 'S’entraîner' }).click();
+      await expect(daily).toContainText('2/10');
+      await daily.click();
+    } else {
+      await next(page).click();
+    }
+  }
+  await expect(page.getByRole('heading', { name: /réussi/ })).toBeVisible();
+  await page.getByRole('link', { name: 'S’entraîner' }).last().click();
+  await expect(page.getByText('Séance du jour finie')).toBeVisible();
+  await expect(daily).toBeHidden();
+});
+
 test('la survie s’arrête à la troisième erreur', async ({ page }) => {
   await page.goto('/#/exercice?type=valid-set&mode=survival');
-  const seen: string[] = [];
+  const seen: Past[] = [];
   for (let error = 1; error <= 3; error++) {
     await expect(page.getByRole('img', { name: `Vies : ${4 - error}` })).toBeVisible();
-    const puzzle = pickPuzzle(pack, { rating: 1000, recent: [...seen].reverse(), kind: 'valid-set' }, () => 0);
-    seen.push(puzzle.id);
+    const puzzle = pickPuzzle(pack, { rating: 1000, past: [...seen].reverse(), now: 0, kind: 'valid-set' }, () => 0);
+    seen.push({ puzzleId: puzzle.id, kind: puzzle.kind, themes: puzzle.themes, correct: false, hints: 0, mode: 'survival', at: 0 });
     await answer(page, puzzle, false);
     await next(page).click();
   }

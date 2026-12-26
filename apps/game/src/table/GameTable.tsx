@@ -87,7 +87,7 @@ const READABLE = 22;
 /** En largeurs de tuile. */
 const HARMLESS_OVERHANG = 0.6;
 const WORLD_STYLE = { '--tile-width': `${WORLD_TILE}px`, '--tile-scale': 1, '--gap': GAP, '--pad-x': PAD_X, '--pad-y': PAD_Y } as CSSProperties;
-const RACK_WIDTHS = [54, 51, 48, 45, 42, 39, 36];
+const RACK_WIDTHS = [54, 51, 48, 45, 42, 39, 36, 33];
 
 const isAnimated = () =>
   document.documentElement.dataset.motion !== 'reduced' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
