@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Neuf maquettes de thèmes</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Albert+Sans:wght@500;700&family=Alfa+Slab+One&family=Andika:wght@400;700&family=Archivo+Narrow:wght@600&family=Barlow+Semi+Condensed:wght@600;700&family=Gabarito:wght@600;800&family=Grand+Hotel&family=Jost:wght@500;600&family=Lexend:wght@600;800&family=Libre+Bodoni:wght@600&family=Londrina+Solid:wght@400;900&family=Playwrite+FR+Moderne:wght@400&family=Unbounded:wght@800&display=block">
+<!-- Maquettes à choisir : trois par thème, accueil et partie en cours. ?m=c1 n'en montre qu'une. Rien ici n'est repris par l'application. -->
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#fff;color:#111;font:500 17px 'Albert Sans',Arial,sans-serif}
+#all{display:flex;flex-wrap:wrap;gap:48px;padding:24px}
+section{width:836px;max-width:100%}
+section>h2{font:700 30px 'Albert Sans';margin-bottom:16px}
+.pair{display:flex;flex-wrap:wrap;gap:24px}
+.phone{position:relative;width:390px;height:800px;overflow:hidden;isolation:isolate;outline:1px solid #0002;font:var(--ui);color:var(--ink);background:var(--bg)}
+.phone button,.phone a{font:inherit;color:inherit;background:none;border:0;padding:0;text-decoration:none;text-align:inherit}
+.phone svg{display:block;overflow:visible}
+.abs{position:absolute}
+
+/* Partie : une seule structure de base, chaque maquette la déforme. */
+.game{display:grid;grid-template-rows:64px 1fr auto 78px}
+.game header{display:flex;align-items:center;gap:18px;padding:0 18px;background:var(--bar);color:var(--bar-ink)}
+.game .menu{width:26px;height:18px;border-block:3px solid;position:relative}
+.game .menu::after{content:'';position:absolute;inset:4.5px 0 auto;height:3px;background:currentColor}
+.foes{display:flex;gap:22px;margin:auto}
+.foe{display:flex;align-items:center;gap:8px}
+.foe i,.pool i{font:var(--num);font-style:normal}
+.pool{display:flex;align-items:center;gap:7px}.pool::before{content:'';width:13px;height:18px;border:2.5px solid;border-radius:2px}
+.board{position:relative;background:var(--board)}
+.set{position:absolute;display:flex;gap:var(--gap,2px)}
+.rack{display:grid;grid-template-columns:repeat(7,46px);gap:7px 6px;justify-content:center;padding:14px 0 6px;background:var(--rack)}
+.game footer{display:flex;align-items:center;gap:20px;padding:0 18px;background:var(--rack);color:var(--rack-ink)}
+.game .go{margin-left:auto;min-width:150px;height:54px;text-align:center;background:var(--go);color:var(--go-ink)}
+.t{display:grid;place-items:center;width:46px;height:60px;background:var(--face,#fff);color:var(--c);font:var(--digit);letter-spacing:-.02em;line-height:1;border-radius:var(--r,4px);position:relative}
+.t svg{width:60%;height:auto;fill:currentColor}
+.K{--c:var(--k)}.R{--c:var(--rd)}.B{--c:var(--b)}.O{--c:var(--o)}.J{--c:var(--j)}
+
+/* ───────── CAFÉ 1 · Sous-bocks : carton imprimé en deux encres sur une table verte */
+.c1{--ui:600 19px 'Archivo Narrow',sans-serif;--num:400 19px 'Alfa Slab One';--digit:400 27px 'Alfa Slab One';--bg:#17463a;--ink:#ecdcb4;--bar:#17463a;--bar-ink:#ecdcb4;--board:#17463a;--rack:#7a1f24;--rack-ink:#ecdcb4;--go:#ecdcb4;--go-ink:#7a1f24;--face:#f4ead0;--k:#1d1a18;--rd:#b4003c;--b:#14569c;--o:#c66300;--j:#17463a;--r:5px}
+.c1.game{grid-template-rows:64px 1fr auto 108px}
+.c1 .go{position:absolute;right:-16px;bottom:-136px;width:236px;height:236px;border-radius:50%;margin:0;padding:0 14px 116px 0;font:400 23px 'Alfa Slab One';box-shadow:inset 0 0 0 7px #ecdcb4,inset 0 0 0 10px #7a1f24}
+.c1.game footer{gap:26px}.c1 .rack{padding-top:18px}
+.c1 .set{gap:1px}
+/* ───────── CAFÉ 2 · La nappe : vichy, papier blanc et stylo bille */
+.c2{--ui:600 19px 'Barlow Semi Condensed',sans-serif;--num:700 20px 'Barlow Semi Condensed';--digit:700 33px 'Barlow Semi Condensed';--ink:#22409a;--bg:#fff;--bar:#fff;--bar-ink:#22409a;--board:linear-gradient(#fff,#fff) center/calc(100% - 26px) 100% no-repeat;--rack:transparent;--rack-ink:#22409a;--go:#22409a;--go-ink:#fff;--k:#1c1c1e;--rd:#b4003c;--b:#1c5fc4;--o:#cb6700;--j:#7a2a8c;--r:3px;
+ --vichy:repeating-linear-gradient(90deg,#d0142c80 0 26px,#0000 26px 52px),repeating-linear-gradient(#d0142c80 0 26px,#0000 26px 52px),#fff}
+.c2 .t{box-shadow:0 0 0 1.5px #1c1c1e}
+.c2 .set{gap:1.5px}
+.c2.game header{border-bottom:2px solid #22409a}
+.c2.game{background:var(--vichy)}
+.c2.game .rack{padding-top:18px}
+.c2.game footer{background:#fff;border-top:2px solid #22409a;margin-top:12px}
+.c2.game{grid-template-rows:64px 1fr auto 90px}
+.c2 .bill{position:absolute;inset:58px 34px 58px;background:#fff;padding:34px 30px}
+.c2 .bill h1{font:400 82px/1 'Grand Hotel';margin:0 0 30px -2px}
+.c2 .bill a{display:flex;align-items:center;gap:8px;font-size:24px;height:50px}
+.c2 .bill a::after{content:'';flex:1;border-bottom:2px dotted #22409a88;order:1;margin-top:12px}
+.c2 .bill a svg{order:2;align-self:center}
+/* ───────── CAFÉ 3 · La lampe : une seule lumière, à bord net */
+.c3{--ui:500 20px Jost,sans-serif;--num:600 21px Jost;--digit:600 31px Jost;--bg:#0c2a2c;--ink:#f5e9ae;--bar:#0c2a2c;--bar-ink:#f5e9ae;--board:#0c2a2c;--rack:#0c2a2c;--rack-ink:#f5e9ae;--go:#de4a2a;--go-ink:#fff;--face:#fffbe8;--k:#12181a;--rd:#b4003c;--b:#0f59ae;--o:#c66300;--j:#0c2a2c;--r:0}
+.c3 .board{overflow:hidden}.c3 .board::before{content:'';position:absolute;width:530px;height:530px;border-radius:50%;left:-70px;top:-10px;background:#2c6a60}
+.c3 .go{border-radius:27px}
+.c3 .set{gap:2px}
+/* ───────── BONBON 1 · La boîte de pastilles : fer imprimé, un seul noir */
+.b1{--ui:600 18px 'Libre Bodoni',serif;--num:400 20px 'Abril Fatface';--digit:400 31px 'Abril Fatface';--bg:#a9dcc6;--ink:#141414;--bar:#a9dcc6;--bar-ink:#141414;--board:#a9dcc6;--rack:#141414;--rack-ink:#a9dcc6;--go:#f5a3ba;--go-ink:#141414;--k:#141414;--rd:#b4003c;--b:#1450b4;--o:#cb6700;--j:#141414;--r:14px}
+.b1 .board::before,.b1 .board::after{content:'';position:absolute;inset:2px 5px 8px;border:4px solid #141414;border-radius:22px}.b1 .board::after{inset:9px 12px 15px;border-width:1.5px;border-radius:15px}
+.b1 .go{border-radius:27px;font:400 21px 'Abril Fatface'}
+.b1 .set{z-index:1}
+/* ───────── BONBON 2 · Réglisse : des bonbons anglais empilés */
+.b2{--ui:600 17px Lexend,sans-serif;--num:800 18px Lexend;--digit:800 27px Lexend;--bg:#171314;--ink:#fff;--bar:#171314;--bar-ink:#fff;--board:#171314;--rack:#ffd23c;--rack-ink:#171314;--go:#171314;--go-ink:#fff;--k:#171314;--rd:#b4003c;--b:#1557d0;--o:#cb6700;--j:#8c22b8;--r:3px}
+.b2 .t{border-bottom:9px solid var(--c);padding-top:3px}
+.b2 .t svg{width:52%}
+.b2 .go{height:60px;background:linear-gradient(#ff7fab 0 20px,#171314 20px 40px,#ff7fab 40px);color:#fff;line-height:60px}
+.b2 .set{gap:2px}.b2 .board .K{border-color:#8b8287}
+.b2 .bar{position:absolute;inset-inline:0;display:flex;align-items:center;padding-left:24px;font:800 34px Unbounded}
+/* ───────── BONBON 3 · Berlingot : un seul bonbon, énorme */
+.b3{--ui:600 19px Gabarito,sans-serif;--num:800 21px Gabarito;--digit:800 32px Gabarito;--bg:#e0245e;--ink:#fff;--bar:#ffdbe4;--bar-ink:#7d0b30;--board:#ffdbe4;--rack:#e0245e;--rack-ink:#fff;--go:#fff;--go-ink:#c3134a;--k:#2a1720;--rd:#b4003c;--b:#1b5bd0;--o:#cb6700;--j:#e0245e;--r:10px}
+.b3 .go{border-radius:12px}
+.b3 .rack{padding-top:44px;clip-path:polygon(0 0,100% 28px,100% 100%,0 100%);margin-top:-28px;z-index:1}
+/* ───────── PAPIER 1 · Gouaches découpées : aplats francs, bords aux ciseaux */
+.p1{--ui:400 23px 'Londrina Solid',sans-serif;--num:900 25px 'Londrina Solid';--digit:900 38px 'Londrina Solid';--bg:#fff;--ink:#17171c;--bar:#fff;--bar-ink:#17171c;--board:#2743c4;--rack:#f8cf3e;--rack-ink:#17171c;--go:#ef4b2c;--go-ink:#fff;--k:#17171c;--rd:#b4003c;--b:#1f4fd0;--o:#cb6700;--j:#1a7a45;--r:0}
+.p1 .t:nth-child(3n){clip-path:polygon(3% 1%,98% 0,100% 97%,0 100%)}.p1 .t:nth-child(3n+1){clip-path:polygon(0 3%,100% 0,97% 100%,2% 98%)}.p1 .t:nth-child(3n+2){clip-path:polygon(2% 0,99% 3%,100% 99%,0 97%)}
+.p1 .go{clip-path:polygon(2% 6%,99% 0,96% 94%,0 100%);font:900 27px 'Londrina Solid';height:60px}
+/* ───────── PAPIER 2 · Le pli : une feuille blanche, un pli rouge */
+.p2{--ui:500 19px 'Albert Sans',sans-serif;--num:700 20px 'Albert Sans';--digit:700 28px 'Albert Sans';--bg:#f3f4f5;--ink:#1b1d20;--bar:#f3f4f5;--bar-ink:#1b1d20;--board:#e2e5e8;--rack:#f3f4f5;--rack-ink:#1b1d20;--go:#d8232f;--go-ink:#fff;--k:#1b1d20;--rd:#b4003c;--b:#1558c0;--o:#cb6700;--j:#6b2fa0;--r:0}
+.p2 .t{clip-path:polygon(0 0,calc(100% - 15px) 0,100% 15px,100% 100%,0 100%)}
+.p2 .t::after{content:'';position:absolute;right:0;top:0;width:15px;height:15px;background:var(--c);clip-path:polygon(0 0,100% 100%,0 100%)}
+.p2 .t{padding-top:7px}
+.p2 .go{clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,0 100%);position:relative}.p2 .go::after{content:'';position:absolute;right:0;top:0;width:18px;height:18px;background:#8f0f19;clip-path:polygon(0 0,100% 100%,0 100%)}
+/* ───────── PAPIER 3 · Le cahier : réglure Séyès, encre bleue, marge rouge */
+.p3{--ui:400 16px 'Playwrite FR Moderne',cursive;--num:700 20px Andika;--digit:700 30px Andika;--ink:#1c3f94;--bar:#1c3f94;--bar-ink:#fff;--rack:#1c3f94;--rack-ink:#fff;--go:#fff;--go-ink:#c8102e;--k:#1a1a1f;--rd:#b4003c;--b:#1457c8;--o:#cb6700;--j:#7b2a96;--r:2px;
+ --seyes:linear-gradient(90deg,#0000 63px,#e8405a 63px 65px,#0000 65px),repeating-linear-gradient(#0000 0 39px,#8d86c9 39px 40px),repeating-linear-gradient(#0000 0 9px,#a9cdea 9px 10px),repeating-linear-gradient(90deg,#0000 0 24px,#8d86c988 24px 25px,#0000 25px 40px),#fff;--bg:var(--seyes);--board:var(--seyes)}
+.p3 .t{box-shadow:0 0 0 1.5px #1a1a1f}.p3 .set{gap:1.5px}
+.p3 .rack .t{box-shadow:none}
+.p3 .go{border-radius:3px}
+</style>
+<div id="all"></div>
+<script>
+{
+// Les jokers : chacun le sien, dessiné pour sa maquette.
+const J={
+ c1:'<svg viewBox="0 0 40 40"><path d="M4 12h25v11a10 10 0 0 1-10 10h-5A10 10 0 0 1 4 23z"/><path d="M29 15h3a5 5 0 0 1 0 11h-4" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M1 36h31v3H1zM11 2h3v7h-3zM19 2h3v7h-3z"/></svg>',
+ c2:'<svg viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M20 3v34M5 11l30 18M35 11L5 29"/></g></svg>',
+ c3:'<svg viewBox="0 0 40 40"><path d="M26 3a18 18 0 1 0 11 25A15 15 0 0 1 26 3z"/></svg>',
+ b1:'<svg viewBox="0 0 40 40"><g>'+[0,45,90,135,180,225,270,315].map(a=>`<path d="M20 17Q15 8 20 1q5 7 0 16z" transform="rotate(${a} 20 20)"/>`).join('')+'</g></svg>',
+ b2:'<svg viewBox="0 0 40 40"><path d="M20 20a3 3 0 0 1 6 0 8 8 0 0 1-15 3A12 12 0 0 1 32 13 17 17 0 0 1 14 36" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>',
+ b3:'<svg viewBox="0 0 40 40"><path d="M2 32L22 4l16 28z"/><path d="M12 19l7 13M17 12l11 20" stroke="#fff" stroke-width="3.5"/></svg>',
+ p1:'<svg viewBox="0 0 40 40"><path d="M17 39c1-8 0-9-5-9-6 0-8-4-7-8 4 3 9 3 10 0-7-1-12-6-10-13 4 5 9 7 12 5-3-5-1-11 4-14 0 6 2 9 4 12 3-3 7-3 11-1-4 2-7 5-8 8 5 0 8 3 8 8-4-3-9-2-11 1-1 4 0 7 1 11z"/></svg>',
+ p2:'<svg viewBox="0 0 40 40"><path d="M20 2L36 20H20z"/><path d="M20 2L4 20h16z" opacity=".55"/><path d="M4 20h32L20 38z" opacity=".8"/></svg>',
+ p3:'<svg viewBox="0 0 40 40"><path d="M9 37L20 3l11 34L3 15h34z" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/></svg>'};
+const tile=(m,k)=>`<span class="t ${k[0]}">${k[0]==='J'?J[m]:k.slice(1)}</span>`;
+const SETS=[[22,26,'B3 B4 B5 B6'],[178,112,'R9 R10 R11 R12'],[34,198,'K7 R7 O7'],[222,284,'O1 J O3'],[60,370,'K10 K11 K12 K13']];
+const RACK='K2 K5 K8 R1 R4 R6 R13 B8 B9 B11 O5 O6 O10 O12'.split(' ');
+const icons={stat:'<svg width="26" height="26" viewBox="0 0 26 26"><path d="M3 14h5v10H3zM11 3h5v21h-5zM19 9h5v15h-5z" fill="currentColor"/></svg>',
+ tip:'<svg width="22" height="26" viewBox="0 0 22 26"><path d="M11 1a9 9 0 0 0-5 16v3h10v-3a9 9 0 0 0-5-16zM6 22h10v3H6z" fill="currentColor"/></svg>',
+ sort:'<svg width="26" height="26" viewBox="0 0 26 26"><path d="M2 3h9v9H2zM15 3h9v9h-9zM2 15h9v9H2zM15 15h9v9h-9z" fill="currentColor"/></svg>'};
+const game=(m,back='')=>`<div class="phone game ${m}"><header><span class="menu"></span><span class="foes"><span class="foe">Léo <i>9</i></span><span class="foe">Mia <i>6</i></span></span><span class="pool"><i>41</i></span></header>
+<div class="board">${back}${SETS.map(([x,y,s])=>`<div class="set" style="left:${x}px;top:${y}px">${s.split(' ').map(k=>tile(m,k)).join('')}</div>`).join('')}</div>
+<div class="rack">${RACK.map(k=>tile(m,k)).join('')}</div><footer>${icons.stat}${icons.tip}${icons.sort}<button class="go">Piocher</button></footer></div>`;
+const home=(m,html)=>`<div class="phone ${m}">${html}</div>`;
+const at=(x,y,html,css='')=>`<a class="abs" style="left:${x}px;top:${y}px;${css}">${html}</a>`;
+const list=(names,f)=>names.map(f).join('');
+const SMALL=['Progrès','Position','Historique','Profils','Réglages'];
+
+/* Un sous-bock : cercle de carton, filet, texte en rond. */
+const mat=(cx,cy,r,paper,ink,inner)=>`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${paper}"/><circle cx="${cx}" cy="${cy}" r="${r-9}" fill="none" stroke="${ink}" stroke-width="3"/>${inner}`;
+const c1=home('c1',`<svg class="abs" width="390" height="800" viewBox="0 0 390 800"><defs><path id="arc" d="M50 208a145 145 0 0 1 290 0"/><path id="arc2" d="M18 208a177 177 0 0 0 354 0"/></defs>
+${mat(195,208,226,'#ecdcb4','#7a1f24',`<circle cx="195" cy="208" r="118" fill="#7a1f24"/><text font-family="Alfa Slab One" font-size="62" fill="#7a1f24" letter-spacing="2"><textPath href="#arc" startOffset="50%" text-anchor="middle">RUMIKUBE</textPath></text><text font-family="Alfa Slab One" font-size="25" fill="#7a1f24" letter-spacing="3"><textPath href="#arc2" startOffset="50%" text-anchor="middle">CAFÉ DU SOIR</textPath></text><g transform="translate(120 124) scale(4)" fill="#ecdcb4" color="#ecdcb4">${J.c1.replace(/<\/?svg[^>]*>/g,'')}</g>`)}
+${mat(118,556,124,'#7a1f24','#ecdcb4','<text x="118" y="571" text-anchor="middle" font-family="Alfa Slab One" font-size="43" fill="#ecdcb4">Jouer</text>')}
+${mat(312,516,84,'#ecdcb4','#17463a','<text x="312" y="523" text-anchor="middle" font-family="Alfa Slab One" font-size="19" fill="#17463a">S’entraîner</text>')}
+${mat(296,672,66,'#ecdcb4','#17463a','<text x="296" y="680" text-anchor="middle" font-family="Alfa Slab One" font-size="23" fill="#17463a">Modes</text>')}</svg>
+<div class="abs" style="left:18px;right:18px;bottom:22px;display:flex;justify-content:space-between;font-size:18px">${list(SMALL,n=>`<a>${n}</a>`)}</div>`);
+
+const pen=(d)=>`<svg width="26" height="22" viewBox="0 0 26 22" fill="none" stroke="#22409a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+const c2=home('c2',`<div class="abs" style="inset:0;background:var(--vichy)"></div><div class="bill"><h1>Rumikube</h1>
+<div style="position:relative;height:104px;margin-bottom:10px"><span style="position:absolute;left:52px;top:18px;font:700 52px 'Barlow Semi Condensed'">Jouer</span><svg class="abs" style="left:0;top:0" width="230" height="100" viewBox="0 0 230 100" fill="none" stroke="#d0142c" stroke-width="4" stroke-linecap="round"><path d="M150 10C70-4 8 18 8 50s70 44 130 38 88-26 80-52S150 4 84 14"/></svg></div>
+${list([['S’entraîner','M3 12l7 7L23 3'],['Modes','M4 5h18M4 12h18M4 19h18'],['Progrès','M3 19l7-8 5 4 8-12'],['Position','M4 3h18v16H4zM13 3v16'],['Historique','M13 3a9 9 0 1 0 9 9M13 7v5h5'],['Profils','M13 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c2-8 16-8 18 0'],['Réglages','M3 6h12M21 6h2M3 16h3M12 16h11M18 3v6M9 13v6']],([n,d])=>`<a>${n}${pen(d)}</a>`)}</div>`);
+
+const c3=home('c3',`<svg class="abs" width="390" height="800" viewBox="0 0 390 800"><path d="M150 92h90l210 470H-60z" fill="#f5e9ae"/><path d="M193 0h4v44h-4z" fill="#de4a2a"/><path d="M130 92a65 50 0 0 1 130 0z" fill="#de4a2a"/><ellipse cx="195" cy="562" rx="255" ry="62" fill="#2c6a60"/><path d="M-60 562h510v-1a255 62 0 0 1-510 0z" fill="#2c6a60"/>
+<path d="M-60 562a255 62 0 0 1 510 0z" fill="#f5e9ae"/><ellipse cx="195" cy="562" rx="255" ry="62" fill="#2c6a60"/>
+<g font-family="Jost" font-weight="600" font-size="40" text-anchor="middle"><g fill="#0c2a2c"><path d="M84 566h58l8 0v-70h-66z"/><path d="M158 566h66v-70h-66z"/><path d="M232 566h66v-70h-66z"/></g><g fill="#fffbe8"><path d="M78 560h62v-70H78zM152 560h62v-70h-62zM226 560h62v-70h-62z"/></g><text x="109" y="540" fill="#0f59ae">7</text><text x="183" y="540" fill="#c4122f">8</text><text x="257" y="540" fill="#c95f00">9</text></g>
+<text x="195" y="348" text-anchor="middle" font-family="Jost" font-weight="600" font-size="66" letter-spacing="-2" fill="#0c2a2c">rumikube</text></svg>
+${at(28,650,'Jouer','font:600 54px/1 Jost;color:#fff')}
+${at(218,646,'S’entraîner','font-size:24px')}${at(218,682,'Modes','font-size:24px')}
+<div class="abs" style="left:28px;right:28px;bottom:24px;display:flex;justify-content:space-between;font-size:16px">${list(SMALL,n=>`<a>${n}</a>`)}</div>`);
+
+/* Gravure : des traits fins qui partent du centre. */
+const rays=(cx,cy,a,b,n)=>Array.from({length:n},(_,i)=>{const t=i/n*2*Math.PI;return `M${(cx+a*Math.cos(t)*1.32).toFixed(1)} ${(cy+a*Math.sin(t)).toFixed(1)}L${(cx+b*Math.cos(t)*1.32).toFixed(1)} ${(cy+b*Math.sin(t)).toFixed(1)}`}).join('');
+const scallop=(cx,cy,rx,ry,n)=>Array.from({length:n},(_,i)=>{const t=i/n*2*Math.PI;return `<circle cx="${(cx+rx*Math.cos(t)).toFixed(1)}" cy="${(cy+ry*Math.sin(t)).toFixed(1)}" r="8.500"/>`}).join('');
+const b1=home('b1',`<svg class="abs" width="390" height="800" viewBox="0 0 390 800"><rect x="10" y="10" width="370" height="780" rx="30" fill="none" stroke="#141414" stroke-width="5"/><rect x="19" y="19" width="352" height="762" rx="22" fill="none" stroke="#141414" stroke-width="1.5"/>
+<path d="${rays(195,210,96,134,150)}" stroke="#141414" stroke-width="1.4"/><g fill="#141414">${scallop(195,210,128,97,46)}</g><ellipse cx="195" cy="210" rx="126" ry="95" fill="#f5a3ba"/><ellipse cx="195" cy="210" rx="117" ry="87" fill="none" stroke="#141414" stroke-width="1.5"/>
+<g color="#141414" transform="translate(171 134) scale(1.2)">${J.b1.replace(/<\/?svg[^>]*>/g,'')}</g><g color="#141414" transform="translate(171 240) scale(1.2)">${J.b1.replace(/<\/?svg[^>]*>/g,'')}</g>
+<path d="M30 180h330v62H30z" fill="#141414"/><path d="M36 185h318M36 237h318" stroke="#a9dcc6" stroke-width="1.5"/><text x="195" y="227" text-anchor="middle" font-family="Abril Fatface" font-size="49" fill="#fff" letter-spacing="1">Rumikube</text>
+<rect x="44" y="396" width="302" height="84" rx="42" fill="#141414"/><rect x="51" y="403" width="288" height="70" rx="35" fill="none" stroke="#f5a3ba" stroke-width="1.5"/><text x="195" y="452" text-anchor="middle" font-family="Abril Fatface" font-size="38" fill="#f5a3ba">Jouer</text>
+<g font-family="Abril Fatface" font-size="26" text-anchor="middle" fill="#141414"><text x="195" y="541">S’entraîner</text><text x="195" y="593">Modes</text></g><path d="M60 558h270M60 610h270" stroke="#141414" stroke-width="1.5"/>
+<g font-family="Libre Bodoni" font-weight="600" font-size="19" text-anchor="middle" fill="#141414"><text x="112" y="652">Progrès</text><text x="278" y="652">Position</text><text x="112" y="696">Historique</text><text x="278" y="696">Profils</text><text x="195" y="740">Réglages</text></g></svg>`);
+
+const layer=(y,h,a,b,txt,size=32,ink='#171314')=>`<a class="bar" style="top:${y}px;height:${h}px;color:${ink};font-size:${size}px;background:linear-gradient(${a} 0 26%,${b} 26% 33%,${a} 33% 67%,${b} 67% 74%,${a} 74%)">${txt}</a>`;
+const b2=home('b2',`<div class="abs" style="left:22px;top:36px;font:800 88px/.92 Unbounded;letter-spacing:-5px">Rumi<br>kube</div>
+<div class="bar" style="top:232px;height:176px;background:linear-gradient(#ff7fab 0 34px,#171314 34px 46px,#ff7fab 46px 130px,#171314 130px 142px,#ff7fab 142px);color:#171314;font-size:56px;letter-spacing:-2px">Jouer</div>
+<div class="bar" style="top:416px;height:104px;background:linear-gradient(#ffd23c 0 20px,#fff 20px 30px,#ffd23c 30px 74px,#fff 74px 84px,#ffd23c 84px);color:#171314;font-size:30px">S’entraîner</div>
+<div class="bar" style="top:528px;height:104px;background:linear-gradient(#45c8dc 0 20px,#171314 20px 28px,#45c8dc 28px 76px,#171314 76px 84px,#45c8dc 84px);color:#171314;font-size:30px">Modes</div>
+<div class="abs" style="inset:640px 0 0;background:#fff;color:#171314;display:grid;grid-template-columns:1fr 1fr;align-content:center;gap:15px 0;padding-left:24px;font-size:20px">${list(SMALL,n=>`<a>${n}</a>`)}</div>`);
+
+/* Le berlingot : deux faces, et des rayures parallèles à une arête. */
+const on=([a,b],[c,d],t)=>`${(a+(c-a)*t).toFixed(1)} ${(b+(d-b)*t).toFixed(1)}`;
+const stripes=(from,to1,to2,n,color)=>Array.from({length:n},(_,i)=>`<path fill="${color}" d="M${on(from,to1,(2*i+1)/(2*n))}L${on(from,to1,(2*i+2)/(2*n))}L${on(from,to2,(2*i+2)/(2*n))}L${on(from,to2,(2*i+1)/(2*n))}z"/>`).join('');
+const [A,L,D,R]=[[214,26],[-46,372],[232,448],[424,268]];
+const b3=home('b3',`<svg class="abs" width="390" height="800" viewBox="0 0 390 800"><path d="M${A}L${L}L${D}z" fill="#fff"/>${stripes(L,A,D,5,'#ff8fae')}<path d="M${A}L${D}L${R}z" fill="#ffc2d2"/>${stripes(R,A,D,4,'#a80f42')}</svg>
+${at(26,484,'Rumikube','font:800 76px/1 Gabarito;letter-spacing:-3px')}
+${at(26,580,'Jouer','width:338px;height:72px;background:#fff;color:#c3134a;border-radius:14px;font:800 32px/72px Gabarito;padding-left:22px')}
+${at(26,670,'S’entraîner','font-size:24px')}${at(220,670,'Modes','font-size:24px')}
+<div class="abs" style="left:26px;right:26px;bottom:28px;display:flex;justify-content:space-between;font-size:16.500px">${list(SMALL,n=>`<a>${n}</a>`)}</div>`);
+
+const CUT=['3% 0,100% 4%,96% 100%,0 96%','0 5%,97% 0,100% 95%,4% 100%','2% 2%,98% 0,100% 98%,0 100%','0 0,100% 3%,97% 98%,3% 100%'];
+const cut=(x,y,w,h,bg,html,i,css='')=>at(x,y,html,`width:${w}px;height:${h}px;background:${bg};clip-path:polygon(${CUT[i%4]});${css}`);
+const leaf=(x,y,s,rot,c)=>`<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})" fill="${c}">${J.p1.replace(/<\/?svg[^>]*>/g,'')}</g>`;
+const p1=home('p1',`${list([...'RUMIKUBE'],(l,i)=>cut(14+(i%4)*91,(i<4?18:158),89,136,['#2743c4','#ef4b2c','#f8cf3e','#1a7a45','#f29bb6','#17171c','#ef4b2c','#2743c4'][i],l,i,`font:900 118px/138px 'Londrina Solid';text-align:center;color:${['#fff','#f8cf3e','#2743c4','#f29bb6','#ef4b2c','#fff','#fff','#f8cf3e'][i]}`))}
+<svg class="abs" width="390" height="800" viewBox="0 0 390 800">${leaf(196,306,5.6,14,'#1a7a45')}</svg>
+${cut(14,316,250,128,'#17171c','Jouer',1,"font:900 74px/126px 'Londrina Solid';color:#fff;padding-left:24px")}
+${cut(14,456,206,76,'#f8cf3e','S’entraîner',2,"font:900 35px/76px 'Londrina Solid';padding-left:24px")}
+${cut(14,544,158,76,'#f29bb6','Modes',3,"font:900 35px/76px 'Londrina Solid';padding-left:24px")}
+<div class="abs" style="left:24px;right:20px;bottom:26px;display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:16px 0;font-size:26px">${list(SMALL,n=>`<a>${n}</a>`)}</div>`);
+
+const p2=home('p2',`<svg class="abs" width="390" height="800" viewBox="0 0 390 800"><path d="M0 0h390v800H0z" fill="#f3f4f5"/><path d="M0 0h390L150 330z" fill="#fff"/><path d="M390 0v410L150 330z" fill="#dfe2e6"/><path d="M0 0l150 330L0 470z" fill="#e9ebee"/><path d="M150 330l240 80v130z" fill="#cdd2d8"/><path d="M150 330l240 210H92z" fill="#d8232f"/><path d="M150 330L92 540 0 470z" fill="#8f0f19"/></svg>
+${at(28,42,'Rumikube',"font:700 58px/1 'Albert Sans';letter-spacing:-3px")}
+${at(172,470,'Jouer',"font:700 50px/1 'Albert Sans';letter-spacing:-1.5px;color:#fff")}
+${at(28,580,'S’entraîner',"font:700 28px 'Albert Sans'")}${at(232,580,'Modes',"font:700 28px 'Albert Sans'")}
+<div class="abs" style="left:28px;right:28px;bottom:32px;display:grid;grid-template-columns:204px 1fr;gap:14px 0;font-size:19px">${list(SMALL,n=>`<a>${n}</a>`)}</div>`);
+
+const p3=home('p3',`<div class="abs" style="left:84px;top:80px;width:282px;height:150px;background:#fff;border:3px solid #1c3f94;outline:1.5px solid #1c3f94;outline-offset:-10px;border-radius:4px"></div>
+${at(84,120,'Rumikube',"width:282px;text-align:center;font:400 38px/1.6 'Playwrite FR Moderne'")}
+${at(88,282,'Jouer',"font:400 40px/1.6 'Playwrite FR Moderne'")}<svg class="abs" style="left:86px;top:356px" width="170" height="14" viewBox="0 0 170 14" stroke="#c8102e" stroke-width="3" stroke-linecap="round" fill="none"><path d="M2 3q80-3 150 0M6 11q90-4 160-1"/></svg>
+${list([['S’entraîner',408],['Modes',448],['Progrès',528],['Position',568],['Historique',608],['Profils',648],['Réglages',688]],([n,y])=>at(89,y,n,'font-size:21px;line-height:40px;margin-top:-6px'))}
+<svg class="abs" style="left:14px;top:290px" width="38" height="50" viewBox="0 0 38 50" stroke="#c8102e" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M5 26l10 14L34 8"/></svg>`);
+
+const leaves=`<svg class="abs" style="inset:0" width="390" height="500" viewBox="0 0 390 500">${leaf(150,-20,6,20,'#1c33a0')}${leaf(-60,300,6.5,-24,'#1c33a0')}</svg>`;
+const folds='<svg class="abs" style="inset:0" width="390" height="520" viewBox="0 0 390 520"><path d="M0 0h250L0 300z" fill="#eceef0"/><path d="M390 170v350H110z" fill="#d6dade"/></svg>';
+const ALL=[['Café',[['c1','Les sous-bocks',c1],['c2','La nappe',c2],['c3','La lampe',c3]]],['Bonbon',[['b1','La boîte de pastilles',b1],['b2','Réglisse',b2],['b3','Berlingot',b3]]],['Papier',[['p1','Gouaches découpées',p1,leaves],['p2','Le pli',p2,folds],['p3','Le cahier',p3]]]];
+const only=new URLSearchParams(location.search).get('m');
+document.getElementById('all').innerHTML=ALL.flatMap(([theme,list])=>list.map(([m,name,h,back],i)=>only&&only!==m?'':`<section id="${m}"><h2>${theme} ${i+1} · ${name}</h2><div class="pair">${h}${game(m,back)}</div></section>`)).join('');
+}
+</script>
+</html>
