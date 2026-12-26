@@ -55,30 +55,35 @@ pub struct Skill {
 }
 
 impl Skill {
-    /// Réglages de la section 5 du plan. Les niveaux 15 à 20 jouent comme le 14 jusqu'à la tâche A7.
+    /// Niveaux à écarts réguliers, environ 90 points d'Elo chacun, placés d'après `arena scale`
+    /// et vérifiés par `arena steps`.
     pub fn of_level(level: u8) -> Self {
         use Vision::*;
         let (vision, miss) = match level {
-            0 => (RackOnly, 0.60),
-            1 => (RackOnly, 0.40),
-            2 => (RackOnly, 0.20),
-            3 => (Ends, 0.40),
-            4 => (Ends, 0.20),
-            5 => (Sets(1), 0.30),
-            6 => (Sets(1), 0.15),
-            7 => (Sets(2), 0.30),
-            8 => (Sets(2), 0.15),
-            9 => (Sets(3), 0.20),
-            10 => (Sets(3), 0.10),
-            11 => (Sets(4), 0.10),
-            12 => (Sets(5), 0.05),
-            13 => (Everything, 0.05),
+            0 => (RackOnly, 0.95),
+            1 => (RackOnly, 0.885),
+            2 => (RackOnly, 0.68),
+            3 => (Ends, 0.855),
+            4 => (Ends, 0.805),
+            5 => (Ends, 0.74),
+            6 => (Ends, 0.65),
+            7 => (Ends, 0.52),
+            8 => (Ends, 0.30),
+            9 => (Ends, 0.0),
+            10 => (Sets(1), 0.70),
+            11 => (Sets(1), 0.62),
+            12 => (Sets(1), 0.44),
+            13 => (Sets(2), 0.78),
+            14 => (Sets(2), 0.66),
+            15 => (Sets(2), 0.42),
+            16 => (Sets(2), 0.06),
+            17 => (Sets(4), 0.0),
+            18 => (Everything, 0.68),
             _ => (Everything, 0.0),
         };
         let taste = Taste { big_first: level >= 5, hold_joker: level >= 7, plan_ahead: level >= 12 };
-        // Les autres niveaux ne simulent pas.
-        let deals =
-            [20, 40, 60, 100, 140, 200].get(usize::from(level).wrapping_sub(15)).copied().unwrap_or(0);
+        // Voir tous les coups ne suffit plus : le dernier niveau les simule.
+        let deals = if level >= 20 { 100 } else { 0 };
         Skill { vision, miss, taste, deals }
     }
 }
@@ -90,8 +95,8 @@ pub fn levels() -> Vec<LevelInfo> {
     let info = |level| LevelInfo {
         level,
         name_key: format!("level.{level}"),
-        elo: 600.0 + 70.0 * f64::from(level),
-        calibrated: false,
+        elo: 400.0 + 90.0 * f64::from(level),
+        calibrated: true,
     };
     (0..LEVELS).map(info).collect()
 }
@@ -111,15 +116,28 @@ pub fn bot_move(
     persona: Persona,
     seed: &str,
 ) -> EngineMove {
-    play_with(solver, view, Skill::of_level(level), persona, seed)
+    let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
+    think(solver, view, Skill::of_level(level), persona, seed, cores)
 }
 
+/// Comme `bot_move`, avec des réglages libres et sur un seul cœur, pour les tournois.
 pub fn play_with(
     solver: &mut Solver,
     view: &PlayerView,
     skill: Skill,
     persona: Persona,
     seed: &str,
+) -> EngineMove {
+    think(solver, view, skill, persona, seed, 1)
+}
+
+fn think(
+    solver: &mut Solver,
+    view: &PlayerView,
+    skill: Skill,
+    persona: Persona,
+    seed: &str,
+    threads: usize,
 ) -> EngineMove {
     let mut rng = Rng::from_text(&format!("{seed}/{}/{}", view.me, view.turn));
     let styled = choose(solver, view, skill, persona, &mut rng).unwrap_or(if view.pool_count > 0 {
@@ -139,7 +157,7 @@ pub fn play_with(
         EngineMove::Pass => vec![Action::Pass],
     };
     let Ok(mut analysis) = Analysis::new(&input, 1, &include, rng.next_u64()) else { return styled };
-    analysis.decide(skill.deals);
+    analysis.decide(skill.deals, threads);
     if include.is_empty() || analysis.requested_gap().0 > STYLE_COST { analysis.best() } else { styled }
 }
 

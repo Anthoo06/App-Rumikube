@@ -35,7 +35,7 @@ fn played(mv: &EngineMove) -> usize {
 #[test]
 fn every_level_and_persona_plays_legal_games() {
     let mut solver = Solver::new();
-    for level in 0..15 {
+    for level in 0..20 {
         for (i, persona) in PERSONAS.into_iter().enumerate() {
             let players = 2 + (usize::from(level) + i) % 3;
             let mut state = create_game(&format!("{level}{i}"), seats(players), CONFIG, None).unwrap();
@@ -64,7 +64,7 @@ fn bots_cannot_cheat() {
         let mut state = create_game(&format!("triche{seed}"), seats(3), CONFIG, Some(0)).unwrap();
         for _ in 0..12 {
             let view = view_for(&state, state.current, vec![]).unwrap();
-            let mv = bot_move(&mut solver, &view, 14, Persona::Balanced, "g");
+            let mv = bot_move(&mut solver, &view, 19, Persona::Balanced, "g");
             state = apply_action(&state, &action(mv)).unwrap().0;
             if state.result.is_some() {
                 break;
@@ -79,7 +79,8 @@ fn bots_cannot_cheat() {
             other.racks[p] = hidden.split_off(hidden.len() - state.racks[p].len());
         }
         other.pool = hidden;
-        for level in [2, 8, 14, 20] {
+        // Le niveau 20 simule : quelques positions suffisent.
+        for level in [2, 8, 14, 19, 20].into_iter().take(if seed < 3 { 5 } else { 4 }) {
             let mv = |s: &GameState, solver: &mut Solver| {
                 bot_move(solver, &view_for(s, s.current, vec![]).unwrap(), level, Persona::Balanced, "g")
             };
@@ -93,7 +94,7 @@ fn strong_bots_take_the_win() {
     let mut solver = Solver::new();
     // Finir demande de couper la suite rouge et de rejouer le joker.
     let view = view("R3.R4.J.R6.R7,K1.K2.K3/R5.R5.K12.B12;K9.K10");
-    for level in 14..LEVELS {
+    for level in 19..LEVELS {
         for persona in PERSONAS {
             let mv = bot_move(&mut solver, &view, level, persona, "g");
             assert_eq!(played(&mv), 4, "{level} {persona:?} : {mv:?}");
@@ -149,24 +150,23 @@ fn vision_grows_with_the_level() {
 fn passes_when_the_pool_is_empty() {
     let mut view = view("R3.R4.R5/K1.K13;K9");
     view.pool_count = 0;
-    assert_eq!(bot_move(&mut Solver::new(), &view, 14, Persona::Balanced, "g"), EngineMove::Pass);
+    assert_eq!(bot_move(&mut Solver::new(), &view, 19, Persona::Balanced, "g"), EngineMove::Pass);
 }
 
-/// Les niveaux qui simulent sont lents : quelques tours chacun, à différents moments d'une partie.
+/// Le niveau 20 simule, donc il est lent : un tour par partie, à différents moments et avec chaque caractère.
 #[test]
-fn simulating_levels_play_legal_moves() {
+fn the_simulating_level_plays_legal_moves() {
     let mut solver = Solver::new();
-    for (i, level) in (15..LEVELS).enumerate() {
-        let mut state = create_game(&format!("sim{level}"), seats(2 + i % 3), CONFIG, None).unwrap();
-        while state.result.is_none() {
-            let view = view_for(&state, state.current, vec![]).unwrap();
-            let strong = state.turn == 14 + 5 * i as u32;
-            let level = if strong { level } else { 10 };
-            let mv = bot_move(&mut solver, &view, level, PERSONAS[i % PERSONAS.len()], "g");
-            if strong {
-                let again = bot_move(&mut Solver::new(), &view, level, PERSONAS[i % PERSONAS.len()], "g");
-                assert_eq!(mv, again, "coup non reproductible");
+    for (i, persona) in PERSONAS.into_iter().enumerate() {
+        let mut state = create_game(&format!("sim{i}"), seats(2 + i % 3), CONFIG, None).unwrap();
+        for turn in 0..=12 + 6 * i {
+            if state.result.is_some() {
+                break;
             }
+            let view = view_for(&state, state.current, vec![]).unwrap();
+            let level = if turn == 12 + 6 * i { 20 } else { 16 };
+            let mv = bot_move(&mut solver, &view, level, persona, "g");
+            assert_eq!(mv, bot_move(&mut Solver::new(), &view, level, persona, "g"), "non reproductible");
             state = apply_action(&state, &action(mv)).unwrap().0;
         }
     }

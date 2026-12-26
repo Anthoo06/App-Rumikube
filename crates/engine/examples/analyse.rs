@@ -35,7 +35,7 @@ fn main() {
                 update.lines.iter().map(show).collect::<Vec<_>>().join("  ")
             );
         }
-        let action = match bot_move(&mut solver, &view, 14, Persona::Balanced, "g") {
+        let action = match bot_move(&mut solver, &view, 19, Persona::Balanced, "g") {
             EngineMove::Play { table, .. } => Action::Play { table },
             EngineMove::Draw => Action::Draw,
             EngineMove::Pass => Action::Pass,

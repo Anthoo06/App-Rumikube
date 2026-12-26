@@ -284,12 +284,25 @@ impl Analysis {
         c.played.total() as usize == self.spot.rack.len()
     }
 
-    /// Simule jusqu'à `deals` distributions, ou moins si un seul coup reste en lice.
-    pub fn decide(&mut self, deals: u32) {
-        let clear =
-            |a: &Self| a.candidates.iter().filter(|c| c.active).count() == 1 || a.wins_now(&a.candidates[0]);
-        while self.deals < deals && !clear(self) {
-            self.run(1, 1);
+    /// Pour un bot : jusqu'à `deals` distributions, en gardant la meilleure moitié des coups à chaque
+    /// paquet. L'effort va aux coups qui comptent. Le nombre de cœurs ne change pas le choix.
+    pub fn decide(&mut self, deals: u32, threads: usize) {
+        while self.deals < deals && !self.done() {
+            let active = self.candidates.iter().filter(|c| c.active).count();
+            if active == 1 || self.wins_now(&self.candidates[0]) {
+                return;
+            }
+            self.run(1, threads);
+            let keep = active.div_ceil(2).max(2);
+            let better: Vec<usize> = self
+                .ranking()
+                .into_iter()
+                .map(|(_, _, i)| i)
+                .filter(|i| self.candidates[*i].active)
+                .collect();
+            for i in better.into_iter().skip(keep) {
+                self.candidates[i].active = self.candidates[i].requested;
+            }
         }
     }
 
