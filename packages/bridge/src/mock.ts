@@ -60,11 +60,11 @@ function spotOf(input: AnalysisInput): Spot {
   switch (input.mode) {
     case 'player': {
       const { rack, table, poolCount, rackCounts, me, opened, config } = input.view;
-      return { rack, table, poolCount, players: rackCounts.length, me, minPoints: opened[me] ? 0 : config.openingPoints };
+      return { rack, table, poolCount: input.view.hasDrawn ? 0 : poolCount, players: rackCounts.length, me, minPoints: opened[me] ? 0 : config.openingPoints };
     }
     case 'open': {
       const { racks, table, pool, current, opened, config } = input.state;
-      return { rack: racks[current]!, table, poolCount: pool.length, players: racks.length, me: current, minPoints: opened[current] ? 0 : config.openingPoints };
+      return { rack: racks[current]!, table, poolCount: input.state.hasDrawn ? 0 : pool.length, players: racks.length, me: current, minPoints: opened[current] ? 0 : config.openingPoints };
     }
     case 'position': {
       const { racks, table, poolCount, current, opened } = input.position;
@@ -152,7 +152,7 @@ export function createMockEngine(core: CoreApi): EngineApi {
 
     async botMove(view, _level, _persona, _seed, signal) {
       await wait(50, signal);
-      return skip(view.poolCount);
+      return skip(view.hasDrawn ? 0 : view.poolCount);
     },
 
     async analyze(input, options, onUpdate, signal) {

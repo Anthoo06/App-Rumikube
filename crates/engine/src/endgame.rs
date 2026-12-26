@@ -6,6 +6,7 @@
 use crate::sim::points_of;
 use crate::solver::nothing_fits;
 use crate::{Counts, Problem, Solver};
+use rumikube_core::Opening;
 use std::cmp::Ordering;
 use std::collections::HashMap;
 
@@ -22,7 +23,7 @@ pub struct EndState {
     pub opened: [bool; 2],
     pub current: usize,
     pub passes: u8,
-    pub opening_points: u8,
+    pub opening: Opening,
 }
 
 /// Résultat certain avec le meilleur jeu des deux côtés, vu par le joueur 0.
@@ -146,8 +147,8 @@ impl Endgame {
         if let Some(plays) = self.playable.get(&key) {
             return Some(plays.clone());
         }
-        let (required, min_points) =
-            if state.opened[me] { (state.table, 0) } else { (Counts::EMPTY, state.opening_points) };
+        let (required, opening) =
+            if state.opened[me] { (state.table, Opening::NONE) } else { (Counts::EMPTY, state.opening) };
         let mut plays = vec![Counts::EMPTY];
         if nothing_fits(&required, &rack) {
             return Some(plays);
@@ -172,13 +173,8 @@ impl Endgame {
             }
             let mut all = required;
             all += &played;
-            let problem = Problem {
-                required: all,
-                optional: Counts::EMPTY,
-                weights: &[0; 53],
-                min_points,
-                habits: None,
-            };
+            let problem =
+                Problem { required: all, optional: Counts::EMPTY, weights: &[0; 53], opening, habits: None };
             if self.solver.exists(&problem) {
                 plays.push(played);
             }

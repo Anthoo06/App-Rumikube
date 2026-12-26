@@ -3,7 +3,7 @@
 
 use crate::solver::{is_useless, nothing_fits};
 use crate::{Counts, Problem, Solver, Weights, most_tiles};
-use rumikube_core::{JOKER_POINTS, TileKind};
+use rumikube_core::{JOKER_POINTS, Opening, TileKind};
 
 const MOST_TILES: Weights = most_tiles();
 
@@ -16,7 +16,10 @@ pub struct Sim {
     pub pool: Vec<TileKind>,
     pub current: usize,
     pub passes: usize,
-    pub min_points: u8,
+    pub opening: Opening,
+    pub play_after_draw: bool,
+    /// Le joueur courant a déjà pioché : il pose ou finit son tour.
+    pub has_drawn: bool,
 }
 
 /// Fin de partie : part de victoire et points de chacun.
@@ -43,15 +46,20 @@ impl Sim {
             if self.racks[me].total() == 0 {
                 return Some(self.outcome());
             }
-        } else if let Some(kind) = self.pool.pop() {
+        } else if let Some(kind) = if self.has_drawn { None } else { self.pool.pop() } {
             self.racks[me].add(kind);
             self.passes = 0;
-        } else {
+            if self.play_after_draw {
+                self.has_drawn = true;
+                return None;
+            }
+        } else if self.pool.is_empty() {
             self.passes += 1;
             if self.passes == self.racks.len() {
                 return Some(self.outcome());
             }
         }
+        self.has_drawn = false;
         self.current = (me + 1) % self.racks.len();
         None
     }
@@ -101,7 +109,7 @@ impl Sim {
             required,
             optional,
             weights: &MOST_TILES,
-            min_points: if opened { 0 } else { self.min_points },
+            opening: if opened { Opening::NONE } else { self.opening },
             habits: None,
         };
         solver.place(&problem).map_or(NOTHING, |(played, jokers)| {
@@ -131,7 +139,7 @@ impl Sim {
         let mut stuck: [Option<Option<TileKind>>; 4] = [None; 4];
         loop {
             let me = self.current;
-            let next = self.pool.last().copied();
+            let next = if self.has_drawn { None } else { self.pool.last().copied() };
             let (played, end) = match stuck[me] {
                 Some(None) => (Counts::EMPTY, self.play(&Counts::EMPTY)),
                 Some(drawn) => self.step_with(solver, drawn),
@@ -158,7 +166,7 @@ pub fn settled(solver: &mut Solver, mut table: Counts) -> Counts {
             required: table,
             optional: Counts::EMPTY,
             weights: &[0; 53],
-            min_points: 0,
+            opening: Opening::NONE,
             habits: None,
         };
         let solution = solver.solve(&problem).expect("la table est valide");

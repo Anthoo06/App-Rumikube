@@ -6,7 +6,9 @@
    "config": {
     "openingPoints": 30,
     "turnSeconds": null,
-    "timeoutDraw": 1
+    "timeoutDraw": 1,
+    "openingRun": "pure",
+    "playAfterDraw": true
    },
    "seats": [
     {
@@ -50,6 +52,7 @@
    "current": 1,
    "turn": 7,
    "consecutivePasses": 0,
+   "hasDrawn": true,
    "result": null
   },
   {
@@ -58,7 +61,9 @@
    "config": {
     "openingPoints": 30,
     "turnSeconds": null,
-    "timeoutDraw": 1
+    "timeoutDraw": 1,
+    "openingRun": "pure",
+    "playAfterDraw": true
    },
    "seats": [
     {
@@ -122,6 +127,7 @@
    "current": 1,
    "turn": 7,
    "consecutivePasses": 0,
+   "hasDrawn": true,
    "result": {
     "reason": "empty-rack",
     "ranks": [
@@ -144,7 +150,9 @@
    "config": {
     "openingPoints": 0,
     "turnSeconds": 60,
-    "timeoutDraw": 3
+    "timeoutDraw": 3,
+    "openingRun": "any",
+    "playAfterDraw": false
    },
    "me": 0,
    "current": 0,
@@ -173,6 +181,7 @@
    "poolCount": 2,
    "turn": 7,
    "consecutivePasses": 1,
+   "hasDrawn": false,
    "history": [
     {
      "type": "played",
@@ -382,10 +391,17 @@
    "required": 30
   },
   {
+   "code": "opening-needs-run",
+   "pure": true
+  },
+  {
    "code": "opening-touches-table"
   },
   {
    "code": "pool-empty"
+  },
+  {
+   "code": "already-drawn"
   },
   {
    "code": "pass-not-allowed"
@@ -400,7 +416,9 @@
     "config": {
      "openingPoints": 30,
      "turnSeconds": null,
-     "timeoutDraw": 1
+     "timeoutDraw": 1,
+     "openingRun": "pure",
+     "playAfterDraw": true
     },
     "seats": [
      {
@@ -444,6 +462,7 @@
     "current": 1,
     "turn": 7,
     "consecutivePasses": 0,
+    "hasDrawn": true,
     "result": null
    },
    "actions": [
@@ -756,7 +775,9 @@
     "config": {
      "openingPoints": 0,
      "turnSeconds": 60,
-     "timeoutDraw": 3
+     "timeoutDraw": 3,
+     "openingRun": "any",
+     "playAfterDraw": false
     },
     "me": 0,
     "current": 0,
@@ -785,6 +806,7 @@
     "poolCount": 2,
     "turn": 7,
     "consecutivePasses": 1,
+    "hasDrawn": false,
     "history": [
      {
       "type": "played",
@@ -827,7 +849,9 @@
     "config": {
      "openingPoints": 30,
      "turnSeconds": null,
-     "timeoutDraw": 1
+     "timeoutDraw": 1,
+     "openingRun": "pure",
+     "playAfterDraw": true
     },
     "seats": [
      {
@@ -871,6 +895,7 @@
     "current": 1,
     "turn": 7,
     "consecutivePasses": 0,
+    "hasDrawn": true,
     "result": null
    }
   },
@@ -906,7 +931,9 @@
    "config": {
     "openingPoints": 30,
     "turnSeconds": null,
-    "timeoutDraw": 1
+    "timeoutDraw": 1,
+    "openingRun": "pure",
+    "playAfterDraw": true
    }
   }
  ],

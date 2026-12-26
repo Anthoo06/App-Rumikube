@@ -11,7 +11,7 @@
 //! donc la prolonger n'est jamais pire que de commencer une nouvelle suite avec la même tuile.
 
 use crate::fast::{Fast, Found};
-use rumikube_core::{Color, JOKER_KIND, TileId, TileKind};
+use rumikube_core::{Color, JOKER_KIND, Opening, OpeningRun, TileId, TileKind};
 
 /// Nombre d'exemplaires de chaque sorte, de 0 à 2.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -109,8 +109,8 @@ pub struct Problem<'a> {
     /// Tuiles que l'on peut placer (la main).
     pub optional: Counts,
     pub weights: &'a Weights,
-    /// Points minimum de l'ensemble, jokers comptés à la valeur représentée. 0 hors ouverture.
-    pub min_points: u8,
+    /// Ce que doit remplir l'ensemble, jokers comptés à la valeur représentée. `NONE` hors ouverture.
+    pub opening: Opening,
     pub habits: Option<&'a Habits>,
 }
 
@@ -176,14 +176,59 @@ impl Solver {
 
     /// Meilleure façon de placer toutes les tuiles obligatoires, ou `None` si c'est impossible.
     pub fn solve(&mut self, problem: &Problem) -> Option<Solution> {
+        if problem.opening.run != OpeningRun::None {
+            return self.solve_with_run(problem);
+        }
         let last = self.search(problem)?;
         Some(self.rebuild(problem, last))
+    }
+
+    /// Essaie chaque suite qui remplit la condition d'ouverture, puis place le reste au mieux.
+    /// Une suite de 6 tuiles ou plus se coupe en deux : celles de 3 à 5 suffisent.
+    fn solve_with_run(&mut self, problem: &Problem) -> Option<Solution> {
+        let mut best: Option<Solution> = None;
+        let mut work = 0;
+        for run in opening_runs(problem) {
+            let rest = self.solve(&run.rest_of(problem));
+            work += self.work;
+            let Some(mut found) = rest else { continue };
+            found.score += run.score(problem.weights);
+            if best.as_ref().is_none_or(|b| found.score > b.score) {
+                found.played += &run.optional;
+                found.sets.push(run.tiles);
+                found.jokers.extend(run.jokers);
+                best = Some(found);
+            }
+        }
+        self.work = work;
+        best
+    }
+
+    fn place_with_run(&mut self, problem: &Problem) -> Option<(Counts, Vec<TileKind>)> {
+        let mut best: Option<(i32, Counts, Vec<TileKind>)> = None;
+        let mut work = 0;
+        for run in opening_runs(problem) {
+            let rest = self.place(&run.rest_of(problem));
+            work += self.work;
+            let Some((mut played, mut jokers)) = rest else { continue };
+            played += &run.optional;
+            let score = value_of(&played, problem.weights);
+            if best.as_ref().is_none_or(|b| score > b.0) {
+                jokers.extend(run.jokers);
+                best = Some((score, played, jokers));
+            }
+        }
+        self.work = work;
+        best.map(|(_, played, jokers)| (played, jokers))
     }
 
     /// Comme `solve`, sans former les combinaisons : tuiles posées, et tuiles que représentent les jokers.
     /// Bien plus rapide hors ouverture et sans habitudes.
     pub fn place(&mut self, problem: &Problem) -> Option<(Counts, Vec<TileKind>)> {
-        if problem.min_points == 0 && problem.habits.is_none() {
+        if problem.opening.run != OpeningRun::None {
+            return self.place_with_run(problem);
+        }
+        if problem.opening.is_none() && problem.habits.is_none() {
             let hand = usable(&problem.required, &problem.optional);
             let found = self.fast.best(&problem.required, &hand, problem.weights);
             self.work = self.fast.work();
@@ -220,7 +265,7 @@ impl Solver {
             required: *tiles,
             optional: Counts::EMPTY,
             weights: &[0; 53],
-            min_points: 0,
+            opening: Opening::NONE,
             habits: None,
         })
     }
@@ -228,6 +273,16 @@ impl Solver {
     /// Y a-t-il au moins une solution ? Cherche en profondeur et s'arrête à la première :
     /// bien plus rapide que `best_score` sur une grande table.
     pub fn exists(&mut self, problem: &Problem) -> bool {
+        if problem.opening.run != OpeningRun::None {
+            let mut work = 0;
+            let found = opening_runs(problem).iter().any(|run| {
+                let found = self.exists(&run.rest_of(problem));
+                work += self.work;
+                found
+            });
+            self.work = work;
+            return found;
+        }
         let found = self.search_deep(problem);
         self.work = self.nodes.len() as u32;
         found
@@ -264,13 +319,12 @@ impl Solver {
 
     /// Score de la meilleure solution, sans la reconstruire.
     pub fn best_score(&mut self, problem: &Problem) -> Option<i32> {
-        self.place(problem)
-            .map(|(played, _)| (0..53).map(|k| problem.weights[k] * i32::from(played.0[k])).sum())
+        self.place(problem).map(|(played, _)| value_of(&played, problem.weights))
     }
 
     /// Rend l'indice du dernier nœud et le score.
     fn search(&mut self, problem: &Problem) -> Option<(u32, i32)> {
-        assert!(problem.min_points < 64);
+        assert!(problem.opening.points < 64);
         let steps = steps(problem);
         self.nodes.clear();
         self.nodes.push(Node::START);
@@ -403,13 +457,92 @@ impl Solver {
     }
 }
 
+fn value_of(played: &Counts, weights: &Weights) -> i32 {
+    (0..53).map(|k| weights[k] * i32::from(played.0[k])).sum()
+}
+
+/// Une suite qui remplit la condition d'ouverture, et d'où viennent ses tuiles.
+struct OpeningSet {
+    required: Counts,
+    optional: Counts,
+    points: u8,
+    tiles: Vec<TileKind>,
+    jokers: Vec<TileKind>,
+}
+
+impl OpeningSet {
+    fn rest_of<'a>(&self, problem: &Problem<'a>) -> Problem<'a> {
+        let (mut required, mut optional) = (problem.required, problem.optional);
+        required -= &self.required;
+        optional -= &self.optional;
+        let points = problem.opening.points.saturating_sub(self.points);
+        Problem { required, optional, opening: Opening { points, run: OpeningRun::None }, ..*problem }
+    }
+
+    fn score(&self, weights: &Weights) -> i32 {
+        value_of(&self.optional, weights)
+    }
+}
+
+/// Toutes les suites de 3 à 5 tuiles possibles, jokers compris si la règle les accepte.
+fn opening_runs(problem: &Problem) -> Vec<OpeningSet> {
+    let jokers = if problem.opening.run == OpeningRun::Any {
+        u32::from(problem.required.jokers() + problem.optional.jokers())
+    } else {
+        0
+    };
+    let has = |kind: usize| problem.required.0[kind] + problem.optional.0[kind] > 0;
+    let mut found = vec![];
+    for color in 0..4 {
+        for length in 3..=5 {
+            for start in 0..=13 - length {
+                let kinds: Vec<usize> = (start..start + length).map(|n| color * 13 + n).collect();
+                // Un bit par place tenue par un joker.
+                for held in 0u32..1 << length {
+                    if held.count_ones() > jokers
+                        || kinds.iter().enumerate().any(|(i, k)| held >> i & 1 == 0 && !has(*k))
+                    {
+                        continue;
+                    }
+                    let mut set = OpeningSet {
+                        required: Counts::EMPTY,
+                        optional: Counts::EMPTY,
+                        points: kinds.iter().map(|k| (k % 13) as u8 + 1).sum(),
+                        tiles: vec![],
+                        jokers: vec![],
+                    };
+                    for (i, kind) in kinds.iter().enumerate() {
+                        let stands_for = TileKind::new(Color::ALL[color], (kind % 13) as u8 + 1);
+                        let kind = if held >> i & 1 == 1 {
+                            set.jokers.push(stands_for);
+                            JOKER_KIND
+                        } else {
+                            stands_for
+                        };
+                        // D'abord les tuiles à placer de toute façon.
+                        let from = index(kind);
+                        if set.required.0[from] < problem.required.0[from] {
+                            set.required.add(kind);
+                        } else {
+                            set.optional.add(kind);
+                        }
+                        set.tiles.push(kind);
+                    }
+                    found.push(set);
+                }
+            }
+        }
+    }
+    found
+}
+
 /// Les 52 étapes : pour chaque nombre, chaque couleur.
 fn steps<'a>(problem: &Problem<'a>) -> [Step<'a>; 52] {
-    assert!(problem.min_points < 64);
+    assert!(problem.opening.points < 64);
     let optional = usable(&problem.required, &problem.optional);
     let available = |kind: usize| problem.required.0[kind] + optional[kind];
     let all_jokers = problem.required.jokers() + problem.optional.jokers();
-    let is_plain = all_jokers == 0 && problem.min_points == 0 && problem.habits.is_none();
+    let is_plain = all_jokers == 0 && problem.opening.is_none() && problem.habits.is_none();
     std::array::from_fn(|i| {
         let (number, color) = (i / 4, i % 4);
         let kind = color * 13 + number;
@@ -425,7 +558,7 @@ fn steps<'a>(problem: &Problem<'a>) -> [Step<'a>; 52] {
             }),
             weight: problem.weights[kind],
             is_plain,
-            min_points: problem.min_points,
+            min_points: problem.opening.points,
             kind,
             habits: problem.habits,
         }
@@ -436,7 +569,7 @@ fn steps<'a>(problem: &Problem<'a>) -> [Step<'a>; 52] {
 fn is_complete(key: Key, problem: &Problem) -> bool {
     let unfinished = (0..4).any(|c| key >> (9 * c) & 0o77 != 0);
     let points = (key >> POINTS & 63) as u8;
-    !unfinished && (key >> JOKERS & 3) as u8 >= problem.required.jokers() && points >= problem.min_points
+    !unfinished && (key >> JOKERS & 3) as u8 >= problem.required.jokers() && points >= problem.opening.points
 }
 
 /// Émet tous les états suivants. `from` est l'indice de `node`.

@@ -173,9 +173,10 @@ impl Maker<'_> {
             };
             self.offer(puzzle);
             let hand = Hand::new(&view);
-            let min_points = if view.opened[usize::from(view.me)] { 0 } else { view.config.opening_points };
+            let opening =
+                if view.opened[usize::from(view.me)] { Opening::NONE } else { view.config.opening() };
             let table = hand.see(&mut self.solver, vision, &most_tiles()).and_then(|played| {
-                quick_table(&mut self.solver, &view.table, &played.pick(&view.rack), min_points)
+                quick_table(&mut self.solver, &view.table, &played.pick(&view.rack), opening)
             });
             let action = match table {
                 Some(table) => Action::Play { table },
@@ -366,7 +367,7 @@ impl Maker<'_> {
         let mut rest = played;
         rest.0[wanted] -= 1;
         tiles.extend(rest.pick(&view.rack.iter().copied().filter(|t| *t != tile).collect::<Vec<_>>()));
-        let mv = plan_move(&mut self.solver, &view.table, &tiles, 0)?;
+        let mv = plan_move(&mut self.solver, &view.table, &tiles, Opening::NONE)?;
         let (themes, rating) = (themes_of(view, &mv), base + step_bonus(&mv));
         Some(new_puzzle(
             PuzzleKind::PlaceTile,
@@ -426,12 +427,13 @@ impl Maker<'_> {
             required: Counts::of(all),
             optional: Counts::of(&rack),
             weights: &[-1; 53],
-            min_points: 0,
+            opening: Opening::NONE,
             habits: None,
         };
         let help = self.solver.solve(&problem)?.played.pick(&rack);
         loose.extend(&help);
-        let EngineMove::Play { mut table, .. } = plan_move(&mut self.solver, &intact, &loose, 0)? else {
+        let EngineMove::Play { mut table, .. } = plan_move(&mut self.solver, &intact, &loose, Opening::NONE)?
+        else {
             return None;
         };
         table.push(TableSet { id: "joker".into(), tiles: new.to_vec() });
@@ -601,7 +603,7 @@ impl Maker<'_> {
             opened: [true; 2],
             current: 0,
             passes: 0,
-            opening_points: puzzle_config().opening_points,
+            opening: puzzle_config().opening(),
         };
         let moves = Endgame::new(400_000).moves(&end)?;
         let winning: Vec<_> = moves.iter().filter(|(_, v)| v.win > 0.5).collect();
@@ -641,8 +643,9 @@ fn new_puzzle(
     Puzzle { version: 1, id: String::new(), kind, themes, rating, position, goal, solution, history: None }
 }
 
+/// Les règles par défaut de l'application : 30 points avec une tierce franche.
 fn puzzle_config() -> GameConfig {
-    GameConfig { opening_points: 30, turn_seconds: None, timeout_draw: 1 }
+    GameConfig { opening_run: OpeningRun::Pure, ..GameConfig::CLASSIC }
 }
 
 fn step_bonus(mv: &EngineMove) -> f64 {

@@ -1,7 +1,7 @@
 use rumikube_core::*;
 use rumikube_engine::*;
 
-const CONFIG: GameConfig = GameConfig { opening_points: 30, turn_seconds: None, timeout_draw: 1 };
+const CONFIG: GameConfig = GameConfig::CLASSIC;
 const PERSONAS: [Persona; 5] =
     [Persona::Balanced, Persona::Rusher, Persona::Hoarder, Persona::Architect, Persona::Careful];
 

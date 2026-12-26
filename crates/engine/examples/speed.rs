@@ -4,6 +4,8 @@ use rumikube_engine::sim::Sim;
 use rumikube_engine::*;
 use std::time::Instant;
 
+const CLASSIC: Opening = Opening { points: 30, run: OpeningRun::None };
+
 fn main() {
     let mut solver = Solver::new();
     let start = Instant::now();
@@ -54,5 +56,15 @@ fn deal(game: u64) -> Sim {
             rack
         })
         .collect();
-    Sim { table: Counts::EMPTY, racks, opened: vec![false; 2], pool, current: 0, passes: 0, min_points: 30 }
+    Sim {
+        table: Counts::EMPTY,
+        racks,
+        opened: vec![false; 2],
+        pool,
+        current: 0,
+        passes: 0,
+        opening: CLASSIC,
+        play_after_draw: false,
+        has_drawn: false,
+    }
 }

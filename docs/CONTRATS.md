@@ -37,6 +37,10 @@ export interface GameConfig {
   openingPoints: 0 | 30 | 50;
   turnSeconds: null | 30 | 60 | 120;
   timeoutDraw: 1 | 3;
+  /** Suite exigée pour ouvrir : sans joker, avec ou sans joker, ou aucune. Absent des anciennes parties : aucune. */
+  openingRun?: 'pure' | 'any' | 'none';
+  /** Après avoir pioché, le joueur peut encore poser pendant ce tour. Absent : non. */
+  playAfterDraw?: boolean;
 }
 
 export type Seat =
@@ -58,6 +62,8 @@ export interface GameState {
   current: PlayerIndex;
   turn: number;
   consecutivePasses: number;
+  /** Le joueur au trait a pioché et peut encore poser. Toujours faux sans `playAfterDraw`. */
+  hasDrawn?: boolean;
   result: GameResult | null;
 }
 
@@ -73,13 +79,15 @@ export interface PlayerView {
   poolCount: number;
   turn: number;
   consecutivePasses: number;
+  /** Le joueur au trait a pioché et peut encore poser. Toujours faux sans `playAfterDraw`. */
+  hasDrawn?: boolean;
   history: PublicEvent[];
 }
 
 export type Action =
   | { type: 'play'; table: TableSet[] }   // la table finale proposée
   | { type: 'draw' }
-  | { type: 'pass' }                      // seulement si la pioche est vide
+  | { type: 'pass' }                      // si la pioche est vide, ou pour finir son tour après avoir pioché
   | { type: 'timeout' }                   // envoyée par l'arbitre, jamais par un bot
   | { type: 'resign'; player: PlayerIndex };  // possible hors de son tour ; termine la partie, dernière place
 
@@ -106,8 +114,10 @@ export type RuleError =
   | { code: 'duplicate-set-id'; setId: string }
   | { code: 'unknown-player' }
   | { code: 'opening-too-low'; points: number; required: number }
+  | { code: 'opening-needs-run'; pure: boolean }
   | { code: 'opening-touches-table' }
   | { code: 'pool-empty' }
+  | { code: 'already-drawn' }
   | { code: 'pass-not-allowed' };
 
 export type SetError = 'too-short' | 'too-long' | 'mixed' | 'duplicate-color' | 'gap' | 'out-of-range';
@@ -160,7 +170,11 @@ Règles d'usage :
 - L'interface garde elle-même le brouillon du tour. Elle envoie la table finale au moment de valider, et utilise `checkSet` en direct.
 - Quand un joueur humain abandonne, la partie s'arrête. Il est dernier, et les autres sont classés selon les points en main. Sa main compte au moins autant que la plus lourde.
 - `points` peut avoir des décimales quand plusieurs gagnants se partagent le total.
-- Avec `openingPoints: 0`, tout le monde est considéré comme ayant déjà ouvert.
+- Avec `openingPoints: 0` et `openingRun: 'none'`, tout le monde est considéré comme ayant déjà ouvert.
+- Règles par défaut de l'application, les seules qui comptent pour l'Elo : 30 points, `openingRun: 'pure'`, `playAfterDraw: false`. Les exercices suivent ces règles.
+- `openingRun` : l'ouverture contient au moins une suite (`'pure'` : sans joker). Les points se comptent sur tout ce qui est posé. `opening-too-low` passe avant `opening-needs-run`.
+- `playAfterDraw` : `draw` garde la main et met `hasDrawn` à vrai. Le joueur envoie ensuite `play` ou `pass`, et un second `draw` rend `already-drawn`. `timeout` finit alors le tour sans repiocher. `turn` n'avance qu'à la fin du tour.
+- Une ancienne sauvegarde sans `openingRun`, `playAfterDraw` ou `hasDrawn` est lue comme `'none'`, `false`, `false`.
 - Un appel absurde (état abîmé, nombre de joueurs faux, texte de position illisible) lève une erreur. Un coup interdit rend `{ ok: false, error }`.
 - `checkSet` juge l'ordre reçu. `arrangeSet` peut déplacer un joker : l'appeler seulement si l'ordre choisi par le joueur n'est pas valide.
 - `setId` est un texte libre, unique dans la table. L'application invente ceux de ses nouvelles combinaisons, et `applyAction` garde tous ceux de la table proposée.

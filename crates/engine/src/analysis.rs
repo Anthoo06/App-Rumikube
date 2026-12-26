@@ -222,6 +222,13 @@ impl Analysis {
                     return (outcome, None);
                 }
                 sim.table = *table;
+                // La règle permet de poser après avoir pioché : je finis d'abord mon tour.
+                if sim.has_drawn
+                    && sim.current == spot.me
+                    && let (_, Some(outcome)) = sim.step(solver)
+                {
+                    return (outcome, None);
+                }
                 let (reply, end) = sim.step(solver);
                 (end.unwrap_or_else(|| sim.finish(solver)), Some(reply))
             };
@@ -446,7 +453,11 @@ impl Analysis {
     fn engine_move(&mut self, i: usize) -> EngineMove {
         let Candidate { played, layout, .. } = &self.candidates[i];
         if played.total() == 0 {
-            return if self.pool_count() > 0 { EngineMove::Draw } else { EngineMove::Pass };
+            return if self.pool_count() > 0 && !self.spot.has_drawn {
+                EngineMove::Draw
+            } else {
+                EngineMove::Pass
+            };
         }
         match layout {
             Some(table) => {
@@ -457,7 +468,7 @@ impl Analysis {
             }
             None => {
                 let tiles = played.pick(&self.spot.rack);
-                plan_move(&mut self.solver, &self.spot.table, &tiles, self.spot.min_points())
+                plan_move(&mut self.solver, &self.spot.table, &tiles, self.spot.my_opening())
                     .expect("un candidat est toujours jouable")
             }
         }
@@ -498,15 +509,13 @@ impl Analysis {
         let mut table = self.spot.table_counts();
         table += &played;
         let opened = self.spot.opened[self.spot.me] || played.total() > 0;
-        if self.pool_count() > 0
-            && most(&mut self.solver, &table, &left, opened, self.spot.opening_points) == 0
-        {
+        if self.pool_count() > 0 && most(&mut self.solver, &table, &left, opened, self.spot.opening) == 0 {
             let mut useful = (vec![], 0);
             for kind in 0..53 {
                 let copies = self.spot.hidden.iter().filter(|k| usize::from(u8::from(**k)) == kind).count();
                 let mut with = left;
                 with.0[kind] += 1;
-                if copies > 0 && most(&mut self.solver, &table, &with, opened, self.spot.opening_points) > 0 {
+                if copies > 0 && most(&mut self.solver, &table, &with, opened, self.spot.opening) > 0 {
                     useful.0.push(TileKind::try_from(kind as u8).expect("0 à 52"));
                     useful.1 += copies as u32;
                 }
@@ -523,7 +532,7 @@ impl Analysis {
         let Some((state, endgame)) = &mut self.endgame else { return vec![] };
         let Ok(next) = state.play(&self.candidates[i].played) else { return vec![] };
         let Some(line) = endgame.best_line(&next, ENDGAME_LINE) else { return vec![] };
-        let opening = state.opening_points;
+        let opening = state.opening;
         let mut opened = next.opened;
         let mut table = match mv {
             EngineMove::Play { table, .. } => table.clone(),
@@ -548,8 +557,8 @@ impl Analysis {
             }
             let placed: HashSet<TileId> = table.iter().flat_map(|s| s.tiles.iter().copied()).collect();
             let free: Vec<TileId> = racks[player].iter().copied().filter(|t| !placed.contains(t)).collect();
-            let min_points = if opened[player] { 0 } else { opening };
-            let Some(mv) = plan_move(&mut self.solver, &table, &played.pick(&free), min_points) else {
+            let wanted = if opened[player] { Opening::NONE } else { opening };
+            let Some(mv) = plan_move(&mut self.solver, &table, &played.pick(&free), wanted) else {
                 break;
             };
             opened[player] = true;
@@ -583,8 +592,8 @@ impl Analysis {
             .collect();
         let free: Vec<TileId> = TileId::all().filter(|t| !seen.contains(t)).collect();
         let next = (self.spot.me + 1) % self.spot.rack_counts.len();
-        let min_points = if self.spot.opened[next] { 0 } else { self.spot.opening_points };
-        plan_move(&mut self.solver, table, &reply.pick(&free), min_points)
+        let opening = if self.spot.opened[next] { Opening::NONE } else { self.spot.opening };
+        plan_move(&mut self.solver, table, &reply.pick(&free), opening)
     }
 }
 
@@ -626,7 +635,7 @@ fn solve_endgame(spot: &Spot, candidates: &mut Vec<Candidate>) -> Option<(EndSta
         opened: [spot.opened[spot.me], spot.opened[other]],
         current: 0,
         passes: spot.passes as u8,
-        opening_points: spot.opening_points,
+        opening: spot.opening,
     };
     let mut endgame = Endgame::new(ENDGAME_BUDGET);
     for (played, verdict) in endgame.moves(&state)? {
@@ -649,19 +658,19 @@ fn mean_and_error(values: &[f64]) -> (f64, f64) {
 }
 
 /// Nombre de tuiles que l'on peut poser.
-fn most(solver: &mut Solver, table: &Counts, rack: &Counts, opened: bool, opening: u8) -> u32 {
-    let (required, min_points) = if opened { (*table, 0) } else { (Counts::EMPTY, opening) };
+fn most(solver: &mut Solver, table: &Counts, rack: &Counts, opened: bool, opening: Opening) -> u32 {
+    let (required, opening) = if opened { (*table, Opening::NONE) } else { (Counts::EMPTY, opening) };
     if nothing_fits(&required, rack) {
         return 0;
     }
     let weights = most_tiles();
-    let problem = Problem { required, optional: *rack, weights: &weights, min_points, habits: None };
+    let problem = Problem { required, optional: *rack, weights: &weights, opening, habits: None };
     solver.place(&problem).map_or(0, |(played, _)| played.total())
 }
 
 /// Coups à comparer : le plus long, des variantes qui gardent une tuile, et piocher.
 fn candidates(solver: &mut Solver, spot: &Spot) -> Vec<Counts> {
-    let min_points = spot.min_points();
+    let opening = spot.my_opening();
     let required = if spot.opened[spot.me] { spot.table_counts() } else { Counts::EMPTY };
     let optional = Counts::of(&spot.rack);
     let mut found: Vec<Counts> = vec![];
@@ -672,7 +681,7 @@ fn candidates(solver: &mut Solver, spot: &Spot) -> Vec<Counts> {
             if work > CANDIDATE_BUDGET {
                 return;
             }
-            let problem = Problem { required, optional, weights, min_points, habits: None };
+            let problem = Problem { required, optional, weights, opening, habits: None };
             let solution = solver.place(&problem);
             work += solver.work();
             if let Some((played, _)) = solution.filter(|(p, _)| p.total() > 0 && !found.contains(p)) {
@@ -740,8 +749,14 @@ fn requested(spot: &Spot, action: &Action) -> Result<(Counts, Option<Vec<TableSe
     }
     if !spot.opened[spot.me] {
         let new = table.iter().filter(|s| s.tiles.iter().any(|t| rack.contains(t)));
-        let points: u32 = new.filter_map(|s| check_set(&s.tiles).ok()).map(|s| s.points).sum();
-        if points < u32::from(spot.opening_points) {
+        let (mut points, mut has_run) = (0, spot.opening.run == OpeningRun::None);
+        for set in new {
+            let Ok(info) = check_set(&set.tiles) else { continue };
+            points += info.points;
+            has_run |= info.kind == SetKind::Run
+                && (spot.opening.run == OpeningRun::Any || !set.tiles.iter().any(|t| t.is_joker()));
+        }
+        if points < u32::from(spot.opening.points) || !has_run {
             return Err("le coup demandé n'ouvre pas".into());
         }
     }
@@ -777,7 +792,7 @@ pub fn tile_odds(solver: &mut Solver, view: &PlayerView) -> Result<Vec<TileOdds>
     let held: usize =
         (0..spot.known.len()).filter(|p| *p != spot.me).map(|p| usize::from(spot.rack_counts[p])).sum();
     let mine = spot.opened[spot.me];
-    let base = most(solver, &table, &rack, mine, spot.opening_points);
+    let base = most(solver, &table, &rack, mine, spot.opening);
     Ok((0..53)
         .map(|kind| {
             let copies = spot.hidden.iter().filter(|k| usize::from(u8::from(**k)) == kind).count();
@@ -794,7 +809,7 @@ pub fn tile_odds(solver: &mut Solver, view: &PlayerView) -> Result<Vec<TileOdds>
                 kind: TileKind::try_from(kind as u8).expect("0 à 52"),
                 pool: at_least_one(copies, hidden - held),
                 players: players.collect(),
-                unlocks: copies > 0 && most(solver, &table, &with, mine, spot.opening_points) > base,
+                unlocks: copies > 0 && most(solver, &table, &with, mine, spot.opening) > base,
             }
         })
         .collect())

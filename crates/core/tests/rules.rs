@@ -1,6 +1,6 @@
 use rumikube_core::*;
 
-const CONFIG: GameConfig = GameConfig { opening_points: 30, turn_seconds: None, timeout_draw: 3 };
+const CONFIG: GameConfig = GameConfig { timeout_draw: 3, ..GameConfig::CLASSIC };
 
 fn seats(n: usize) -> Vec<Seat> {
     (0..n).map(|i| Seat::Human { name: format!("J{i}") }).collect()

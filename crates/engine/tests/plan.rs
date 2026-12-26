@@ -52,7 +52,7 @@ fn check(table: &[TableSet], played: &[TileId], mv: &EngineMove) -> usize {
 
 fn plan(table: &str, rack: &str) -> (Vec<String>, usize) {
     let (table, rack) = setup(table, rack);
-    let mv = plan_move(&mut Solver::new(), &table, &rack, 0).expect("coup possible");
+    let mv = plan_move(&mut Solver::new(), &table, &rack, Opening::NONE).expect("coup possible");
     let steps = check(&table, &rack, &mv);
     let EngineMove::Play { table, .. } = mv else { unreachable!() };
     (table.iter().map(|s| text(&s.tiles)).collect(), steps)
@@ -94,18 +94,18 @@ fn touches_as_little_as_possible() {
 #[test]
 fn impossible_moves_are_refused() {
     let (table, rack) = setup("R5.R6.R7", "K9");
-    assert_eq!(plan_move(&mut Solver::new(), &table, &rack, 0), None);
+    assert_eq!(plan_move(&mut Solver::new(), &table, &rack, Opening::NONE), None);
     // Ouverture : la table ne doit pas servir.
     let (table, rack) = setup("R5.R6.R7", "R8.R9");
-    assert_eq!(plan_move(&mut Solver::new(), &table, &rack, 30), None);
+    assert_eq!(plan_move(&mut Solver::new(), &table, &rack, GameConfig::CLASSIC.opening()), None);
     let (table, rack) = setup("R5.R6.R7", "K9.B9.O9");
-    assert_eq!(plan_move(&mut Solver::new(), &table, &rack, 30), None);
+    assert_eq!(plan_move(&mut Solver::new(), &table, &rack, GameConfig::CLASSIC.opening()), None);
 }
 
 /// Parties où chacun pose le plus possible : tous les coups sont légaux et leurs étapes exactes.
 fn self_play(games: std::ops::Range<u64>) {
     let mut solver = Solver::new();
-    let config = GameConfig { opening_points: 30, turn_seconds: None, timeout_draw: 1 };
+    let config = GameConfig::CLASSIC;
     let (mut plays, mut steps, mut manipulations) = (0, 0, 0);
     for game in games {
         let seats = (0..2 + game % 3).map(|i| Seat::Human { name: i.to_string() }).collect();
@@ -114,14 +114,14 @@ fn self_play(games: std::ops::Range<u64>) {
             let player = usize::from(state.current);
             let opened = state.opened[player];
             let rack = state.racks[player].clone();
-            let min_points = if opened { 0 } else { 30 };
+            let opening = if opened { Opening::NONE } else { GameConfig::CLASSIC.opening() };
             let required =
                 if opened { Counts::of(state.table.iter().flat_map(|s| &s.tiles)) } else { Counts::EMPTY };
             let solution = solver.solve(&Problem {
                 required,
                 optional: Counts::of(&rack),
                 weights: &most_tiles(),
-                min_points,
+                opening,
                 habits: None,
             });
             let action = match solution.filter(|s| s.played.total() > 0) {
@@ -135,7 +135,7 @@ fn self_play(games: std::ops::Range<u64>) {
                         }
                     };
                     let played: Vec<TileId> = rack.iter().copied().filter(|t| take(t)).collect();
-                    let mv = plan_move(&mut solver, &state.table, &played, min_points).unwrap();
+                    let mv = plan_move(&mut solver, &state.table, &played, opening).unwrap();
                     let count = check(&state.table, &played, &mv);
                     plays += 1;
                     steps += count;

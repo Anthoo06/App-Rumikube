@@ -87,3 +87,10 @@ fn self_test_fingerprint() {
         include_str!("../../../packages/bridge/fixtures/self-test.txt").trim().parse().unwrap();
     assert_eq!(call(json!({ "method": "info" }))["ok"]["selfTest"], expected);
 }
+
+#[test]
+fn older_games_keep_their_rules() {
+    let config: rumikube_core::GameConfig =
+        serde_json::from_str(r#"{"openingPoints":30,"turnSeconds":null,"timeoutDraw":1}"#).unwrap();
+    assert_eq!(config, rumikube_core::GameConfig::CLASSIC);
+}

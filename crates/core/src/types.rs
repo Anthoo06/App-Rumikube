@@ -12,12 +12,61 @@ pub struct TableSet {
     pub tiles: Vec<TileId>,
 }
 
+/// Suite exigée pour ouvrir.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum OpeningRun {
+    /// Sans joker : une tierce franche.
+    Pure,
+    /// Avec ou sans joker.
+    Any,
+    #[default]
+    None,
+}
+
+/// Ce qu'il faut poser pour ouvrir.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Opening {
+    pub points: u8,
+    pub run: OpeningRun,
+}
+
+impl Opening {
+    /// Rien à remplir : le joueur a déjà ouvert.
+    pub const NONE: Opening = Opening { points: 0, run: OpeningRun::None };
+
+    pub fn is_none(self) -> bool {
+        self == Opening::NONE
+    }
+}
+
+/// Les parties d'avant ces règles n'ont ni `openingRun` ni `playAfterDraw` : elles gardent les leurs.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameConfig {
     pub opening_points: u8,
     pub turn_seconds: Option<u16>,
     pub timeout_draw: u8,
+    #[serde(default)]
+    pub opening_run: OpeningRun,
+    /// Après avoir pioché, on peut encore poser pendant le même tour.
+    #[serde(default)]
+    pub play_after_draw: bool,
+}
+
+impl GameConfig {
+    /// 30 points, sans tierce obligatoire ni pose après la pioche.
+    pub const CLASSIC: GameConfig = GameConfig {
+        opening_points: 30,
+        turn_seconds: None,
+        timeout_draw: 1,
+        opening_run: OpeningRun::None,
+        play_after_draw: false,
+    };
+
+    pub fn opening(&self) -> Opening {
+        Opening { points: self.opening_points, run: self.opening_run }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -52,6 +101,9 @@ pub struct GameState {
     pub current: PlayerIndex,
     pub turn: u32,
     pub consecutive_passes: u8,
+    /// Le joueur courant a déjà pioché et peut encore poser.
+    #[serde(default)]
+    pub has_drawn: bool,
     pub result: Option<GameResult>,
 }
 
@@ -69,6 +121,8 @@ pub struct PlayerView {
     pub pool_count: u8,
     pub turn: u32,
     pub consecutive_passes: u8,
+    #[serde(default)]
+    pub has_drawn: bool,
     pub history: Vec<PublicEvent>,
 }
 
@@ -113,15 +167,34 @@ pub struct GameResult {
 pub enum RuleError {
     GameOver,
     NothingPlayed,
-    InvalidSet { set_id: String, reason: SetError },
-    TableTileMissing { tiles: Vec<TileId> },
-    UnknownTile { tiles: Vec<TileId> },
-    DuplicateTile { tiles: Vec<TileId> },
-    DuplicateSetId { set_id: String },
+    InvalidSet {
+        set_id: String,
+        reason: SetError,
+    },
+    TableTileMissing {
+        tiles: Vec<TileId>,
+    },
+    UnknownTile {
+        tiles: Vec<TileId>,
+    },
+    DuplicateTile {
+        tiles: Vec<TileId>,
+    },
+    DuplicateSetId {
+        set_id: String,
+    },
     UnknownPlayer,
-    OpeningTooLow { points: u32, required: u32 },
+    OpeningTooLow {
+        points: u32,
+        required: u32,
+    },
+    /// Il manque une suite ; `pure` : sans joker.
+    OpeningNeedsRun {
+        pure: bool,
+    },
     OpeningTouchesTable,
     PoolEmpty,
+    AlreadyDrawn,
     PassNotAllowed,
 }
 

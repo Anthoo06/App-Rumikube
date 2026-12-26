@@ -14,7 +14,8 @@ use std::time::Instant;
 
 /// Rend les points du premier bot (1 victoire, 0,5 égalité) et le nombre de tours.
 fn play(solver: &mut Solver, seed: &str, skills: [Skill; 2]) -> (f64, u32) {
-    let config = GameConfig { opening_points: 30, turn_seconds: None, timeout_draw: 1 };
+    // Les règles par défaut de l'application.
+    let config = GameConfig { opening_run: OpeningRun::Pure, ..GameConfig::CLASSIC };
     let seats = (0..2).map(|i| Seat::Human { name: i.to_string() }).collect();
     let mut state = create_game(seed, seats, config, Some(0)).expect("2 joueurs");
     while state.result.is_none() {
@@ -76,7 +77,7 @@ fn duel(a: Skill, b: Skill, deals: u64) -> Duel {
     }
 }
 
-/// Parties à 2, 3 et 4, tous niveaux, tous caractères, ouvertures à 0, 30 et 50 points.
+/// Parties à 2, 3 et 4, tous niveaux, tous caractères, toutes les règles.
 fn soak(games: u64) {
     const PERSONAS: [Persona; 5] =
         [Persona::Balanced, Persona::Rusher, Persona::Hoarder, Persona::Architect, Persona::Careful];
@@ -104,6 +105,8 @@ fn soak(games: u64) {
                         opening_points: [0, 30, 50][rng.below(3)],
                         turn_seconds: None,
                         timeout_draw: 1,
+                        opening_run: [OpeningRun::Pure, OpeningRun::Any, OpeningRun::None][rng.below(3)],
+                        play_after_draw: rng.below(2) == 0,
                     };
                     let seed = format!("soak{game}");
                     let mut state = create_game(&seed, seats, config, None).expect("2 à 4 joueurs");
