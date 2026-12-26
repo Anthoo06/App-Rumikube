@@ -1,6 +1,6 @@
 // Fait avancer une manche : applique les actions, fait jouer les bots et montre leurs coups.
 // Ne connaît pas l'affichage : il s'abonne et lit `view()`.
-import type { Action, CoreApi, EngineApi, EngineMove, GameState, PlayerIndex, PublicEvent, RuleError, TableSet, TileId } from '@rumikube/bridge';
+import type { Action, CoreApi, EngineApi, EngineMove, GameResult, GameState, PlayerIndex, PublicEvent, RuleError, TableSet, TileId } from '@rumikube/bridge';
 import { ME, type Match } from './match';
 import { applyStep } from './steps';
 
@@ -24,7 +24,7 @@ export interface SessionOptions {
   /** Laisse le temps de voir : réflexion d'un bot, ou étape de son coup. S'interrompt avec `signal`. */
   pause: (moment: 'thinking' | 'step', signal: AbortSignal) => Promise<void>;
   /** Appelé après chaque action, pour la sauvegarde. */
-  onChange: (match: Match) => void;
+  onChange: (match: Match, result: GameResult | null) => void;
 }
 
 function lastIndexOf(history: readonly PublicEvent[], player: PlayerIndex): number {
@@ -84,7 +84,7 @@ export class GameSession {
     const record = { ...match.record, actions: match.record.actions.slice(0, this.#myLastAction()) };
     const { state, history } = this.#options.core.replay(record);
     this.#show(this.#viewOf({ ...match, record, assisted: true }, state, history, []));
-    this.#options.onChange(this.#view.match);
+    this.#options.onChange(this.#view.match, state.result);
   }
 
   #myLastAction(): number {
@@ -111,7 +111,7 @@ export class GameSession {
     const record = { ...match.record, actions: [...match.record.actions, action] };
     const scores = next.result ? [...match.scores, next.result.points] : match.scores;
     this.#show(this.#viewOf({ ...match, record, scores }, next, [...history, ...applied.events], drawn));
-    this.#options.onChange(this.#view.match);
+    this.#options.onChange(this.#view.match, next.result);
     return null;
   }
 

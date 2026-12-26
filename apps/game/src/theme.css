@@ -52,8 +52,10 @@ p { margin: 0; max-width: 60ch; }
 
 .page { display: grid; gap: 24px; align-content: start; justify-items: start; max-width: 720px; margin: auto; padding: 24px 16px; }
 .home { min-height: 100dvh; align-content: center; justify-items: center; text-align: center; }
-.home nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.home nav { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(100%, 400px); }
+.home nav .main { grid-column: 1 / -1; min-height: 60px; font-size: 20px; }
 .home footer { font-size: 15px; }
+.home .button small { font-size: 14px; font-weight: 500; }
 .fan { display: flex; gap: 6px; --tile-width: min(15vw, 84px); --tile-scale: 1; }
 .preview { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; padding: 16px; border-radius: 14px; background: var(--surface); }
 

@@ -1,0 +1,156 @@
+// Ce que l'application garde sur l'appareil. Les réglages sont dans localStorage : voir settings.ts.
+import { Dexie, type Table } from 'dexie';
+import type { CoreApi, GameRecord, GameResult } from '@rumikube/bridge';
+import { ME, isMatchOver, type Match, type MatchFormat } from '../game/match';
+
+export interface Profile {
+  id: string;
+  /** Vide tant que le joueur n'a pas donné de nom. */
+  name: string;
+  createdAt: number;
+}
+
+/** Une manche finie. */
+export interface SavedGame {
+  id: string;
+  profileId: string;
+  matchId: string;
+  /** Numéro de la manche, à partir de 1. */
+  round: number;
+  format: MatchFormat;
+  finishedAt: number;
+  record: GameRecord;
+  result: GameResult;
+  assisted: boolean;
+  /** Un booléen ne s'indexe pas dans IndexedDB. */
+  won: 0 | 1;
+  favorite: 0 | 1;
+}
+
+export type GameFilter = 'all' | 'won' | 'lost' | 'favorite';
+
+interface CurrentGame { profileId: string; match: Match; savedAt: number }
+interface Setting { key: 'activeProfile'; value: string }
+
+export class Storage {
+  readonly #db: Dexie;
+  readonly #now: () => number;
+  readonly #profiles: Table<Profile, string>;
+  readonly #games: Table<SavedGame, string>;
+  readonly #current: Table<CurrentGame, string>;
+  readonly #settings: Table<Setting, string>;
+
+  constructor(name = 'rumikube', now: () => number = Date.now) {
+    this.#db = new Dexie(name);
+    this.#now = now;
+    // Ne jamais modifier une version publiée : en ajouter une, avec sa conversion.
+    this.#db.version(1).stores({
+      profiles: 'id, createdAt',
+      games: 'id, [profileId+finishedAt], [profileId+won+finishedAt], [profileId+favorite+finishedAt]',
+      currentGame: 'profileId',
+      settings: 'key',
+    });
+    this.#profiles = this.#db.table('profiles');
+    this.#games = this.#db.table('games');
+    this.#current = this.#db.table('currentGame');
+    this.#settings = this.#db.table('settings');
+  }
+
+  delete = (): Promise<void> => this.#db.delete();
+
+  // Profils
+
+  profiles = (): Promise<Profile[]> => this.#profiles.orderBy('createdAt').toArray();
+
+  async activeProfile(): Promise<Profile | undefined> {
+    const active = await this.#settings.get('activeProfile');
+    return (active && await this.#profiles.get(active.value)) ?? this.#profiles.orderBy('createdAt').first();
+  }
+
+  /** Le profil actif ; crée le premier si besoin. */
+  ensureProfile(): Promise<Profile> {
+    return this.#db.transaction('rw', this.#profiles, this.#settings, async () => await this.activeProfile() ?? this.addProfile(''));
+  }
+
+  addProfile(name: string): Promise<Profile> {
+    const profile = { id: crypto.randomUUID(), name: name.trim(), createdAt: this.#now() };
+    return this.#db.transaction('rw', this.#profiles, this.#settings, async () => {
+      await this.#profiles.add(profile);
+      await this.selectProfile(profile.id);
+      return profile;
+    });
+  }
+
+  async selectProfile(id: string): Promise<void> {
+    await this.#settings.put({ key: 'activeProfile', value: id });
+  }
+
+  async renameProfile(id: string, name: string): Promise<void> {
+    await this.#profiles.update(id, { name: name.trim() });
+  }
+
+  /** Efface aussi ses parties. Le dernier profil reste. */
+  deleteProfile(id: string): Promise<void> {
+    return this.#db.transaction('rw', this.#profiles, this.#games, this.#current, async () => {
+      if (await this.#profiles.count() <= 1) return;
+      await this.#profiles.delete(id);
+      await this.#current.delete(id);
+      await this.#games.where('[profileId+finishedAt]').between([id, Dexie.minKey], [id, Dexie.maxKey]).delete();
+    });
+  }
+
+  // Parties
+
+  async currentMatch(profileId: string): Promise<Match | undefined> {
+    const match = (await this.#current.get(profileId))?.match;
+    return match?.version === 1 ? match : undefined;
+  }
+
+  /** À appeler après chaque action. `result` : résultat de la manche si elle est finie. */
+  saveMatch(profileId: string, match: Match, result: GameResult | null): Promise<void> {
+    return this.#db.transaction('rw', this.#games, this.#current, async () => {
+      if (result) await this.#addGame(profileId, match, result);
+      if (result && isMatchOver(match)) await this.#current.delete(profileId);
+      else await this.#current.put({ profileId, match, savedAt: this.#now() });
+    });
+  }
+
+  /** Avant une nouvelle partie. Celle où l'on a déjà joué compte comme un abandon. */
+  async abandonCurrent(core: CoreApi, profileId: string): Promise<void> {
+    const match = await this.currentMatch(profileId);
+    if (match) {
+      const { state, history } = core.replay(match.record);
+      const resigned = core.applyAction(state, { type: 'resign', player: ME });
+      if (resigned.ok && history.some((event) => event.player === ME)) {
+        const actions = [...match.record.actions, { type: 'resign' as const, player: ME }];
+        const { result } = resigned.state;
+        await this.saveMatch(profileId, { ...match, record: { ...match.record, actions }, scores: [...match.scores, result!.points] }, result);
+      }
+    }
+    await this.#current.delete(profileId);
+  }
+
+  games(profileId: string, filter: GameFilter, limit: number): Promise<SavedGame[]> {
+    const [index, prefix] = filter === 'all' ? ['[profileId+finishedAt]', [profileId]]
+      : filter === 'favorite' ? ['[profileId+favorite+finishedAt]', [profileId, 1]]
+      : ['[profileId+won+finishedAt]', [profileId, filter === 'won' ? 1 : 0]];
+    return this.#games.where(index).between([...prefix, Dexie.minKey], [...prefix, Dexie.maxKey]).reverse().limit(limit).toArray();
+  }
+
+  async setFavorite(gameId: string, favorite: boolean): Promise<void> {
+    await this.#games.update(gameId, { favorite: favorite ? 1 : 0 });
+  }
+
+  /** Une manche déjà enregistrée n'est pas remplacée : elle garde sa date et son favori. */
+  async #addGame(profileId: string, match: Match, result: GameResult): Promise<void> {
+    const round = match.scores.length;
+    const id = `${match.id}:${round}`;
+    if (await this.#games.get(id)) return;
+    await this.#games.add({
+      id, profileId, matchId: match.id, round, format: match.setup.format, finishedAt: this.#now(),
+      record: match.record, result, assisted: match.assisted, won: result.ranks[ME] === 1 ? 1 : 0, favorite: 0,
+    });
+  }
+}
+
+export const storage = new Storage();

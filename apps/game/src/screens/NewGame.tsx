@@ -4,6 +4,7 @@ import { useCurrentGame } from '../game/current';
 import type { BotSetup, GameSetup } from '../game/match';
 import { DEFAULT_SETUP, MAX_LEVEL, PERSONAS, RULE_VALUES, loadSetup, saveSetup } from '../game/setup';
 import { hrefOf } from '../router';
+import { useSavedMatch } from '../storage/hooks';
 import { Choice } from '../ui/Choice';
 import { useText } from '../useText';
 import './NewGame.css';
@@ -12,6 +13,7 @@ export function NewGame() {
   const text = useText();
   const start = useCurrentGame((game) => game.start);
   const [setup, setSetup] = useState<GameSetup>(loadSetup);
+  const current = useSavedMatch();
   const [starting, setStarting] = useState(false);
 
   const setCount = (count: number) =>
@@ -69,6 +71,7 @@ export function NewGame() {
           {rule('turnSeconds', 'new.time', (seconds) => (seconds === null ? text('new.time.none') : text('new.time.seconds', { seconds })))}
           {setup.turnSeconds === null ? null : rule('timeoutDraw', 'new.penalty', String)}
         </details>
+        {current ? <p>{text('new.replaces')}</p> : null}
         <button type="submit" className="button" disabled={starting}>{text('new.start')}</button>
       </form>
     </main>

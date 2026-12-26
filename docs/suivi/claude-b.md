@@ -11,8 +11,9 @@ Branche : `claude/awesome-mendel-mexdht`
 | B1 | terminé : navigation, 3 thèmes, français et anglais, composant tuile, réglages. 15 tests unitaires, 8 parcours sur 3 tailles d’écran |
 | B2 | terminé : tirer, coller, aimant, annuler, tri, clavier. Essai dans l’écran « Essayer la table ». 37 tests unitaires et 11 parcours sur 3 écrans, au doigt, à la souris et au clavier |
 | B3 | terminé : parties complètes contre 1, 2 et 3 vrais bots, chronomètre, manches, retour en arrière, abandon. 78 tests unitaires, 84 parcours sur 3 tailles d’écran |
-| B4 | en cours |
-| B0b | en cours : le moteur natif répond sous Linux ; fabrication et essai Windows et Android lancés sur GitHub Actions |
+| B4 | terminé : IndexedDB, reprise après fermeture ou rechargement, historique filtrable avec favoris, profils. 93 tests unitaires, 108 parcours |
+| B5 | en cours |
+| B0b | presque terminé : moteur natif vérifié sous Linux et sur un vrai Windows (installeur NSIS, même contrôle que `self-test.txt`). Android : APK fabriqué et signé, essai sur émulateur à refaire (disque plein sur la machine de GitHub, corrigé) |
 
 ## Demandes à Claude A
 
@@ -64,3 +65,13 @@ Le plan ne tranchait pas ces points :
 
 - Branche inscrite ci-dessus.
 - Contrats relus : voir les demandes. Les points 1 à 5 sont les seuls utiles pour l'étape 1, et aucun ne bloque A0.
+
+## Choix faits dans B3 et B4
+
+- Tri : touche `T` et non Tab, qui reste la navigation au clavier.
+- Une manche = une ligne dans `games`. L'Elo (B14) se comptera par manche, donc recalculable depuis cette table.
+- Commencer une partie abandonne celle en cours si l'on y a déjà joué. L'écran le dit avant.
+- `assisted` devient vrai dès qu'on annule un tour, et le sera aussi avec un conseil (B6).
+- Les réglages restent dans `localStorage`, lus avant le premier affichage. La table `settings` ne garde que le profil actif.
+- Le tour préparé mais non validé n'est pas enregistré : après une fermeture, on retrouve le début du tour.
+- À faire plus tard : revoir une partie (B7, B9), exporter (B16), avatars et phrases des caractères (pas encore attribué).

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useCurrentGame } from '../game/current';
 import type { GameSession } from '../game/session';
 import { hrefOf } from '../router';
 import { useText } from '../useText';
@@ -8,6 +9,7 @@ export function GameMenu({ session }: { session: GameSession }) {
   const text = useText();
   const dialog = useRef<HTMLDialogElement>(null);
   const [isResigning, setResigning] = useState(false);
+  const saveFailed = useCurrentGame((game) => game.saveFailed);
   const close = () => dialog.current!.close();
 
   return (
@@ -30,6 +32,7 @@ export function GameMenu({ session }: { session: GameSession }) {
             </button>
             <button type="button" className="button quiet" onClick={() => setResigning(true)}>{text('game.menu.resign')}</button>
             <a className="button quiet" href={hrefOf('home')}>{text('game.menu.leave')}</a>
+            {saveFailed ? <p role="alert">{text('game.menu.notSaved')}</p> : null}
           </>
         )}
       </dialog>

@@ -1,0 +1,184 @@
+import 'fake-indexeddb/auto';
+import { afterEach, beforeEach, expect, test } from 'vitest';
+import { initCore, type Action } from '@rumikube/bridge';
+import { readWasm } from '@rumikube/bridge/node';
+import { nextRound, startMatch, type GameSetup, type Match } from '../game/match';
+import { Storage } from './storage';
+
+const core = await initCore(await readWasm());
+const setup: GameSetup = { bots: [{ level: 3, persona: 'balanced' }], openingPoints: 30, turnSeconds: null, timeoutDraw: 1, format: 'one' };
+
+let storage: Storage;
+let time: number;
+beforeEach(() => {
+  time = 1000;
+  storage = new Storage(`essai-${crypto.randomUUID()}`, () => time++);
+});
+afterEach(() => storage.delete());
+
+const start = (changes: Partial<GameSetup> = {}, id: string = crypto.randomUUID()) => startMatch(core, { ...setup, ...changes }, 'Moi', id);
+
+function act(match: Match, action: Action): Match {
+  const applied = core.applyAction(core.replay(match.record).state, action);
+  if (!applied.ok) throw new Error(applied.error.code);
+  const { result } = applied.state;
+  return { ...match, record: { ...match.record, actions: [...match.record.actions, action] }, scores: result ? [...match.scores, result.points] : match.scores };
+}
+/** Pioche puis passe jusqu'au bout. */
+function finish(match: Match): Match {
+  let next = match;
+  for (;;) {
+    const { state } = core.replay(next.record);
+    if (state.result) return next;
+    next = act(next, { type: state.pool.length > 0 ? 'draw' : 'pass' });
+  }
+}
+const save = (profileId: string, match: Match) => storage.saveMatch(profileId, match, core.replay(match.record).state.result);
+
+// Profils
+
+test('un premier profil est créé une seule fois', async () => {
+  const [a, b] = await Promise.all([storage.ensureProfile(), storage.ensureProfile()]);
+  expect(a).toEqual(b);
+  expect(await storage.profiles()).toEqual([a]);
+  expect(await storage.activeProfile()).toEqual(a);
+});
+
+test('ajouter un profil le rend actif, et on peut revenir au premier', async () => {
+  const first = await storage.ensureProfile();
+  const second = await storage.addProfile('Zoé');
+  expect(await storage.activeProfile()).toEqual(second);
+  expect((await storage.profiles()).map((p) => p.name)).toEqual(['', 'Zoé']);
+  await storage.selectProfile(first.id);
+  expect(await storage.activeProfile()).toEqual(first);
+});
+
+test('renommer un profil', async () => {
+  const { id } = await storage.ensureProfile();
+  await storage.renameProfile(id, '  Anna  ');
+  expect((await storage.activeProfile())?.name).toBe('Anna');
+});
+
+test('supprimer un profil efface ses parties, et seulement les siennes', async () => {
+  const first = await storage.ensureProfile();
+  await save(first.id, finish(start()));
+  await save(first.id, start());
+  const second = await storage.addProfile('Zoé');
+  await save(second.id, finish(start()));
+  await save(second.id, start());
+
+  await storage.deleteProfile(second.id);
+  expect(await storage.activeProfile()).toEqual(first);
+  expect(await storage.currentMatch(second.id)).toBeUndefined();
+  expect(await storage.games(second.id, 'all', 10)).toEqual([]);
+  expect(await storage.currentMatch(first.id)).toBeDefined();
+  expect(await storage.games(first.id, 'all', 10)).toHaveLength(1);
+});
+
+test('le dernier profil ne se supprime pas', async () => {
+  const { id } = await storage.ensureProfile();
+  await storage.deleteProfile(id);
+  expect(await storage.profiles()).toHaveLength(1);
+});
+
+// Partie en cours
+
+test('une partie en cours se retrouve à l’identique', async () => {
+  const { id } = await storage.ensureProfile();
+  const match = act(start(), { type: 'draw' });
+  await save(id, match);
+  expect(await storage.currentMatch(id)).toEqual(match);
+  expect(await storage.games(id, 'all', 10)).toEqual([]);
+});
+
+test('une partie d’une version inconnue n’est pas proposée', async () => {
+  const { id } = await storage.ensureProfile();
+  await save(id, { ...start(), version: 2 as 1 });
+  expect(await storage.currentMatch(id)).toBeUndefined();
+});
+
+test('une partie finie passe dans l’historique', async () => {
+  const { id } = await storage.ensureProfile();
+  const match = start();
+  await save(id, match);
+  const done = finish(match);
+  await save(id, done);
+  expect(await storage.currentMatch(id)).toBeUndefined();
+  const [game] = await storage.games(id, 'all', 10);
+  expect(game).toMatchObject({ profileId: id, matchId: match.id, round: 1, record: done.record, format: 'one', assisted: false, favorite: 0 });
+  expect(game!.result).toEqual(core.replay(done.record).state.result);
+});
+
+test('entre deux manches, la manche finie est gardée et la rencontre continue', async () => {
+  const { id } = await storage.ensureProfile();
+  const first = finish(start({ format: 'three' }));
+  await save(id, first);
+  expect(await storage.currentMatch(id)).toEqual(first);
+  await save(id, finish(nextRound(core, first)));
+  expect((await storage.games(id, 'all', 10)).map((g) => g.round)).toEqual([2, 1]);
+});
+
+test('enregistrer deux fois la même manche garde le favori', async () => {
+  const { id } = await storage.ensureProfile();
+  const done = finish(start({ format: 'three' }));
+  await save(id, done);
+  const [game] = await storage.games(id, 'all', 10);
+  await storage.setFavorite(game!.id, true);
+  await save(id, done);
+  expect(await storage.games(id, 'favorite', 10)).toHaveLength(1);
+});
+
+// Nouvelle partie par-dessus une autre
+
+test('commencer une autre partie abandonne celle que l’on a jouée', async () => {
+  const { id } = await storage.ensureProfile();
+  let match = start();
+  while (core.replay(match.record).history.every((event) => event.player !== 0)) match = act(match, { type: 'draw' });
+  await save(id, match);
+  await storage.abandonCurrent(core, id);
+  expect(await storage.currentMatch(id)).toBeUndefined();
+  const [game] = await storage.games(id, 'all', 10);
+  expect(game!.result.reason).toBe('resign');
+  expect(game!.result.ranks[0]).toBe(2);
+});
+
+test('une partie où je n’ai pas encore joué disparaît sans défaite', async () => {
+  const { id } = await storage.ensureProfile();
+  await save(id, start());
+  await storage.abandonCurrent(core, id);
+  expect(await storage.currentMatch(id)).toBeUndefined();
+  expect(await storage.games(id, 'all', 10)).toEqual([]);
+});
+
+test('entre deux manches, abandonner n’ajoute pas de manche', async () => {
+  const { id } = await storage.ensureProfile();
+  await save(id, finish(start({ format: 'three' })));
+  await storage.abandonCurrent(core, id);
+  expect(await storage.currentMatch(id)).toBeUndefined();
+  expect(await storage.games(id, 'all', 10)).toHaveLength(1);
+});
+
+// Historique
+
+test('l’historique va du plus récent au plus ancien, par pages', async () => {
+  const { id } = await storage.ensureProfile();
+  for (const name of ['a', 'b', 'c']) await save(id, finish(start({}, name)));
+  expect((await storage.games(id, 'all', 2)).map((g) => g.matchId)).toEqual(['c', 'b']);
+});
+
+test('filtres : gagnées, perdues, favorites', async () => {
+  const { id } = await storage.ensureProfile();
+  for (let i = 0; i < 12; i++) await save(id, finish(start({}, `f${i}`)));
+  await save(id, act(start({}, 'abandon'), { type: 'resign', player: 0 }));
+  const all = await storage.games(id, 'all', 100);
+  const won = await storage.games(id, 'won', 100);
+  const lost = await storage.games(id, 'lost', 100);
+  expect(won.length).toBeGreaterThan(0);
+  expect(won.every((g) => g.result.ranks[0] === 1)).toBe(true);
+  expect(lost.map((g) => g.matchId)).toContain('abandon');
+  expect(won.length + lost.length).toBe(all.length);
+  await storage.setFavorite(all[3]!.id, true);
+  expect((await storage.games(id, 'favorite', 100)).map((g) => g.id)).toEqual([all[3]!.id]);
+  await storage.setFavorite(all[3]!.id, false);
+  expect(await storage.games(id, 'favorite', 100)).toEqual([]);
+});

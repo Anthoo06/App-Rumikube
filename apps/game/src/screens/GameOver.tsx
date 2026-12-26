@@ -4,6 +4,7 @@ import { ME, isMatchOver, totals, winnersOf } from '../game/match';
 import type { SessionView } from '../game/session';
 import { hrefOf } from '../router';
 import { sortRack } from '../table/turn';
+import { signed } from '../ui/signed';
 import { Tile } from '../ui/Tile';
 import { useText } from '../useText';
 import './GameOver.css';
@@ -23,7 +24,6 @@ export function GameOver({ view: { match, state } }: { view: SessionView }) {
     : text(`over.${scope}Lost`, { name: state.seats[winners[0]!]!.name });
 
   const players = state.seats.map((seat, i) => ({ seat, i })).sort((a, b) => result.ranks[a.i]! - result.ranks[b.i]!);
-  const signed = (points: number) => (points > 0 ? `+${points}` : String(points)).replace('-', '−');
 
   return (
     <main className="page game-over">

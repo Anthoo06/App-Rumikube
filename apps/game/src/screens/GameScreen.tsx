@@ -15,7 +15,15 @@ import { GameOver } from './GameOver';
 export function GameScreen() {
   const session = useCurrentGame((game) => game.session);
   useEffect(() => {
-    if (!session) window.location.replace(hrefOf('home'));
+    if (session) return;
+    // Page rechargée ou application rouverte ici : la partie enregistrée revient.
+    let mounted = true;
+    const goHome = () => { if (mounted) window.location.replace(hrefOf('home')); };
+    useCurrentGame.getState().resume().then((found) => { if (!found) goHome(); }, (error: unknown) => {
+      console.error(error);
+      goHome();
+    });
+    return () => { mounted = false; };
   }, [session]);
   return session ? <OpenGame key={session.view().match.record.initial.seed} session={session} /> : null;
 }

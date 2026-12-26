@@ -1,14 +1,18 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { useRoute, type Route } from './router';
 import { GameScreen } from './screens/GameScreen';
+import { History } from './screens/History';
 import { Home } from './screens/Home';
 import { NewGame } from './screens/NewGame';
 import { PracticeTable } from './screens/PracticeTable';
+import { Profiles } from './screens/Profiles';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { appearanceOf, useSettings } from './settings';
 import { useLanguage } from './useText';
 
-const SCREENS: Record<Route, () => React.JSX.Element | null> = { home: Home, new: NewGame, game: GameScreen, table: PracticeTable, settings: SettingsScreen };
+const SCREENS: Record<Route, () => React.JSX.Element | null> = {
+  home: Home, new: NewGame, game: GameScreen, table: PracticeTable, history: History, profiles: Profiles, settings: SettingsScreen,
+};
 
 const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 const subscribeDark = (onChange: () => void) => {

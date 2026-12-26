@@ -4,7 +4,7 @@ import { hrefOf, routeOf } from './router';
 test('chaque écran a une adresse qui le rouvre', () => {
   expect(routeOf(hrefOf('home'))).toBe('home');
   expect(routeOf(hrefOf('settings'))).toBe('settings');
-  for (const route of ['new', 'game', 'table'] as const) expect(routeOf(hrefOf(route))).toBe(route);
+  for (const route of ['new', 'game', 'table', 'history', 'profiles'] as const) expect(routeOf(hrefOf(route))).toBe(route);
   expect(hrefOf('home')).not.toBe(hrefOf('settings'));
 });
 

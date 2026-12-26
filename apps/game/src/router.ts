@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-const PATHS = { home: '#/', new: '#/nouvelle-partie', game: '#/partie', table: '#/gestes', settings: '#/reglages' } as const;
+const PATHS = { home: '#/', new: '#/nouvelle-partie', game: '#/partie', table: '#/gestes', history: '#/historique', profiles: '#/profils', settings: '#/reglages' } as const;
 export type Route = keyof typeof PATHS;
 
 export const hrefOf = (route: Route): string => PATHS[route];
