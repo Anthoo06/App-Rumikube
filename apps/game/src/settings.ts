@@ -3,7 +3,7 @@ import { create } from 'zustand';
 /** Valeurs possibles de chaque réglage. La première est la valeur par défaut. */
 export const SETTING_VALUES = {
   theme: ['cafe', 'bonbon', 'papier'],
-  tiles: ['auto', 'ivory', 'candy', 'paper'],
+  tiles: ['numbers', 'full'],
   tileSize: ['normal', 'large'],
   /** Mode daltonien : un symbole par couleur. */
   symbols: ['off', 'on'],
@@ -40,15 +40,6 @@ export function readSettings(text: string | null): Settings {
     return DEFAULT_SETTINGS;
   }
 }
-
-export interface Appearance {
-  theme: Settings['theme'];
-  tiles: Exclude<Settings['tiles'], 'auto'>;
-}
-
-const THEME_TILES = { cafe: 'ivory', bonbon: 'candy', papier: 'paper' } as const;
-
-export const appearanceOf = ({ theme, tiles }: Settings): Appearance => ({ theme, tiles: tiles === 'auto' ? THEME_TILES[theme] : tiles });
 
 // Lu avant le premier affichage, donc dans localStorage plutôt que dans IndexedDB (asynchrone).
 const STORAGE_KEY = 'rumikube.settings';

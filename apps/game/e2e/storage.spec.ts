@@ -19,8 +19,8 @@ const tiles = (page: Page) => rack(page).evaluateAll((all) => all.map((tile) => 
 async function resign(page: Page) {
   await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('button', { name: 'Abandonner' }).click();
-  await page.getByRole('button', { name: 'Oui, abandonner' }).click();
-  await expect(page.getByText('Tu as abandonné.')).toBeVisible();
+  await page.getByRole('button', { name: 'Oui' }).click();
+  await expect(page.getByRole('heading', { name: /gagne/ })).toBeVisible();
 }
 
 test('une partie se reprend après fermeture de l’application', async ({ page, context }) => {
@@ -104,7 +104,7 @@ test('commencer une autre partie abandonne la première, après l’avoir annonc
   await draw(page).click();
   await expect(draw(page)).toBeEnabled();
   await page.goto('/#/nouvelle-partie');
-  await expect(page.getByText(/abandonne celle en cours/)).toBeVisible();
+  await expect(page.getByText('La partie en cours sera abandonnée.')).toBeVisible();
   await page.getByRole('button', { name: 'Commencer' }).click();
   await expect(rack(page)).toHaveCount(14);
   await page.goto('/#/historique');
@@ -154,7 +154,7 @@ test('sans stockage, on joue quand même et le menu le dit', async ({ page }) =>
   await draw(page).click();
   await expect(rack(page)).toHaveCount(15);
   await page.getByRole('button', { name: 'Menu' }).click();
-  await expect(page.getByText(/ne peut pas être sauvegardée/)).toBeVisible();
+  await expect(page.getByText('Partie non sauvegardée')).toBeVisible();
 });
 
 test('nouveaux écrans : rien ne dépasse et tout se touche au doigt', async ({ page }) => {

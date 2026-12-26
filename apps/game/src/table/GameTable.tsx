@@ -3,9 +3,10 @@ import { kindOf, type EngineMove, type TableSet, type TileId } from '@rumikube/b
 import { applyStep } from '../game/steps';
 import type { TextKey } from '../i18n';
 import { Avatar, type Face } from '../ui/Avatar';
+import { Icon, type IconName } from '../ui/Icon';
 import { Tile } from '../ui/Tile';
-import { useLanguage, useText } from '../useText';
-import { hintMessage, hintTiles, type Hint } from './hint';
+import { useText } from '../useText';
+import { hintTiles, type Play } from './hint';
 import { useLasso } from './lasso';
 import { MiniMap } from './MiniMap';
 import { toWorld } from './camera';
@@ -21,7 +22,7 @@ import { boxOf, finishMoves, measureTiles, useDrag, type Lifted, type Snapshot }
 import { useFit } from './useFit';
 import './GameTable.css';
 
-export interface TablePlayer { name: string; face: Face; level?: number; tiles: number; active?: boolean }
+export interface TablePlayer { name: string; face: Face; tiles: number; active?: boolean }
 
 interface GameTableProps {
   rules: Rules;
@@ -47,30 +48,14 @@ interface GameTableProps {
   /** Absent : on ne pioche pas ici. */
   onDraw?: () => void;
   playLabel?: string;
-  /** Quoi faire quand rien n'est encore posé. */
-  idle?: string;
   /** À côté de la table, ou dessous sur un petit écran. Laisse la place aux boutons pendant un essai. */
   panel?: ReactNode;
   /** Le meilleur coup depuis le début du tour, ou null. Absent : pas de conseils. */
   onHint?: (() => Promise<EngineMove | null>) | undefined;
 }
 
-const ICONS = {
-  undo: 'M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3',
-  redo: 'M15 5l5 5-5 5M20 10H10a6 6 0 0 0 0 12h3',
-  reset: 'M5 4v6h6M5.500 10A8 8 0 1 1 4 14',
-  color: 'M4 5h16M4 12h11M4 19h6',
-  tidy: 'M4 4h7v5H4zM15 4h5v5h-5zM4 14h5v5H4zM13 14h7v5h-7z',
-  hint: 'M9 18h6M10 21.500h4M12 2.500a6.500 6.500 0 0 0-4 11.600c.7.6 1 1.200 1 2h6c0-.8.3-1.400 1-2a6.500 6.500 0 0 0-4-11.600z',
-  number: 'M5 19V9M12 19V5M19 19v-7',
-};
-
-function IconButton({ icon, label, disabled, onClick }: { icon: keyof typeof ICONS; label: string; disabled?: boolean; onClick: () => void }) {
-  return (
-    <button type="button" className="icon" aria-label={label} title={label} disabled={disabled} onClick={onClick}>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[icon]} /></svg>
-    </button>
-  );
+function IconButton({ icon, label, disabled, onClick }: { icon: IconName; label: string; disabled?: boolean; onClick: () => void }) {
+  return <button type="button" className="icon" aria-label={label} title={label} disabled={disabled} onClick={onClick}><Icon name={icon} /></button>;
 }
 
 /** Largeur d'une tuile du plateau quand la place ne manque pas. */
@@ -90,9 +75,8 @@ const RACK_WIDTHS = [54, 51, 48, 45, 42, 39, 36];
 const isAnimated = () =>
   document.documentElement.dataset.motion !== 'reduced' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poolCount, lastTiles, drawn, places: savedPlaces, onPlaces, menu, clock, onPlay, onDraw, playLabel, idle, panel, onHint }: GameTableProps) {
+export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poolCount, lastTiles, drawn, places: savedPlaces, onPlaces, menu, clock, onPlay, onDraw, playLabel, panel, onHint }: GameTableProps) {
   const text = useText();
-  const language = useLanguage();
   const root = useRef<HTMLElement>(null);
   const board = useRef<HTMLDivElement>(null);
   const world = useRef<HTMLDivElement>(null);
@@ -109,11 +93,10 @@ export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poo
   const [sort, setSort] = useState<SortMode | null>('color');
   const [selected, setSelected] = useState<TileId[]>([]);
   const [notice, setNotice] = useState<TextKey | null>(null);
-  const [hint, setHint] = useState<Hint | null>(null);
-  /** Le conseil se lit jusqu'au geste suivant ; ses tuiles restent marquées. */
-  const [isHintRead, setHintRead] = useState(false);
+  /** Le coup conseillé : ses tuiles sont marquées, puis il se montre. */
+  const [hint, setHint] = useState<Play | null>(null);
   /** Étapes de la solution encore à montrer. Pendant ce temps, on regarde. */
-  const [solution, setSolution] = useState<Hint['move']['steps']>([]);
+  const [solution, setSolution] = useState<Play['steps']>([]);
   const myTurn = isMyTurn && solution.length === 0;
 
   if (turn.start !== start) {
@@ -155,7 +138,6 @@ export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poo
     setTurn(next);
     setSelected([]);
     setNotice(null);
-    setHintRead(true);
   };
 
   /** Le seul chemin par lequel des tuiles changent de place. `at` : endroit choisi sur le plateau. */
@@ -306,27 +288,25 @@ export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poo
 
   const latestStart = useRef(start);
   latestStart.current = start;
+  const isAsking = useRef(false);
   const askHint = async () => {
-    if (!myTurn || !onHint || notice === 'table.hint.thinking') return;
-    if (hint) return showHint({ ...hint, degree: Math.min(hint.degree + 1, 4) as Hint['degree'] });
-    setNotice('table.hint.thinking');
+    if (!myTurn || !onHint || isAsking.current) return;
+    if (hint) {
+      // Les étapes partent de la table du début du tour.
+      update(reset(turn));
+      return setSolution(hint.steps);
+    }
+    isAsking.current = true;
     let move: EngineMove | null | undefined;
     try {
       move = await onHint();
     } catch (error) {
       console.error(error);
     }
+    isAsking.current = false;
     if (latestStart.current !== start) return;
-    if (move?.type === 'play') showHint({ move, degree: 1 });
-    else setNotice(move === undefined ? 'table.hint.failed' : poolCount > 0 ? 'table.hint.none.draw' : 'table.hint.none.pass');
-  };
-  const showHint = (next: Hint) => {
-    // Les étapes partent de la table du début du tour.
-    if (next.degree >= 3) update(reset(turn));
-    if (next.degree === 4) setSolution(next.move.steps);
-    setHint(next);
-    setHintRead(false);
-    setNotice(null);
+    if (move?.type === 'play') setHint(move);
+    else setNotice(move === undefined ? 'table.hint.failed' : 'table.hint.none');
   };
   useEffect(() => {
     const [step, ...rest] = solution;
@@ -340,13 +320,11 @@ export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poo
     return () => clearTimeout(timer);
   }, [solution, turn, camera]);
 
-  // Dans l'analyse, l'avis couvre le panneau : il s'efface seul.
-  const hasPanel = panel !== undefined;
   useEffect(() => {
-    if (!hasPanel || !notice) return;
+    if (!notice) return;
     const timer = setTimeout(() => setNotice(null), NOTICE_TIME);
     return () => clearTimeout(timer);
-  }, [hasPanel, notice]);
+  }, [notice]);
 
   const draw = () => {
     if (!myTurn || !onDraw) return;
@@ -421,18 +399,15 @@ export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poo
   const isHinted = (tile: TileId) => isMyTurn && (hinted?.has(tile) ?? false) && !isPlaced(turn, tile);
   const mark = (tile: TileId) => (isHinted(tile) ? 'hint' as const : isPlaced(turn, tile) ? 'new' as const : lastTiles.includes(tile) ? 'last' as const : undefined);
   const isHeld = (tile: TileId) => held?.tiles.includes(tile) ?? false;
-  const hinted = hint ? hintTiles(hint, start.table) : null;
-  const status: string = !isMyTurn ? news ?? ''
-    : notice ? text(notice)
-    : hint && !isHintRead ? hintMessage(language, hint, start.table)
-    : news && turn.table === start.table ? news
-    : idle && problem?.code === 'nothing-played' ? idle
-    : problem ? text(`table.problem.${problem.code}`, { ...problem })
-    : text('table.ready');
+  const hinted = hint ? hintTiles(hint) : null;
+  const problemText = problem ? text(`table.problem.${problem.code}`, { ...problem }) : null;
+  // Affiché seulement quand le jeu ne peut pas le montrer autrement ; le reste est pour le lecteur d'écran.
+  const shownText = notice ? text(notice) : myTurn && problem?.code === 'opening-too-low' ? problemText : null;
+  const spoken = !isMyTurn || (news && turn.table === start.table) ? news : problemText;
 
   return (
     <section ref={root} className="game" data-waiting={!isMyTurn || undefined} data-dragging={held !== null || undefined}
-      data-panel={panel ? 'yes' : undefined} data-draft={turn.table !== start.table || selected.length > 0 || undefined} data-notice={notice !== null || undefined}>
+      data-panel={panel ? 'yes' : undefined} data-draft={turn.table !== start.table || selected.length > 0 || undefined}>
       <header className="players">
         {menu}
         <div className="seats">
@@ -442,13 +417,11 @@ export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poo
                 <Avatar face={player.face} />
                 <b className="count">{player.tiles}</b>
               </span>{' '}
-              <span className="who">
-                <b>{player.name}</b>{player.level === undefined ? null : <small>{text('table.level', { level: player.level })}</small>}
-              </span>
+              <b className="who">{player.name}</b>
             </span>
           ))}
         </div>
-        <span className="pool">{text('table.pool')} <b className="count">{poolCount}</b></span>
+        <span className="pool" role="img" aria-label={text('table.pool', { count: poolCount })}><Icon name="pool" /><b>{poolCount}</b></span>
         {clock}
       </header>
 
@@ -466,15 +439,15 @@ export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poo
                   {set.tiles.map((tile) => (
                     <Tile key={tile} id={tile} kind={kindOf(tile)} selected={selected.includes(tile)} held={isHeld(tile)} mark={mark(tile)} />
                   ))}
-                  {reason === null ? null : <small>{text(`set.${reason}`)}</small>}
+                  {reason === null ? null : <small className="sr-only">{text(`set.${reason}`)}</small>}
                 </div>
               );
             })}
           </div>
         </div>
         <svg className="lasso" aria-hidden="true"><path ref={lassoPath} /></svg>
-        {lastTiles.length > 0 ? <span className="last-move">{text('table.lastMove')}</span> : null}
         <MiniMap camera={camera} table={turn.table} places={turn.places} isAnimated={isAnimated} />
+        <p role="status" className={shownText ? 'toast' : 'sr-only'}>{shownText ?? spoken}</p>
       </div>
 
       <div ref={rackArea} className="rack" role="group" aria-label={text('table.rack')} onClick={onClick}>
@@ -482,7 +455,6 @@ export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poo
       </div>
 
       <div className="actions">
-        <p role="status">{status}</p>
         {selected.length > 0 ? (
           <>
             <button type="button" className="when-focused" onClick={() => { refocus.current = selected[0]!; placeAlone(); }}>{text('table.placeAlone')}</button>
@@ -491,16 +463,15 @@ export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poo
         ) : null}
         <div className="tools">
           <IconButton icon={sort === 'color' ? 'number' : 'color'} label={text(sort === 'color' ? 'table.sort.number' : 'table.sort.color')} onClick={changeSort} />
-          {onHint ? <IconButton icon="hint" label={text('table.hint')} disabled={!myTurn || hint?.degree === 4} onClick={() => void askHint()} /> : null}
-          <IconButton icon="undo" label={text('table.undo')} disabled={!myTurn || turn.past.length === 0} onClick={() => update(undo(turn))} />
-          <IconButton icon="redo" label={text('table.redo')} disabled={!myTurn || turn.future.length === 0} onClick={() => update(redo(turn))} />
-          <IconButton icon="reset" label={text('table.reset')} disabled={!myTurn || turn.table === start.table} onClick={() => update(reset(turn))} />
-          <IconButton icon="tidy" label={text('table.tidy')} disabled={!myTurn || turn.table.length === 0} onClick={tidyUp} />
+          {onHint ? <IconButton icon="hint" label={text('table.hint')} disabled={!myTurn} onClick={() => void askHint()} /> : null}
+          {myTurn && turn.past.length > 0 ? <IconButton icon="undo" label={text('table.undo')} onClick={() => update(undo(turn))} /> : null}
+          {myTurn && turn.future.length > 0 ? <IconButton icon="redo" label={text('table.redo')} onClick={() => update(redo(turn))} />
+            : myTurn && turn.table !== start.table ? <IconButton icon="reset" label={text('table.reset')} onClick={() => update(reset(turn))} />
+            : <IconButton icon="tidy" label={text('table.tidy')} disabled={!myTurn} onClick={tidyUp} />}
         </div>
-        <div className="turn-end">
-          {onDraw ? <button type="button" className="draw" disabled={!myTurn} aria-disabled={placedSome} onClick={draw}>{text(poolCount > 0 ? 'table.draw' : 'table.pass')}</button> : null}
-          <button type="button" className="play" disabled={!myTurn || problem !== null} onClick={play}>{playLabel ?? text('table.play')}</button>
-        </div>
+        {/* Un seul bouton à la fois : piocher tant que rien n'est posé, valider ensuite. */}
+        {panel && !myTurn ? null : placedSome ? <button key="play" type="button" className="play" disabled={!myTurn || problem !== null} onClick={play}>{playLabel ?? text('table.play')}</button>
+          : onDraw ? <button key="draw" type="button" className="draw" disabled={!myTurn} onClick={draw}>{text(poolCount > 0 ? 'table.draw' : 'table.pass')}</button> : null}
       </div>
 
       {panel}

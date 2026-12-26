@@ -3,13 +3,13 @@ import { JOKER_KIND, kindOf, tileId } from '@rumikube/bridge';
 import { useCurrentGame } from '../game/current';
 import { hrefOf } from '../router';
 import { useActiveProfile, useSavedMatch } from '../storage/hooks';
-import { EngineStatus } from '../ui/EngineStatus';
+import { Icon } from '../ui/Icon';
 import { Scene } from '../ui/Scene';
 import { Tile } from '../ui/Tile';
 import { useText } from '../useText';
 import './Home.css';
 
-const FAN = [kindOf(tileId('B', 1)), kindOf(tileId('O', 7)), JOKER_KIND, kindOf(tileId('R', 12)), kindOf(tileId('K', 4))];
+const FAN = [kindOf(tileId('B', 7)), JOKER_KIND, kindOf(tileId('R', 12))];
 
 export function Home() {
   const text = useText();
@@ -29,16 +29,13 @@ export function Home() {
           {match ? (
             <a className="button main" href={hrefOf('game')}>
               {text('home.resume')}
-              <small>{text('home.resume.against', { names: match.record.initial.seats.slice(1).map((seat) => seat.name).join(', ') })}</small>
             </a>
           ) : null}
           <a className={match ? 'button main quiet' : 'button main'} href={hrefOf('new')}>{text(match ? 'new.title' : 'home.play')}</a>
-          <a className="button quiet" href={hrefOf('history')}>{text('home.history')}</a>
-          <a className="button quiet" href={hrefOf('profiles')}>{text('home.profiles')}{profile?.name ? <small>{profile.name}</small> : null}</a>
-          <a className="button quiet" href={hrefOf('table')}>{text('home.table')}</a>
-          <a className="button quiet" href={hrefOf('settings')}>{text('home.settings')}</a>
+          <a className="link" href={hrefOf('history')}><Icon name="history" />{text('home.history')}</a>
+          <a className="link" href={hrefOf('profiles')} aria-label={text('home.profiles.active', { name: profile?.name ?? '' })}><Icon name="profile" />{profile?.name || text('home.profiles')}</a>
+          <a className="link" href={hrefOf('settings')}><Icon name="settings" />{text('home.settings')}</a>
         </nav>
-        <footer><EngineStatus /></footer>
       </div>
     </main>
   );

@@ -36,13 +36,13 @@ export function GameOver({ view: { match, state } }: { view: SessionView }) {
       {winners.includes(ME) ? <div className="confetti" aria-hidden="true">{CONFETTI.map((style, i) => <i key={i} style={style} />)}</div> : null}
       <div className="winners">{winners.map((i) => <Avatar key={i} face={faceOfPlayer(state.seats[i]!)} crowned />)}</div>
       <h1 tabIndex={-1}>{title}</h1>
-      <p>{text(`over.reason.${result.reason}`)}</p>
+      {result.reason === 'blocked' ? <p>{text('over.blocked')}</p> : null}
       <ol>
         {players.map(({ seat, i }) => (
           <li key={i} className="card" value={result.ranks[i]}>
             <Avatar face={faceOfPlayer(seat)} />
             <b>{seat.name}</b>
-            <span>{text('over.points', { points: signed(result.points[i]!) })}</span>
+            <span className="points" aria-label={text('over.points', { points: signed(result.points[i]!) })}>{signed(result.points[i]!)}</span>
             {hasTotal ? <span>{text('over.total', { points: signed(total[i]!) })}</span> : null}
             {state.racks[i]!.length > 0 ? (
               <div className="left" role="group" aria-label={text('over.rack', { name: seat.name })}>
@@ -57,7 +57,6 @@ export function GameOver({ view: { match, state } }: { view: SessionView }) {
           ? <button type="button" className="button" onClick={() => void start(match.setup, state.seats[ME]!.name)}>{text('over.again')}</button>
           : <button type="button" className="button" onClick={() => void startNextRound()}>{text('over.nextRound')}</button>}
         <a className="button quiet" href={hrefOf('analysis', { partie: `${match.id}:${match.scores.length}` })}>{text('analysis.open')}</a>
-        {isFinished ? <a className="button quiet" href={hrefOf('new')}>{text('new.title')}</a> : null}
         <a className="button quiet" href={hrefOf('home')}>{text('app.back')}</a>
       </nav>
     </main>

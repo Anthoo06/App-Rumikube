@@ -113,7 +113,7 @@ test('tirer le bord déplace toute la combinaison, et rien d’autre ; cela s’
   expect(Math.abs(after.x - before.x - by.x)).toBeLessThan(4);
   expect(Math.abs(after.y - before.y - by.y)).toBeLessThan(4);
   expect(await boxOf(setOf(page, 'R5'))).toEqual(other);
-  await expect(page.getByRole('button', { name: 'Valider' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Valider' })).toHaveCount(0); // rien de posé
   await page.getByRole('button', { name: 'Annuler' }).click();
   await still(page);
   expect((await boxOf(set)).y).toBeCloseTo(before.y, 0);

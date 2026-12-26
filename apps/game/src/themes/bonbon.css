@@ -14,7 +14,7 @@
   --bar-bg: linear-gradient(#ffdc55, #ffb21e); --bar-ink: #4b2500; --bar-shadow: inset 0 3px 0 #fff2a8, 0 5px 0 #d98200, 0 10px 14px #0453;
   --board: #4fcff5; --board-texture: radial-gradient(circle at 18px 18px, #ffffff40 5px, transparent 6px) 0 0 / 64px 64px; --board-ink: #06304d;
   --board-light: linear-gradient(#0a9fe055, transparent 50%); --board-shadow: inset 0 0 0 4px #fff;
-  --set-bg: #ffffff4d; --set-line: #fff;
+  --set-bg: #ffffff38;
   --rack-shadow: inset 0 4px 0 #fff2a8, 0 -6px 0 #e58a00; --ledge: none;
   --coin-bg: #fff; --coin-radius: 36%; --coin-shadow: inset 0 -4px 0 #0001, 0 0 0 3px #fff, 0 6px 0 #0000002e;
   --badge-bg: #06304d; --badge-ink: #fff; --badge-shadow: 0 0 0 2px #fff;
@@ -25,17 +25,25 @@
 :root[data-theme='bonbon'] .avatar-bear { --coin-bg: #ffaec6; }
 :root[data-theme='bonbon'] .avatar-cat { --coin-bg: #7be0ff; }
 
-[data-tiles='candy'] .tile {
+:root[data-theme='bonbon'] .tile {
   --tile-font: 'Fredoka', Arial, sans-serif;
-  --tile-text: 0.68;
+  --tile-text: 0.7;
   --tile-radius: 0.27;
+  --tile-face: linear-gradient(#fff, #f1f8fd);
+  --tile-shadow: inset 0 calc(var(--width) * -0.05) 0 #d9e9f4, 0 calc(var(--width) * 0.1) 0 #9dbdd2, 0 calc(var(--width) * 0.2) calc(var(--width) * 0.12) #003a5a47;
+  --tile-engrave: none;
+  --tile-K: #2a2340; --tile-R: #d10a3a; --tile-B: #1747d6; --tile-O: #d06a00; --tile-J: #9a18cf;
+}
+
+/* Bonbon brillant : la couleur couvre la tuile. */
+:root[data-theme='bonbon'][data-tiles='full'] .tile {
   --tile-face: linear-gradient(#fff8, #fff2 29%, #fff0 31%), var(--candy);
   --tile-shadow: inset 0 calc(var(--width) * -0.06) 0 #0002, 0 calc(var(--width) * 0.1) 0 var(--under), 0 calc(var(--width) * 0.2) calc(var(--width) * 0.12) #003a5a47;
   --tile-engrave: drop-shadow(0 2px 0 var(--under));
   --tile-K: #fff; --tile-R: #fff; --tile-B: #fff; --tile-O: #fff; --tile-J: #fff;
 }
-[data-tiles='candy'] .tile-K { --candy: #37304e; --under: #17112a; }
-[data-tiles='candy'] .tile-R { --candy: #dd1340; --under: #92001f; }
-[data-tiles='candy'] .tile-B { --candy: #1f52e6; --under: #0a2590; }
-[data-tiles='candy'] .tile-O { --candy: #e07400; --under: #944000; }
-[data-tiles='candy'] .tile-J { --candy: #a51fdc; --under: #64078d; }
+[data-theme='bonbon'] .tile-K { --candy: #37304e; --under: #17112a; }
+[data-theme='bonbon'] .tile-R { --candy: #dd1340; --under: #92001f; }
+[data-theme='bonbon'] .tile-B { --candy: #1f52e6; --under: #0a2590; }
+[data-theme='bonbon'] .tile-O { --candy: #e07400; --under: #944000; }
+[data-theme='bonbon'] .tile-J { --candy: #a51fdc; --under: #64078d; }

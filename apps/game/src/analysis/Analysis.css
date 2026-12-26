@@ -2,9 +2,6 @@
 .analysis .tiles { display: inline-flex; flex-wrap: wrap; gap: 5px 3px; vertical-align: middle; }
 .analysis .avatar { width: 28px; height: 28px; }
 .analysis h2, .analysis h3 { margin: 0; font-size: 16px; }
-.analysis .icon { flex: none; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: var(--radius); background: var(--btn-bg); color: var(--btn-ink); box-shadow: var(--btn-shadow); cursor: pointer; }
-.analysis .icon:disabled { opacity: 0.4; cursor: default; }
-.analysis .icon svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 
 .analysis .turns { display: flex; align-items: center; gap: 12px; }
 .analysis .turns > div { flex: 1; min-width: 0; text-align: center; }
@@ -20,7 +17,7 @@
 .share-owl { background: #9a5fc6; }
 .share-bear { background: #e3b73f; }
 
-.analysis .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 6px; }
+.analysis .controls { display: flex; justify-content: center; align-items: center; gap: 9px 6px; }
 .analysis .controls p { flex: 1 1 80px; line-height: 1.2; font-size: 15px; font-variant-numeric: lining-nums tabular-nums; }
 .analysis .icon[aria-pressed='true'] { background: var(--go-bg); color: var(--go-ink); box-shadow: var(--go-shadow); }
 
@@ -32,21 +29,19 @@
 .lines .rate b { font-size: 20px; }
 .lines .rate small { font-size: 13px; }
 .lines .move { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-weight: 700; }
-.lines .move small { font-size: 13px; font-weight: 500; }
 .lines .tag { flex: none; padding: 2px 9px; border-radius: 99px; background: var(--badge-bg); color: var(--badge-ink); font-size: 13px; font-weight: 700; }
 .lines .details { display: grid; gap: 10px; padding: 4px 12px 14px; }
 .lines .steps { display: flex; align-items: center; gap: 12px; }
 .lines .steps p { flex: 1; font-size: 15px; line-height: 1.35; }
-.lines .details ul { display: grid; gap: 5px; margin: 0; padding: 0 0 0 20px; }
 .lines .reply { display: grid; gap: 8px; }
 .lines .reply p { display: flex; align-items: center; gap: 12px; padding-left: 4px; }
 
 .analysis .hand { display: grid; gap: 8px; }
 .analysis .hand h2 { display: flex; align-items: center; gap: 10px; }
-.analysis .help { display: grid; gap: 10px; }
 
 .odds { display: grid; gap: 10px; container-type: inline-size; }
-.odds p { min-height: 3em; }
+.odds p { display: flex; align-items: center; justify-content: center; gap: 18px; font-weight: 700; }
+.odds p span { display: flex; align-items: center; gap: 6px; }
 .odds .grid { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 7px 1px; justify-items: center; --tile-width: min(25px, 7.1cqw); }
 .odds button { display: grid; justify-items: center; gap: 5px; width: 100%; padding: 4px 0; border: 0; border-radius: 6px; background: none; cursor: pointer; }
 .odds button[data-gone] .tile { opacity: 0.28; }
@@ -71,10 +66,8 @@
   .game[data-panel] .actions { grid-area: panel; align-content: start; }
   .game[data-panel][data-draft] .analysis { visibility: hidden; }
   .game[data-panel]:not([data-draft]) .actions { visibility: hidden; }
-  .game[data-panel][data-notice]:not([data-draft]) .actions { visibility: visible; z-index: 3; align-self: start; padding-block: 12px; }
-  .game[data-panel]:not([data-draft]) .actions :is(.tools, .turn-end) { display: none; }
+  .game[data-panel]:not([data-draft]) .actions :is(.tools, .play) { display: none; }
 }
 @media (max-height: 480px) and (min-width: 700px) {
   .game[data-panel] .actions { padding: 4px 8px 8px; }
-  .game[data-panel] .actions p { flex-basis: 100%; font-size: 14px; }
 }

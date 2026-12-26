@@ -62,4 +62,4 @@ export const tablesOf = (table: TableSet[], steps: readonly MoveStep[]): TableSe
 
 /** `table` : celle d'avant l'étape. */
 export const stepText = (language: Language, step: MoveStep, table: readonly TableSet[]): string =>
-  describeStep(language, 'analysis.step', step, table);
+  describeStep(language, step, table);

@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
   await expect(draw).toBeEnabled();
   await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('button', { name: 'Abandonner' }).click();
-  await page.getByRole('button', { name: 'Oui, abandonner' }).click();
+  await page.getByRole('button', { name: 'Oui' }).click();
   await page.getByRole('link', { name: 'Analyser' }).click();
   await expect(lines(page).first()).toBeVisible();
 });
@@ -97,7 +97,7 @@ test('on essaie son propre coup, qui rejoint les autres', async ({ page }) => {
   await expect(board(page).locator('[data-mark="new"]')).toHaveCount(0);
   for (const id of placed) await page.locator(`.rack [data-tile="${id}"]`).press('Enter');
   await page.getByRole('button', { name: 'Poser à part' }).press('Enter');
-  const evaluate = page.getByRole('button', { name: 'Évaluer ce coup' });
+  const evaluate = page.getByRole('button', { name: 'Évaluer' });
   await expect(evaluate).toBeVisible();
   await evaluate.click();
   await expect(board(page).locator('[data-mark="new"]')).toHaveCount(0);
@@ -109,7 +109,7 @@ test('les probabilités disent où peut être une tuile', async ({ page }) => {
   const tiles = panel(page).getByRole('button', { name: /dans la pioche/ });
   await expect(tiles).toHaveCount(53);
   await tiles.first().click();
-  await expect(panel(page).getByText(/% dans la pioche, \d+ % chez Léo, \d+ % chez Mia/)).toBeVisible();
+  await expect(panel(page).getByLabel(/% chez Mia$/)).toBeVisible();
 });
 
 test('mains ouvertes : les mains des autres se montrent', async ({ page }) => {
@@ -121,7 +121,7 @@ test('mains ouvertes : les mains des autres se montrent', async ({ page }) => {
 
 test('l’historique ouvre aussi l’analyse ; une partie inconnue se dit', async ({ page }) => {
   await page.goto('/#/historique');
-  await page.getByRole('link', { name: 'Analyser' }).click();
+  await page.getByRole('listitem').getByRole('link').click();
   await expect(lines(page).first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   await page.goto('/#/analyse?partie=rien');

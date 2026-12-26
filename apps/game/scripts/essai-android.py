@@ -59,6 +59,17 @@ def tap(point: tuple[int, int]) -> None:
     adb("shell", "input", "tap", *map(str, point))
 
 
+def scrolling(find):
+    """Ce que l'on cherche est plus bas : on fait défiler d'un tiers d'écran à chaque essai."""
+    def search(nodes):
+        found = find(nodes)
+        if not found and nodes:
+            width, height = map(int, re.findall(r"-?\d+", nodes[0].get("bounds", ""))[2:])
+            adb("shell", "input", "swipe", str(width // 2), str(height * 2 // 3), str(width // 2), str(height // 3), "300")
+        return found
+    return search
+
+
 def tiles(nodes) -> int:
     return sum(bool(TILE.match(name_of(node))) for node in nodes)
 
@@ -66,18 +77,12 @@ def tiles(nodes) -> int:
 def main() -> None:
     adb("install", "-r", sys.argv[1])
     adb("shell", "am", "start", "-W", "-n", "fr.rumikube.jeu/.MainActivity")
-    wait_for(f"le moteur natif répond, contrôle {CHECK}", lambda nodes: any(
-        re.search(rf"(Moteur natif|Native engine) .*{CHECK}", name_of(node)) for node in nodes))
+    tap(wait_for("accueil : Réglages", button("Réglages|Settings")))
+    wait_for(f"le moteur natif répond, contrôle {CHECK}", scrolling(lambda nodes: any(
+        re.search(rf"(Moteur natif|Native engine) .*{CHECK}", name_of(node)) for node in nodes)))
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
     tap(wait_for("accueil : Jouer", button("Jouer|Play")))
-
-    def start(nodes):
-        point = button("Commencer|Start")(nodes)
-        if not point and nodes:
-            # Le bouton est plus bas : on fait défiler d'un tiers d'écran.
-            width, height = map(int, re.findall(r"-?\d+", nodes[0].get("bounds", ""))[2:])
-            adb("shell", "input", "swipe", str(width // 2), str(height * 2 // 3), str(width // 2), str(height // 3), "300")
-        return point
-    tap(wait_for("réglages de la partie : Commencer", start))
+    tap(wait_for("réglages de la partie : Commencer", scrolling(button("Commencer|Start"))))
 
     draw = button("Piocher|Draw")
     point, before = wait_for("c'est mon tour", lambda nodes: (p := draw(nodes)) and (p, tiles(nodes)))

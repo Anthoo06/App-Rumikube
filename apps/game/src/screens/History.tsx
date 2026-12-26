@@ -7,6 +7,7 @@ import { storage, type GameFilter, type SavedGame } from '../storage/storage';
 import { Avatar, faceOfPlayer, type Face } from '../ui/Avatar';
 import { Choice } from '../ui/Choice';
 import { signed } from '../ui/signed';
+import { PageHeader } from '../ui/PageHeader';
 import { useLanguage, useText } from '../useText';
 import './History.css';
 
@@ -35,11 +36,11 @@ export function History() {
 
   return (
     <main className="page history">
-      <nav><a className="button quiet" href={hrefOf('home')}>{text('app.back')}</a></nav>
-      <h1 tabIndex={-1}>{text('history.title')}</h1>
+      <PageHeader title={text('history.title')} />
       <Choice
         name="filter"
         title={text('history.filter')}
+        isTitleHidden
         value={filter}
         options={FILTERS.map((value) => ({ value, label: text(`history.filter.${value}`) }))}
         onChange={(value) => { setFilter(value); setLimit(PAGE); }}
@@ -49,18 +50,11 @@ export function History() {
         {games?.slice(0, limit).map((game) => (
           <li key={game.id} className="card">
             <Avatar {...winnerOf(game)} />
-            <div>
-              <b>{text(`history.${outcomeOf(game.result)}`)}</b> {text('over.points', { points: signed(game.result.points[ME]!) })}
-              <p>{game.record.initial.seats.flatMap((seat) => (seat.kind === 'bot' ? [text('history.opponent', { name: seat.name, level: seat.level })] : [])).join(', ')}</p>
-              <small>
-                {[
-                  date.format(game.finishedAt),
-                  ...(game.format === 'one' ? [] : [text('history.round', { round: game.round })]),
-                  ...(game.assisted ? [text('history.assisted')] : []),
-                ].join(' · ')}
-              </small>
-            </div>
-            <a className="button quiet" href={hrefOf('analysis', { partie: game.id })}>{text('analysis.open')}</a>
+            <a className="outcome" href={hrefOf('analysis', { partie: game.id })}>
+              <b>{text(`history.${outcomeOf(game.result)}`)}</b> <span className="points">{signed(game.result.points[ME]!)}</span>
+              <small>{date.format(game.finishedAt)}</small>
+              <span className="sr-only">{game.record.initial.seats.filter((_, i) => i !== ME).map((seat) => seat.name).join(', ')}</span>
+            </a>
             <button type="button" className="favorite" aria-label={text('history.favorite')} aria-pressed={game.favorite === 1} onClick={() => void storage.setFavorite(game.id, game.favorite === 0)}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.9 6.3.7-4.7 4.3 1.3 6.3L12 17l-5.6 3.2 1.3-6.3L3 9.6l6.3-.7z" /></svg>
             </button>

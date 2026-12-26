@@ -18,7 +18,7 @@
   --board: #1f535b; --board-texture: url('../assets/felt.webp'); --board-ink: #eafcff;
   --board-light: radial-gradient(ellipse 75% 70% at 50% 38%, #ffe9b31f, transparent 60%), radial-gradient(ellipse 100% 100% at 50% 45%, transparent 45%, #04181db3);
   --board-shadow: inset 0 0 0 2px #7d4622, inset 0 6px 18px #0009;
-  --set-bg: #06202633; --set-line: #d9b36c;
+  --set-bg: #0620261f;
   --rack-shadow: inset 0 3px 0 #dea260, inset 0 5px 0 #a8672f, 0 -8px 16px #0006;
   --ledge: linear-gradient(#0000 0 78%, #1c0a0275 84%, #c48748 84% 86%, #8d5527 86% 93%, #3d1c0a 96%, #1c0a0240 97%, #0000);
   --coin-bg: radial-gradient(circle at 38% 28%, #f7dfa6, #b27a34 90%); --coin-radius: 50%;
@@ -27,7 +27,7 @@
   --ghost: drop-shadow(0 16px 12px #0009);
 }
 
-[data-tiles='ivory'] .tile {
+:root[data-theme='cafe'] .tile {
   --tile-font: 'Zilla Slab', Georgia, serif;
   --tile-text: 0.7;
   --tile-radius: 0.16;
@@ -39,3 +39,17 @@
   --tile-engrave: drop-shadow(0 1px 0 #fffc);
   --tile-K: #211c19; --tile-R: #a80038; --tile-B: #0c55a6; --tile-O: #c46200; --tile-J: #7d2167;
 }
+
+/* Laque : la couleur couvre la tuile. */
+:root[data-theme='cafe'][data-tiles='full'] .tile {
+  --tile-face: linear-gradient(157deg, #fff3, #fff0 45%), var(--paint);
+  --tile-shadow: inset 0 calc(var(--width) * 0.035) 0 #fff5, 0 calc(var(--width) * 0.06) 0 #e6d3a8, 0 calc(var(--width) * 0.105) 0 #a98a59,
+    calc(var(--width) * 0.05) calc(var(--width) * 0.2) calc(var(--width) * 0.2) #0008;
+  --tile-engrave: drop-shadow(0 1px 0 #0006);
+  --tile-K: #fff6e0; --tile-R: #fff6e0; --tile-B: #fff6e0; --tile-O: #fff6e0; --tile-J: #fff6e0;
+}
+[data-theme='cafe'] .tile-K { --paint: #2b2725; }
+[data-theme='cafe'] .tile-R { --paint: #b01238; }
+[data-theme='cafe'] .tile-B { --paint: #17549e; }
+[data-theme='cafe'] .tile-O { --paint: #c46200; }
+[data-theme='cafe'] .tile-J { --paint: #7d2167; }

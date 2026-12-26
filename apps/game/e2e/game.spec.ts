@@ -60,7 +60,7 @@ test('annuler mon dernier tour me rend ma main', async ({ page }) => {
   await expect(rack(page)).toHaveCount(15);
   await myTurn(page);
   await page.getByRole('button', { name: 'Menu' }).click();
-  await page.getByRole('button', { name: /Annuler mon dernier tour/ }).click();
+  await page.getByRole('button', { name: 'Annuler mon tour' }).click();
   await expect(rack(page)).toHaveCount(14);
 });
 
@@ -68,15 +68,14 @@ test('abandonner demande confirmation puis termine la partie', async ({ page }) 
   await startGame(page, 2);
   await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('button', { name: 'Abandonner' }).click();
-  await page.getByRole('button', { name: 'Oui, abandonner' }).click();
-  await expect(page.getByText('Tu as abandonné.')).toBeVisible();
+  await page.getByRole('button', { name: 'Oui' }).click();
   await expect(page.getByRole('listitem').last()).toContainText('Toi');
 });
 
 test('le temps écoulé fait piocher et passe le tour', async ({ page }) => {
   await page.clock.install();
   await startGame(page, 1, async () => {
-    await page.getByText('Règles').click();
+    await page.getByText('Options').click();
     await page.getByRole('radio', { name: /30\ss/ }).check();
   });
   await page.clock.runFor(1000);
@@ -102,13 +101,15 @@ test('la main se range pendant le tour des autres, mais rien ne se pose', async 
 test('les choix de la nouvelle partie sont retenus', async ({ page }) => {
   await startGame(page, 3, async () => {
     await page.getByRole('slider').first().fill('20');
-    await page.getByLabel('Caractère').first().selectOption('Écureuil');
+    await page.getByText('Options').click();
+    await page.getByRole('combobox').first().selectOption('Écureuil');
   });
   await page.goto('/#/nouvelle-partie');
   await page.reload();
   await expect(page.getByRole('slider')).toHaveCount(3);
   await expect(page.getByRole('slider').first()).toHaveValue('20');
-  await expect(page.getByLabel('Caractère').first()).toHaveValue('hoarder');
+  await page.getByText('Options').click();
+  await expect(page.getByRole('combobox').first()).toHaveValue('hoarder');
 });
 
 test('les tuiles sont distribuées une par une, et ma main se range pendant le tour d’un bot', async ({ page }) => {

@@ -1,14 +1,14 @@
 import { JOKER_KIND, kindOf, tileId } from '@rumikube/bridge';
 import type { TextKey } from '../i18n';
-import { hrefOf } from '../router';
 import { SETTING_NAMES, useSettings, valuesOf, type SettingName } from '../settings';
 import { Choice } from '../ui/Choice';
 import { Tile } from '../ui/Tile';
+import { EngineStatus } from '../ui/EngineStatus';
+import { PageHeader } from '../ui/PageHeader';
 import { useText } from '../useText';
 
 const PREVIEW = [
-  kindOf(tileId('K', 1)), kindOf(tileId('K', 12)), kindOf(tileId('R', 6)), kindOf(tileId('R', 9)),
-  kindOf(tileId('B', 8)), kindOf(tileId('O', 3)), kindOf(tileId('O', 13)), JOKER_KIND,
+  kindOf(tileId('K', 1)), kindOf(tileId('R', 6)), kindOf(tileId('B', 8)), kindOf(tileId('O', 13)), JOKER_KIND,
 ];
 
 export function SettingsScreen() {
@@ -28,12 +28,12 @@ export function SettingsScreen() {
 
   return (
     <main className="page settings">
-      <nav><a className="button quiet" href={hrefOf('home')}>{text('app.back')}</a></nav>
-      <h1 tabIndex={-1}>{text('settings.title')}</h1>
+      <PageHeader title={text('settings.title')} />
       <section className="preview" aria-label={text('settings.preview')}>
         {PREVIEW.map((kind) => <Tile key={kind} kind={kind} />)}
       </section>
       {SETTING_NAMES.map(choice)}
+      <footer><EngineStatus /></footer>
     </main>
   );
 }

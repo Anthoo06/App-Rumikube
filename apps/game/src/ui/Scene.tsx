@@ -1,8 +1,8 @@
 // Le décor de l'accueil, propre à chaque thème.
-import { appearanceOf, useSettings } from '../settings';
+import { useSettings } from '../settings';
 
 export function Scene() {
-  const { theme } = appearanceOf(useSettings());
+  const theme = useSettings((settings) => settings.theme);
   if (theme === 'cafe') {
     return (
       <svg className="lamp" viewBox="0 0 180 118" aria-hidden="true">

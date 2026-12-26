@@ -13,8 +13,8 @@ const openSettings = async (page: Page) => {
   await expect(page.getByRole('heading', { name: 'Réglages' })).toBeFocused();
 };
 
-test('le moteur Rust répond sur l’accueil', async ({ page }) => {
-  await page.goto('/');
+test('le moteur Rust répond', async ({ page }) => {
+  await openSettings(page);
   await expect(page.getByRole('status')).toHaveText(`Moteur web 0.1.0, contrôle ${selfTest}`);
 });
 
@@ -35,7 +35,7 @@ test('les réglages changent la page et survivent à une fermeture', async ({ pa
   const root = page.locator('html');
   await expect(root).toHaveAttribute('lang', 'en');
   await expect(root).toHaveAttribute('data-theme', 'papier');
-  await expect(root).toHaveAttribute('data-tiles', 'paper');
+  await expect(root).toHaveAttribute('data-tiles', 'numbers');
   const after = await page.getByRole('img', { name: 'red 6' }).boundingBox();
   expect(after!.width).toBeCloseTo(before!.width * 1.25, 0);
 });
@@ -56,10 +56,11 @@ test('rien ne dépasse en largeur et tout se touche au doigt', async ({ page }) 
   expect(small).toBe(0);
 });
 
-for (const design of ['Ivoire', 'Bonbon', 'Papier']) {
-  test(`tuiles « ${design} » : chiffres lisibles et couleurs bien distinctes sans symbole`, async ({ page }) => {
+for (const theme of ['Café du soir', 'Bonbon', 'Papier découpé']) for (const colored of ['Nombres', 'Tuiles']) {
+  test(`${theme}, ${colored.toLowerCase()} en couleur : chiffres lisibles et couleurs bien distinctes sans symbole`, async ({ page }) => {
     await openSettings(page);
-    await page.getByRole('group', { name: 'Dessin des tuiles' }).getByRole('radio', { name: design }).check();
+    await page.getByRole('group', { name: 'Thème' }).getByRole('radio', { name: theme }).check();
+    await page.getByRole('group', { name: 'Couleur' }).getByRole('radio', { name: colored }).check();
     const shown = page.locator('.preview .tile');
     const contrasts = await shown.evaluateAll((tiles) => {
       const light = (rgb: string) => {
@@ -77,7 +78,7 @@ for (const design of ['Ivoire', 'Bonbon', 'Papier']) {
         return Math.min(...faces.map(light).map((face) => (Math.max(ink, face) + 0.05) / (Math.min(ink, face) + 0.05)));
       });
     });
-    expect(contrasts).toHaveLength(8);
+    expect(contrasts).toHaveLength(5);
     // 3 suffit pour de gros chiffres gras (WCAG 1.4.3).
     expect(Math.min(...contrasts)).toBeGreaterThanOrEqual(3);
 
@@ -101,9 +102,9 @@ for (const design of ['Ivoire', 'Bonbon', 'Papier']) {
 test('les symboles n’apparaissent qu’en mode daltonien', async ({ page }) => {
   await openSettings(page);
   const symbols = page.locator('.preview .tile:not(.tile-J) svg');
-  await expect(symbols).toHaveCount(7);
+  await expect(symbols).toHaveCount(4);
   await expect(symbols.first()).toBeHidden();
-  await page.getByRole('group', { name: /Mode daltonien/ }).getByRole('radio', { name: 'Activé', exact: true }).check();
+  await page.getByRole('group', { name: /Mode daltonien/ }).getByRole('radio', { name: 'Oui' }).check();
   await expect(symbols.first()).toBeVisible();
   // La couleur est toujours annoncée.
   await expect(page.locator('.preview .tile').first()).toHaveAccessibleName('1 noir');
