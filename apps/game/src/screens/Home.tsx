@@ -14,7 +14,8 @@ export function Home() {
       <h1 tabIndex={-1}>{text('app.name')}</h1>
       <p>{text('home.intro')}</p>
       <nav>
-        <a className="button" href={hrefOf('table')}>{text('home.table')}</a>
+        <a className="button" href={hrefOf('new')}>{text('home.play')}</a>
+        <a className="button quiet" href={hrefOf('table')}>{text('home.table')}</a>
         <a className="button quiet" href={hrefOf('settings')}>{text('home.settings')}</a>
       </nav>
       <footer><EngineStatus /></footer>

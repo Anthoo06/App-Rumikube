@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { kindOf, type TableSet, type TileId } from '@rumikube/bridge';
 import type { TextKey } from '../i18n';
 import { Tile } from '../ui/Tile';
@@ -15,14 +15,25 @@ import './GameTable.css';
 
 export interface TablePlayer { name: string; level?: number; tiles: number; active?: boolean }
 
+
 interface GameTableProps {
   rules: Rules;
-  /** Le tour commence avec cette position. Changer la `key` du composant pour le tour suivant. */
+  /** Le début du tour. Un nouvel objet commence un nouveau brouillon. */
   start: TurnStart;
+  /** Faux pendant le tour des autres : on peut seulement ranger sa main. */
+  myTurn: boolean;
+  /** Ce que font les autres, ou ce qu'ils viennent de faire. */
+  news?: string;
   opponents: TablePlayer[];
   poolCount: number;
-  lastMove?: { name: string; tiles: TileId[] };
-  onPlay: (table: TableSet[]) => void;
+  /** Tuiles posées par les adversaires depuis mon dernier tour. */
+  lastTiles: TileId[];
+  drawn: TileId[];
+  /** À gauche et à droite des joueurs. */
+  menu?: ReactNode;
+  clock?: ReactNode;
+  /** Rend faux si les règles refusent ce coup. */
+  onPlay: (table: TableSet[]) => boolean;
   onDraw: () => void;
 }
 
@@ -49,13 +60,22 @@ const RACK_WIDTHS = [54, 51, 48, 45, 42, 39, 36];
 const reducedMotion = () =>
   document.documentElement.dataset.motion === 'reduced' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function GameTable({ rules, start, opponents, poolCount, lastMove, onPlay, onDraw }: GameTableProps) {
+export function GameTable({ rules, start, myTurn, news, opponents, poolCount, lastTiles, drawn, menu, clock, onPlay, onDraw }: GameTableProps) {
   const text = useText();
   const [turn, setTurn] = useState<Turn>(() => beginTurn(start));
   const [order, setOrder] = useState<TileId[]>(() => sortRack(start.rack, 'color'));
-  const [sort, setSort] = useState<SortMode>('color');
+  /** null : rangée à la main. */
+  const [sort, setSort] = useState<SortMode | null>('color');
   const [selected, setSelected] = useState<TileId[]>([]);
   const [notice, setNotice] = useState<TextKey | null>(null);
+
+  if (turn.start !== start) {
+    setTurn(beginTurn(start));
+    setSelected([]);
+    setNotice(null);
+    const added = start.rack.filter((tile) => !order.includes(tile));
+    if (added.length > 0) setOrder(sort ? sortRack([...order, ...added], sort) : [...order, ...added]);
+  }
 
   const root = useRef<HTMLElement>(null);
   const board = useRef<HTMLDivElement>(null);
@@ -63,6 +83,7 @@ export function GameTable({ rules, start, opponents, poolCount, lastMove, onPlay
   const ghost = useRef<HTMLElement>(null);
   /** Places des tuiles avant un changement, pour les faire glisser vers les nouvelles. */
   const before = useRef<Map<TileId, Box> | null>(null);
+  const settled = useRef<Map<TileId, Box>>(new Map());
   const refocus = useRef<TileId | null>(null);
 
   const inHand = new Set(rackOf(turn));
@@ -85,6 +106,7 @@ export function GameTable({ rules, start, opponents, poolCount, lastMove, onPlay
 
   /** Le seul chemin par lequel des tuiles changent de place. */
   const move = (tiles: TileId[], target: Target, boxes?: Map<TileId, Box>): boolean => {
+    if (!myTurn) return false;
     if (!canMove(turn, tiles)) return setNotice('table.notice.open-first'), false;
     if (target.to === 'rack') {
       if (tiles.some((tile) => !start.rack.includes(tile))) return setNotice('table.notice.stays'), false;
@@ -99,6 +121,7 @@ export function GameTable({ rules, start, opponents, poolCount, lastMove, onPlay
     target.to !== 'set' || canMove(turn, turn.table.find((set) => set.id === target.id)?.tiles ?? []);
 
   const lift = ({ tile, setId }: Grab, direction: 'up' | 'left' | 'right'): TileId[] | null => {
+    if (!myTurn && setId !== null) return null;
     const set = turn.table.find(({ id }) => id === setId);
     let tiles: TileId[];
     if (tile !== null && selected.includes(tile)) tiles = arrange(rules, selected);
@@ -113,6 +136,7 @@ export function GameTable({ rules, start, opponents, poolCount, lastMove, onPlay
     root, board, rack: rackArea, ghost, lift,
     remaining: (tiles) => take(rules, turn.table, tiles),
     preview: (tiles, target) => {
+      if (!myTurn) return null;
       const set = take(rules, turn.table, tiles).find(({ id }) => id === target.id);
       if (!set || !canMove(turn, set.tiles)) return null;
       return place(rules, turn.table, tiles, target)?.map((other) => other.tiles) ?? null;
@@ -135,10 +159,12 @@ export function GameTable({ rules, start, opponents, poolCount, lastMove, onPlay
     const placed = order.filter((tile) => !inHand.has(tile));
     animateFrom(boxes);
     setOrder([...others.slice(0, index), ...tiles, ...others.slice(index), ...placed]);
+    setSort(null);
     setSelected([]);
   };
 
   const toggle = (tile: TileId) => {
+    if (!myTurn) return;
     if (!canMove(turn, [tile])) return setNotice('table.notice.open-first');
     setNotice(null);
     setSelected((now) => (now.includes(tile) ? now.filter((other) => other !== tile) : [...now, tile]));
@@ -176,16 +202,21 @@ export function GameTable({ rules, start, opponents, poolCount, lastMove, onPlay
     const mode = sort === 'color' ? 'number' : 'color';
     animateFrom();
     setSort(mode);
-    setOrder(sortRack(start.rack, mode));
+    setOrder(sortRack(order, mode));
   };
 
-  const draw = () => (placedSome ? setNotice('table.notice.draw-after-reset') : onDraw());
-  const play = () => { if (!problem) onPlay(turn.table); };
+  const draw = () => {
+    if (!myTurn) return;
+    if (placedSome) setNotice('table.notice.draw-after-reset');
+    else onDraw();
+  };
+  const play = () => { if (myTurn && !problem && !onPlay(turn.table)) setNotice('table.notice.refused'); };
 
   const shortcuts = useRef<(event: KeyboardEvent) => void>(() => {});
   shortcuts.current = (event) => {
     const key = event.key.toLowerCase();
     if (event.ctrlKey || event.metaKey) {
+      if (!myTurn) return;
       if (key === 'z') update(event.shiftKey ? redo(turn) : undo(turn));
       else if (key === 'y') update(redo(turn));
       else return;
@@ -207,11 +238,17 @@ export function GameTable({ rules, start, opponents, poolCount, lastMove, onPlay
 
   // Chaque tuile glisse de son ancienne place à la nouvelle.
   useLayoutEffect(() => {
-    const old = before.current;
+    const old = before.current ?? settled.current;
+    const isFirst = old.size === 0;
     before.current = null;
-    if (old && !reducedMotion()) {
-      for (const [tile, box] of measureTiles(root.current!)) {
-        const from = old.get(tile);
+    for (const animation of root.current!.getAnimations({ subtree: true })) animation.finish();
+    const boxes = measureTiles(root.current!);
+    settled.current = boxes;
+    if (!isFirst && !reducedMotion()) {
+      // Une tuile qui arrive de la main d'un adversaire part de son nom.
+      const player = root.current!.querySelector('.players [data-active]')?.getBoundingClientRect();
+      for (const [tile, box] of boxes) {
+        const from = old.get(tile) ?? player;
         if (!from) continue;
         const [dx, dy, scale] = [from.left - box.left, from.top - box.top, (from.right - from.left) / (box.right - box.left)];
         if (Math.abs(dx) + Math.abs(dy) < 1) continue;
@@ -227,22 +264,26 @@ export function GameTable({ rules, start, opponents, poolCount, lastMove, onPlay
     }
   }, [turn.table, order]);
 
-  const mark = (tile: TileId) => (isPlaced(turn, tile) ? 'new' as const : lastMove?.tiles.includes(tile) ? 'last' as const : undefined);
+  const mark = (tile: TileId) => (isPlaced(turn, tile) ? 'new' as const : lastTiles.includes(tile) ? 'last' as const : undefined);
   const isHeld = (tile: TileId) => held?.tiles.includes(tile) ?? false;
-  const status: string = notice ? text(notice)
+  const status: string = !myTurn ? news ?? ''
+    : notice ? text(notice)
+    : news && turn.table === start.table ? news
     : problem ? text(`table.problem.${problem.code}`, { ...problem })
     : text('table.ready');
 
   return (
-    <section ref={root} className="game" data-dragging={held !== null || undefined}>
+    <section ref={root} className="game" data-waiting={!myTurn || undefined} data-dragging={held !== null || undefined}>
       <header className="players">
+        {menu}
         {opponents.map((player) => (
           <span key={player.name} data-active={player.active || undefined}>
             <b>{player.name}</b>{player.level === undefined ? null : ` ${text('table.level', { level: player.level })}`} <b className="count">{player.tiles}</b>
           </span>
         ))}
         <span>{text('table.pool')} <b>{poolCount}</b></span>
-        {lastMove ? <span className="last-move">{text('table.lastMove', { name: lastMove.name })}</span> : null}
+        {lastTiles.length > 0 ? <span className="last-move">{text('table.lastMove')}</span> : null}
+        {clock}
       </header>
 
       <div ref={board} className="board" role="group" aria-label={text('table.board')} onClick={onClick}>
@@ -260,7 +301,7 @@ export function GameTable({ rules, start, opponents, poolCount, lastMove, onPlay
       </div>
 
       <div ref={rackArea} className="rack" role="group" aria-label={text('table.rack')} onClick={onClick}>
-        {rack.map((tile) => <Tile key={tile} id={tile} kind={kindOf(tile)} selected={selected.includes(tile)} held={isHeld(tile)} />)}
+        {rack.map((tile) => <Tile key={tile} id={tile} kind={kindOf(tile)} selected={selected.includes(tile)} held={isHeld(tile)} mark={drawn.includes(tile) ? 'drawn' : undefined} />)}
       </div>
 
       <div className="actions">
@@ -273,13 +314,13 @@ export function GameTable({ rules, start, opponents, poolCount, lastMove, onPlay
         ) : null}
         <div className="tools">
           <IconButton icon={sort === 'color' ? 'number' : 'color'} label={text(sort === 'color' ? 'table.sort.number' : 'table.sort.color')} onClick={changeSort} />
-          <IconButton icon="undo" label={text('table.undo')} disabled={turn.past.length === 0} onClick={() => update(undo(turn))} />
-          <IconButton icon="redo" label={text('table.redo')} disabled={turn.future.length === 0} onClick={() => update(redo(turn))} />
-          <IconButton icon="reset" label={text('table.reset')} disabled={turn.table === start.table} onClick={() => update(reset(turn))} />
+          <IconButton icon="undo" label={text('table.undo')} disabled={!myTurn || turn.past.length === 0} onClick={() => update(undo(turn))} />
+          <IconButton icon="redo" label={text('table.redo')} disabled={!myTurn || turn.future.length === 0} onClick={() => update(redo(turn))} />
+          <IconButton icon="reset" label={text('table.reset')} disabled={!myTurn || turn.table === start.table} onClick={() => update(reset(turn))} />
         </div>
         <div className="turn-end">
-          <button type="button" className="draw" aria-disabled={placedSome} onClick={draw}>{text('table.draw')}</button>
-          <button type="button" className="play" disabled={problem !== null} onClick={play}>{text('table.play')}</button>
+          <button type="button" className="draw" disabled={!myTurn} aria-disabled={placedSome} onClick={draw}>{text(poolCount > 0 ? 'table.draw' : 'table.pass')}</button>
+          <button type="button" className="play" disabled={!myTurn || problem !== null} onClick={play}>{text('table.play')}</button>
         </div>
       </div>
 

@@ -19,7 +19,7 @@ export function tileName(language: Language, kind: TileKind): string {
   return translate(language, 'tile.label', { number: face.number, color: translate(language, `color.${face.color}`) });
 }
 
-export type TileMark = 'new' | 'last';
+export type TileMark = 'new' | 'last' | 'drawn';
 
 interface TileProps {
   kind: TileKind;

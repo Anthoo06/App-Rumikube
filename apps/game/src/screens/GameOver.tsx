@@ -1,0 +1,55 @@
+import { kindOf } from '@rumikube/bridge';
+import { useCurrentGame } from '../game/current';
+import { ME, isMatchOver, totals, winnersOf } from '../game/match';
+import type { SessionView } from '../game/session';
+import { hrefOf } from '../router';
+import { sortRack } from '../table/turn';
+import { Tile } from '../ui/Tile';
+import { useText } from '../useText';
+import './GameOver.css';
+
+export function GameOver({ view: { match, state } }: { view: SessionView }) {
+  const text = useText();
+  const { start, startNextRound } = useCurrentGame.getState();
+  const result = state.result!;
+  const total = totals(match);
+  const isFinished = isMatchOver(match);
+  const hasTotal = match.setup.format !== 'one';
+
+  const winners = isFinished && hasTotal ? winnersOf(match) : result.ranks.flatMap((rank, i) => (rank === 1 ? [i] : []));
+  const scope = isFinished ? 'match' : 'round';
+  const title = winners.length > 1 ? text(`over.${scope}Tied`)
+    : winners[0] === ME ? text(`over.${scope}Won`)
+    : text(`over.${scope}Lost`, { name: state.seats[winners[0]!]!.name });
+
+  const players = state.seats.map((seat, i) => ({ seat, i })).sort((a, b) => result.ranks[a.i]! - result.ranks[b.i]!);
+  const signed = (points: number) => (points > 0 ? `+${points}` : String(points)).replace('-', '−');
+
+  return (
+    <main className="page game-over">
+      <h1 tabIndex={-1}>{title}</h1>
+      <p>{text(`over.reason.${result.reason}`)}</p>
+      <ol>
+        {players.map(({ seat, i }) => (
+          <li key={i} value={result.ranks[i]}>
+            <b>{seat.name}</b>
+            <span>{text('over.points', { points: signed(result.points[i]!) })}</span>
+            {hasTotal ? <span>{text('over.total', { points: signed(total[i]!) })}</span> : null}
+            {state.racks[i]!.length > 0 ? (
+              <div className="left" role="group" aria-label={text('over.rack', { name: seat.name })}>
+                {sortRack(state.racks[i]!, 'color').map((tile) => <Tile key={tile} kind={kindOf(tile)} />)}
+              </div>
+            ) : null}
+          </li>
+        ))}
+      </ol>
+      <nav>
+        {isFinished
+          ? <button type="button" className="button" onClick={() => void start(match.setup, state.seats[ME]!.name)}>{text('over.again')}</button>
+          : <button type="button" className="button" onClick={() => void startNextRound()}>{text('over.nextRound')}</button>}
+        {isFinished ? <a className="button quiet" href={hrefOf('new')}>{text('new.title')}</a> : null}
+        <a className="button quiet" href={hrefOf('home')}>{text('app.back')}</a>
+      </nav>
+    </main>
+  );
+}

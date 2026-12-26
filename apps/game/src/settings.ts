@@ -5,6 +5,7 @@ export const SETTING_VALUES = {
   theme: ['flat', 'wood', 'night', 'auto'],
   tiles: ['auto', 'solid', 'ivory', 'dark'],
   tileSize: ['normal', 'large'],
+  botSpeed: ['normal', 'slow', 'fast', 'instant'],
   motion: ['auto', 'reduced'],
   language: ['auto', 'fr', 'en'],
 } as const;

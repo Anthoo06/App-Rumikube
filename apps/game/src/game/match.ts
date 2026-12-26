@@ -1,0 +1,76 @@
+// Une rencontre : une ou plusieurs manches entre les mêmes joueurs.
+import type { CoreApi, GameConfig, GameRecord, Persona, PlayerIndex, Seat } from '@rumikube/bridge';
+
+export type MatchFormat = 'one' | 'three' | 'five' | 'points200';
+
+export interface BotSetup { level: number; persona: Persona }
+
+export interface GameSetup extends GameConfig {
+  bots: BotSetup[];
+  format: MatchFormat;
+}
+
+export interface Match {
+  version: 1;
+  id: string;
+  setup: GameSetup;
+  /** Points de chaque manche finie, par joueur. */
+  scores: number[][];
+  /** La manche en cours ou la dernière jouée. */
+  record: GameRecord;
+  /** Vrai dès que le joueur a annulé un tour ou demandé un conseil : la partie ne compte pas pour l'Elo. */
+  assisted: boolean;
+}
+
+const BOT_NAMES = ['Léo', 'Mia', 'Noé'];
+const ROUNDS = { one: 1, three: 3, five: 5 } as const;
+const POINTS_TO_WIN = 200;
+
+/** Le joueur a toujours la première place. */
+export const ME: PlayerIndex = 0;
+
+export const botSeats = (playerName: string, bots: readonly BotSetup[]): Seat[] => [
+  { kind: 'human', name: playerName },
+  ...bots.map((bot, i): Seat => ({ kind: 'bot', name: BOT_NAMES[i]!, ...bot })),
+];
+
+function newRound(core: CoreApi, seed: string, seats: Seat[], setup: GameSetup, first?: PlayerIndex): GameRecord {
+  const { openingPoints, turnSeconds, timeoutDraw } = setup;
+  return { version: 1, initial: core.createGame(seed, seats, { openingPoints, turnSeconds, timeoutDraw }, first), actions: [] };
+}
+
+/** `id` sert aussi de graine : le même identifiant redonne la même distribution. */
+export const startMatch = (core: CoreApi, setup: GameSetup, playerName: string, id: string): Match => ({
+  version: 1,
+  id,
+  setup,
+  scores: [],
+  record: newRound(core, `${id}:1`, botSeats(playerName, setup.bots), setup),
+  assisted: false,
+});
+
+export function nextRound(core: CoreApi, match: Match): Match {
+  const { seats, current } = match.record.initial;
+  const first = ((current + 1) % seats.length) as PlayerIndex;
+  return { ...match, record: newRound(core, `${match.id}:${match.scores.length + 1}`, seats, match.setup, first) };
+}
+
+export const totals = ({ scores, record }: Match): number[] =>
+  record.initial.seats.map((_, player) => scores.reduce((sum, round) => sum + round[player]!, 0));
+
+const hasResigned = ({ record }: Match): boolean => record.actions.at(-1)?.type === 'resign';
+
+/** Les meilleurs totaux. Un joueur qui abandonne ne peut pas gagner. */
+export function winnersOf(match: Match): number[] {
+  const total = totals(match);
+  if (hasResigned(match)) total[ME] = -Infinity;
+  const best = Math.max(...total);
+  return total.flatMap((points, player) => (points === best ? [player] : []));
+}
+
+/** Un abandon termine toute la rencontre, pas seulement la manche. */
+export function isMatchOver(match: Match): boolean {
+  if (hasResigned(match)) return true;
+  const { format } = match.setup;
+  return format === 'points200' ? Math.max(...totals(match)) >= POINTS_TO_WIN : match.scores.length >= ROUNDS[format];
+}

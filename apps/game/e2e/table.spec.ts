@@ -4,7 +4,7 @@ interface Point { x: number; y: number }
 
 test.beforeEach(async ({ page }) => {
   page.on('pageerror', (error) => { throw error; });
-  await page.goto('/#/table');
+  await page.goto('/#/gestes');
   await expect(page.getByRole('group', { name: 'Table', exact: true })).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
 });

@@ -1,0 +1,163 @@
+import { afterEach, expect, test, vi } from 'vitest';
+import { initCore, type Action, type CoreApi, type EngineApi, type EngineMove, type GameState, type PlayerView } from '@rumikube/bridge';
+import { readWasm } from '@rumikube/bridge/node';
+import { startMatch, type GameSetup } from './match';
+import { GameSession, type SessionOptions } from './session';
+
+const core = await initCore(await readWasm());
+
+const setup = (bots: number, changes: Partial<GameSetup> = {}): GameSetup => ({
+  bots: Array.from({ length: bots }, () => ({ level: 3, persona: 'balanced' as const })),
+  openingPoints: 30, turnSeconds: null, timeoutDraw: 1, format: 'one', ...changes,
+});
+const engine = (botMove: (view: PlayerView, signal?: AbortSignal) => Promise<EngineMove>): Pick<EngineApi, 'botMove'> =>
+  ({ botMove: (view, _level, _persona, _seed, signal) => botMove(view, signal) });
+const passive = engine(async (view) => ({ type: view.poolCount > 0 ? 'draw' : 'pass' }));
+
+const sessions: GameSession[] = [];
+afterEach(() => { for (const session of sessions.splice(0)) session.dispose(); });
+
+/** `first` : joueur qui commence. */
+function open(first: number, options: Partial<SessionOptions> = {}, bots = 1, rules: CoreApi = core) {
+  const seed = Array.from({ length: 200 }, (_, i) => `t${i}`).find((s) => startMatch(core, setup(bots), 'Moi', s).record.initial.current === first)!;
+  const session = new GameSession({ core: rules, engine: passive, match: startMatch(core, setup(bots), 'Moi', seed), pause: async () => {}, onChange: () => {}, ...options });
+  sessions.push(session);
+  session.start();
+  return session;
+}
+const until = (session: GameSession, test: (s: ReturnType<GameSession['view']>) => boolean) =>
+  vi.waitFor(() => { if (!test(session.view())) throw new Error(`toujours ${session.view().phase}`); }, { timeout: 5000, interval: 1 });
+
+for (const bots of [1, 2, 3]) {
+  test(`une partie complète contre ${bots} bot(s)`, async () => {
+    const quick = open(0, {}, bots);
+    while (quick.view().phase !== 'over') {
+      await until(quick, (s) => s.phase !== 'thinking' && s.phase !== 'moving');
+      if (quick.view().phase === 'human') quick.draw();
+    }
+    const { state, match } = quick.view();
+    expect(state.result!.reason).toBe('blocked');
+    expect(match.scores).toEqual([state.result!.points]);
+    expect(core.replay(match.record).state).toEqual(state);
+  }, 20_000);
+}
+
+test('le bot joue seul puis rend la main', async () => {
+  const session = open(1);
+  expect(session.view().phase).toBe('thinking');
+  await until(session, (s) => s.phase === 'human');
+  expect(session.view().history).toEqual([{ type: 'drew', player: 1, count: 1 }]);
+});
+
+test('un bot ne reçoit jamais les mains adverses', async () => {
+  let seen: PlayerView | undefined;
+  const session = open(1, { engine: engine(async (view) => { seen = view; return { type: 'draw' }; }) });
+  await until(session, (s) => s.phase === 'human');
+  expect(seen!.me).toBe(1);
+  expect(JSON.stringify(seen)).not.toContain('racks');
+});
+
+test('un coup de bot se montre étape par étape', async () => {
+  // Le bot pose trois tuiles quelconques : les règles sont remplacées pour les accepter.
+  const session = open(1, {}, 1);
+  session.dispose();
+  const seen: string[][] = [];
+  const state = session.view().state;
+  const rack = state.racks[1]!;
+  const [a, b, c] = rack as [number, number, number];
+  const finalTable = [{ id: 'n', tiles: [a, b, c] }];
+  const rules: CoreApi = {
+    ...core,
+    applyAction: (from: GameState, action: Action) => {
+      if (action.type !== 'play') return core.applyAction(from, action);
+      const racks = from.racks.map((r, i) => (i === 1 ? r.filter((t) => ![a, b, c].includes(t)) : r));
+      return { ok: true, state: { ...from, racks, table: action.table, current: 0, turn: from.turn + 1 }, events: [{ type: 'played', player: 1, tiles: [a, b, c], table: action.table }] };
+    },
+  };
+  const steps = [a, b, c].map((tile, index) => ({ tiles: [tile], from: { kind: 'rack' as const }, to: { setId: 'n', index } }));
+  const player = new GameSession({
+    core: rules, match: session.view().match, pause: async () => {}, onChange: () => {},
+    engine: engine(async () => ({ type: 'play', tiles: [a, b, c], table: finalTable, steps })),
+  });
+  sessions.push(player);
+  player.subscribe(() => seen.push(player.view().table.map((set) => String(set.tiles.length))));
+  player.start();
+  await until(player, (s) => s.phase === 'human');
+  expect(seen).toEqual(expect.arrayContaining([['1'], ['2'], ['3']]));
+  expect(player.view().lastTiles).toEqual([a, b, c]);
+});
+
+test('un bot en panne ou qui triche pioche, la partie continue', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  for (const broken of [async () => { throw new Error('panne'); }, async () => ({ type: 'play' as const, tiles: [1], table: [{ id: 'x', tiles: [1] }], steps: [] })]) {
+    const session = open(1, { engine: engine(broken) });
+    await until(session, (s) => s.phase === 'human');
+    expect(session.view().history).toEqual([{ type: 'drew', player: 1, count: 1 }]);
+  }
+  expect(log).toHaveBeenCalledTimes(2);
+  log.mockRestore();
+});
+
+test('piocher indique la tuile reçue', async () => {
+  const session = open(0);
+  const before = session.view().state.racks[0]!;
+  session.draw();
+  await until(session, (s) => s.phase === 'human');
+  const { drawn, state } = session.view();
+  expect(drawn).toHaveLength(1);
+  expect(before).not.toContain(drawn[0]);
+  expect(state.racks[0]).toContain(drawn[0]);
+});
+
+test('annuler le dernier tour revient avant mon dernier coup', async () => {
+  const session = open(0);
+  expect(session.canTakeBack()).toBe(false);
+  const before = session.view().state;
+  session.draw();
+  await until(session, (s) => s.phase === 'human');
+  expect(session.canTakeBack()).toBe(true);
+  session.takeBack();
+  expect(session.view().state).toEqual(before);
+  expect(session.view().phase).toBe('human');
+  expect(session.view().match.assisted).toBe(true);
+});
+
+test('abandonner pendant que le bot réfléchit termine la partie', async () => {
+  let aborted = false;
+  const slow = engine((_view, signal) => new Promise((_, reject) => signal!.addEventListener('abort', () => { aborted = true; reject(signal!.reason); })));
+  const session = open(1, { engine: slow });
+  session.resign();
+  expect(session.view().phase).toBe('over');
+  expect(session.view().state.result).toMatchObject({ reason: 'resign', ranks: [2, 1] });
+  expect(aborted).toBe(true);
+});
+
+test('un coup refusé par les règles ne change rien', () => {
+  const session = open(0);
+  const before = session.view();
+  const tile = before.state.racks[0]![0]!;
+  expect(session.play([{ id: 'x', tiles: [tile] }])).toMatchObject({ code: 'invalid-set' });
+  expect(session.view()).toBe(before);
+});
+
+test('temps écoulé : la partie continue sans moi', async () => {
+  const session = open(0);
+  session.timeout();
+  await until(session, (s) => s.phase === 'human');
+  expect(session.view().history.map((event) => event.type)).toEqual(['drew', 'drew']);
+});
+
+test('chaque action est signalée pour la sauvegarde', async () => {
+  const saved: number[] = [];
+  const session = open(0, { onChange: (match) => saved.push(match.record.actions.length) });
+  session.draw();
+  await until(session, (s) => s.phase === 'human');
+  expect(saved).toEqual([1, 2]);
+});
+
+test('une partie fermée ne joue plus', async () => {
+  const session = open(1);
+  session.dispose();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(session.view().history).toEqual([]);
+});
