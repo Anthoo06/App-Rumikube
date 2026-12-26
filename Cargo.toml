@@ -2,7 +2,7 @@
 resolver = "3"
 members = ["crates/*"]
 # Tauri demande des bibliothèques système : il est compilé à part (cargo check -p tauri-plugin-rumikube).
-default-members = ["crates/core", "crates/engine", "crates/api", "crates/wasm"]
+default-members = ["crates/core", "crates/engine", "crates/api", "crates/wasm", "crates/arena"]
 # La coquille de l'application est son propre espace de travail, avec son propre Cargo.lock.
 exclude = ["apps"]
 

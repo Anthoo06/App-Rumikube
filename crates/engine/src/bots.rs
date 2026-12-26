@@ -1,0 +1,373 @@
+//! Bots 0 à 14. Chacun ne reçoit qu'une `PlayerView` : il ne peut pas tricher.
+//!
+//! La force vient de deux choses : ce que le bot sait voir (`Vision`, avec une chance de rater),
+//! et ce qu'il préfère garder ou poser (`Taste`).
+
+use crate::{Counts, EngineMove, LevelInfo, Problem, Solver, Weights, most_tiles, plan_move};
+use rumikube_core::{Persona, PlayerView, Rng, TableSet, TileId, arrange_set};
+
+pub const LEVELS: u8 = 21;
+
+/// Ce qu'un bot sait faire avec la table, du plus simple au plus fort.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Vision {
+    /// Poser des combinaisons complètes de sa main.
+    RackOnly,
+    /// Et compléter une combinaison sans la casser.
+    Ends,
+    /// Et réorganiser jusqu'à ce nombre de combinaisons.
+    Sets(u8),
+    Everything,
+}
+
+impl Vision {
+    /// Ce que l'on voit quand on rate le coup le plus difficile.
+    fn weaker(self) -> Option<Self> {
+        match self {
+            Vision::RackOnly => None,
+            Vision::Ends => Some(Vision::RackOnly),
+            Vision::Sets(1) => Some(Vision::Ends),
+            Vision::Sets(n) => Some(Vision::Sets(n - 1)),
+            Vision::Everything => Some(Vision::Sets(5)),
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Taste {
+    /// Préfère se débarrasser des grosses tuiles.
+    pub big_first: bool,
+    /// Garde le joker tant que personne n'est près de finir.
+    pub hold_joker: bool,
+    /// Tient compte de ce qui reste en main : couples utiles, tuiles chères en fin de partie.
+    pub plan_ahead: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Skill {
+    pub vision: Vision,
+    pub miss: f64,
+    pub taste: Taste,
+}
+
+impl Skill {
+    /// Réglages de la section 5 du plan. Les niveaux 15 à 20 jouent comme le 14 jusqu'à la tâche A7.
+    pub fn of_level(level: u8) -> Self {
+        use Vision::*;
+        let (vision, miss) = match level {
+            0 => (RackOnly, 0.60),
+            1 => (RackOnly, 0.40),
+            2 => (RackOnly, 0.20),
+            3 => (Ends, 0.40),
+            4 => (Ends, 0.20),
+            5 => (Sets(1), 0.30),
+            6 => (Sets(1), 0.15),
+            7 => (Sets(2), 0.30),
+            8 => (Sets(2), 0.15),
+            9 => (Sets(3), 0.20),
+            10 => (Sets(3), 0.10),
+            11 => (Sets(4), 0.10),
+            12 => (Sets(5), 0.05),
+            13 => (Everything, 0.05),
+            _ => (Everything, 0.0),
+        };
+        let taste = Taste { big_first: level >= 5, hold_joker: level >= 7, plan_ahead: level >= 12 };
+        Skill { vision, miss, taste }
+    }
+}
+
+pub fn levels() -> Vec<LevelInfo> {
+    let info = |level| LevelInfo {
+        level,
+        name_key: format!("level.{level}"),
+        elo: 600.0 + 70.0 * f64::from(level),
+        calibrated: false,
+    };
+    (0..LEVELS).map(info).collect()
+}
+
+/// Coup qui pose le plus de tuiles, ou `None` si rien n'est jouable.
+pub fn best_play(solver: &mut Solver, view: &PlayerView) -> Option<EngineMove> {
+    let hand = Hand::new(view);
+    let played = hand.see(solver, Vision::Everything, &most_tiles())?;
+    hand.build(solver, played)
+}
+
+/// Même vue, même niveau, même caractère et même graine : même coup.
+pub fn bot_move(
+    solver: &mut Solver,
+    view: &PlayerView,
+    level: u8,
+    persona: Persona,
+    seed: &str,
+) -> EngineMove {
+    play_with(solver, view, Skill::of_level(level), persona, seed)
+}
+
+pub fn play_with(
+    solver: &mut Solver,
+    view: &PlayerView,
+    skill: Skill,
+    persona: Persona,
+    seed: &str,
+) -> EngineMove {
+    let mut rng = Rng::from_text(&format!("{seed}/{}/{}", view.me, view.turn));
+    choose(solver, view, skill, persona, &mut rng).unwrap_or(if view.pool_count > 0 {
+        EngineMove::Draw
+    } else {
+        EngineMove::Pass
+    })
+}
+
+fn choose(
+    solver: &mut Solver,
+    view: &PlayerView,
+    skill: Skill,
+    persona: Persona,
+    rng: &mut Rng,
+) -> Option<EngineMove> {
+    let hand = Hand::new(view);
+    // Avant l'ouverture, seule la main compte : rater veut dire ne rien voir.
+    let mut vision = if hand.opened { skill.vision } else { Vision::RackOnly };
+    while rng.unit() < skill.miss {
+        vision = vision.weaker()?;
+    }
+
+    // Finir passe avant toute préférence.
+    let everything = hand.see(solver, vision, &most_tiles())?;
+    if everything.total() == hand.counts.total() {
+        return hand.build(solver, everything);
+    }
+
+    let rivals = view.rack_counts.iter().enumerate().filter(|(p, _)| *p != usize::from(view.me));
+    let threat = rivals.map(|(_, count)| *count).min().unwrap_or(0);
+    let late = threat <= 4 || view.pool_count == 0;
+    let taste = skill.taste;
+
+    let mut weights: Weights = std::array::from_fn(|kind| {
+        let number = kind as i32 % 13 + 1;
+        1000 + if taste.big_first { 10 * number } else { rng.below(14) as i32 }
+    });
+    weights[52] = if taste.big_first { 1200 } else { 1000 };
+    match persona {
+        Persona::Careful => (0..52).for_each(|k| weights[k] += 120 * (k as i32 % 13 + 1)),
+        Persona::Rusher | Persona::Architect | Persona::Balanced | Persona::Hoarder => {}
+    }
+    let holds_joker = (taste.hold_joker || persona == Persona::Hoarder) && persona != Persona::Rusher;
+    if holds_joker && !late {
+        weights[52] = -1500;
+    }
+    // L'écureuil garde ses combinaisons complètes tant que personne n'est près de finir,
+    // s'il peut faire autre chose de son tour.
+    if persona == Persona::Hoarder && hand.opened && threat > 6 && view.pool_count > 0 {
+        let complete = solver.solve(&hand.problem(Counts::EMPTY, &most_tiles()));
+        if let Some(complete) = complete.filter(|s| s.played.total() > 0) {
+            let mut others = hand.clone();
+            for (count, kept) in others.counts.0.iter_mut().zip(complete.played.0) {
+                *count -= kept;
+            }
+            if let Some(played) = others.see(solver, vision, &weights) {
+                return hand.build(solver, played);
+            }
+        }
+    }
+
+    let played = if taste.plan_ahead {
+        hand.best_leftover(solver, vision, &weights, late)?
+    } else {
+        hand.see(solver, vision, &weights)?
+    };
+    hand.build(solver, played)
+}
+
+#[derive(Clone)]
+struct Hand<'a> {
+    table: &'a [TableSet],
+    rack: &'a [TileId],
+    counts: Counts,
+    opened: bool,
+    min_points: u8,
+}
+
+impl<'a> Hand<'a> {
+    fn new(view: &'a PlayerView) -> Self {
+        let opened = view.opened[usize::from(view.me)];
+        Hand {
+            table: &view.table,
+            rack: &view.rack,
+            counts: Counts::of(&view.rack),
+            opened,
+            min_points: if opened { 0 } else { view.config.opening_points },
+        }
+    }
+
+    fn problem<'w>(&self, required: Counts, weights: &'w Weights) -> Problem<'w> {
+        Problem { required, optional: self.counts, weights, min_points: self.min_points, habits: None }
+    }
+
+    fn build(&self, solver: &mut Solver, played: Counts) -> Option<EngineMove> {
+        let mut left = played;
+        let take = |tile: &&TileId| {
+            let count = &mut left.0[usize::from(u8::from(tile.kind()))];
+            let taken = *count > 0;
+            *count -= u8::from(taken);
+            taken
+        };
+        let tiles: Vec<TileId> = self.rack.iter().filter(take).copied().collect();
+        plan_move(solver, self.table, &tiles, self.min_points)
+    }
+
+    /// Meilleures tuiles à poser selon ces poids, avec ce que le bot sait voir. `None` si rien ne vaut le coup.
+    fn see(&self, solver: &mut Solver, vision: Vision, weights: &Weights) -> Option<Counts> {
+        let solution = if !self.opened {
+            solver.solve(&self.problem(Counts::EMPTY, weights))
+        } else {
+            match vision {
+                Vision::Everything => {
+                    let table = Counts::of(self.table.iter().flat_map(|s| &s.tiles));
+                    solver.solve(&self.problem(table, weights))
+                }
+                Vision::RackOnly => solver.solve(&self.problem(Counts::EMPTY, weights)),
+                Vision::Ends => return self.see_ends(solver, weights),
+                Vision::Sets(limit) => {
+                    let released = self.useful_sets(solver, limit, weights);
+                    solver.solve(&self.problem(released, weights))
+                }
+            }
+        }?;
+        (solution.played.total() > 0).then_some(solution.played)
+    }
+
+    /// Une combinaison complétée sans la casser, plus les combinaisons complètes de la main.
+    fn see_ends(&self, solver: &mut Solver, weights: &Weights) -> Option<Counts> {
+        let alone = solver.solve(&self.problem(Counts::EMPTY, weights))?;
+        let mut best = (alone.score, alone.played);
+        for set in self.table {
+            for tile in self.rack {
+                let longer: Vec<TileId> = set.tiles.iter().copied().chain([*tile]).collect();
+                let kind = usize::from(u8::from(tile.kind()));
+                // `counts` peut être plus petit que la main : l'écureuil en met de côté.
+                if self.counts.0[kind] == 0 || arrange_set(&longer).is_none() {
+                    continue;
+                }
+                let mut rest = self.clone();
+                rest.counts.0[kind] -= 1;
+                let solution = solver.solve(&rest.problem(Counts::EMPTY, weights))?;
+                let score = solution.score + weights[kind];
+                if score > best.0 {
+                    let mut played = solution.played;
+                    played.0[kind] += 1;
+                    best = (score, played);
+                }
+            }
+        }
+        (best.1.total() > 0).then_some(best.1)
+    }
+
+    /// Les combinaisons à libérer, `limit` au plus, pour le meilleur score.
+    /// Toutes les paires sont essayées ; au-delà, on agrandit les plus prometteuses.
+    fn useful_sets(&self, solver: &mut Solver, limit: u8, weights: &Weights) -> Counts {
+        const BEAM: usize = 6;
+        let sets: Vec<Counts> = self.table.iter().map(|s| Counts::of(&s.tiles)).collect();
+        let score = |solver: &mut Solver, required: Counts| {
+            solver.best_score(&self.problem(required, weights)).unwrap_or(i32::MIN)
+        };
+        let mut best = (score(solver, Counts::EMPTY), Counts::EMPTY);
+        let mut beam: Vec<(i32, Vec<usize>, Counts)> = vec![(best.0, vec![], Counts::EMPTY)];
+        for size in 1..=limit {
+            let mut next = vec![];
+            for (_, chosen, required) in &beam {
+                let start = if size <= 2 { chosen.last().map_or(0, |l| l + 1) } else { 0 };
+                for (i, set) in sets.iter().enumerate().skip(start) {
+                    if chosen.contains(&i) {
+                        continue;
+                    }
+                    let mut required = *required;
+                    required.0.iter_mut().zip(set.0).for_each(|(a, b)| *a += b);
+                    let score = score(solver, required);
+                    if score > best.0 {
+                        best = (score, required);
+                    }
+                    let mut chosen = chosen.clone();
+                    chosen.push(i);
+                    next.push((score, chosen, required));
+                }
+            }
+            if size >= 2 {
+                next.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+                next.truncate(BEAM);
+            }
+            beam = next;
+        }
+        best.1
+    }
+
+    /// Compare plusieurs poses selon ce qu'elles laissent en main.
+    fn best_leftover(
+        &self,
+        solver: &mut Solver,
+        vision: Vision,
+        weights: &Weights,
+        late: bool,
+    ) -> Option<Counts> {
+        let mut candidates: Vec<Counts> = vec![];
+        let mut add = |found: Option<Counts>| {
+            if let Some(found) = found.filter(|f| !candidates.contains(f)) {
+                candidates.push(found);
+            }
+        };
+        let first = self.see(solver, vision, weights);
+        add(first);
+        add(self.see(solver, vision, &most_tiles()));
+        // Et si l'on gardait une des tuiles posées ?
+        for kind in 0..52 {
+            if first.is_some_and(|f| f.0[kind] > 0) {
+                let mut keep = *weights;
+                keep[kind] = -300;
+                add(self.see(solver, vision, &keep));
+            }
+        }
+        let mut seen = Counts::of(self.table.iter().flat_map(|s| &s.tiles));
+        seen.0.iter_mut().zip(self.counts.0).for_each(|(a, b)| *a += b);
+        let value = |played: &Counts| {
+            let mut left = self.counts;
+            left.0.iter_mut().zip(played.0).for_each(|(a, b)| *a -= b);
+            leftover_value(&left, &seen, late)
+        };
+        candidates.into_iter().rev().max_by(|a, b| value(a).total_cmp(&value(b)))
+    }
+}
+
+/// Valeur d'une main restante : moins de tuiles d'abord, puis des tuiles qui vont ensemble.
+fn leftover_value(left: &Counts, seen: &Counts, late: bool) -> f64 {
+    let unseen = |kind: usize| f64::from(2 - seen.0[kind].min(2));
+    let mut value = 0.0;
+    for kind in 0..52 {
+        if left.0[kind] == 0 {
+            continue;
+        }
+        let (color, number) = (kind / 13, kind % 13);
+        value -= 100.0 * f64::from(left.0[kind]);
+        value -= if late { 3.0 } else { 0.5 } * (number + 1) as f64;
+        // Couples : une tuile encore cachée les complète.
+        let mut outs = 0.0;
+        for other in color + 1..4 {
+            if left.0[other * 13 + number] > 0 {
+                outs += (0..4)
+                    .filter(|c| *c != color && *c != other)
+                    .map(|c| unseen(c * 13 + number))
+                    .sum::<f64>();
+            }
+        }
+        if number < 12 && left.0[kind + 1] > 0 {
+            outs += if number > 0 { unseen(kind - 1) } else { 0.0 };
+            outs += if number < 11 { unseen(kind + 2) } else { 0.0 };
+        }
+        if number < 11 && left.0[kind + 2] > 0 {
+            outs += unseen(kind + 1);
+        }
+        value += if late { 2.0 } else { 6.0 } * outs.min(6.0);
+    }
+    // Un joker en main vaut presque une tuile posée, sauf quand la fin approche.
+    value - f64::from(left.0[52]) * if late { 160.0 } else { -50.0 }
+}

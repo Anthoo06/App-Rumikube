@@ -2,6 +2,7 @@
 //! Le natif (Tauri) et le WebAssembly appellent la même fonction `call`.
 
 use rumikube_core::*;
+use rumikube_engine::{Solver, best_play, bot_move, levels};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -44,6 +45,16 @@ enum Request {
     },
     PositionOf {
         view: PlayerView,
+    },
+    Levels,
+    BestPlay {
+        view: PlayerView,
+    },
+    BotMove {
+        view: PlayerView,
+        level: u8,
+        persona: Persona,
+        seed: String,
     },
     GameFromPosition {
         position: Position,
@@ -88,10 +99,38 @@ fn handle(request: Request) -> Result<Value, String> {
         Request::FormatPosition { position } => json!(format_position(&position)),
         Request::ParsePosition { text } => json!(parse_position(&text)?),
         Request::PositionOf { view } => json!(position_of(&view)),
+        Request::Levels => json!(levels()),
+        Request::BestPlay { view } => {
+            check_view(&view)?;
+            json!(best_play(&mut Solver::new(), &view))
+        }
+        Request::BotMove { view, level, persona, seed } => {
+            check_view(&view)?;
+            json!(bot_move(&mut Solver::new(), &view, level, persona, &seed))
+        }
         Request::GameFromPosition { position, seats, config, seed } => {
             json!(game_from_position(&position, seats, config, &seed)?)
         }
     })
+}
+
+/// Une vue abîmée doit donner une erreur, pas un arrêt du moteur.
+fn check_view(view: &PlayerView) -> Result<(), String> {
+    let players = view.rack_counts.len();
+    if !(2..=4).contains(&players) || view.opened.len() != players || usize::from(view.me) >= players {
+        return Err("nombre de joueurs incohérent".into());
+    }
+    let mut tiles: Vec<&TileId> = view.rack.iter().chain(view.table.iter().flat_map(|s| &s.tiles)).collect();
+    let total = tiles.len();
+    tiles.sort();
+    tiles.dedup();
+    if tiles.len() != total {
+        return Err("une tuile est présente deux fois".into());
+    }
+    match view.table.iter().find(|s| check_set(&s.tiles).is_err()) {
+        Some(set) => Err(format!("la combinaison {} est invalide", set.id)),
+        None => Ok(()),
+    }
 }
 
 fn set_check(tiles: &[TileId]) -> Value {

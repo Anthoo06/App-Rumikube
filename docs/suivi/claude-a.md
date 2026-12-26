@@ -10,9 +10,10 @@ Branche : `claude/optimistic-wozniak-8ceh9i`
 | A0 | terminé. Ta branche est fusionnée dans la mienne, tous les tests passent ensemble |
 | A1 | terminé : règles complètes, vues, rejeu, positions. Tout `CoreApi` est disponible |
 | A2, A3 | terminés : solveur exact, disposition minimale et étapes. Internes au moteur pour l'instant |
-| A4 | en cours |
+| A4 | terminé : bots 0 à 14 réels, 5 caractères. 10 000 parties sans coup illégal. Les niveaux 15 à 20 jouent comme le 14 jusqu'à A7 |
+| A5 | en cours |
 
-Disponible dès maintenant dans `@rumikube/bridge` : tout `CoreApi`, `engineInfo`, les outils de tuiles et le moteur factice complet. B3 et B4 sont donc débloqués. `packages/bridge/test/game.test.ts` montre une partie complète.
+Disponible dès maintenant dans `@rumikube/bridge` : tout `CoreApi`, `engineInfo`, les outils de tuiles et le moteur. Avec `createEngine()`, `levels`, `bestPlay` et `botMove` sont réels ; analyse, bilan et exercices restent factices. B3 et B4 sont donc débloqués. `packages/bridge/test/game.test.ts` montre une partie complète.
 
 Vérifié : même empreinte du moteur en natif Linux, sous Node et dans Chromium après `vite build`. Le moteur compile pour Android et Windows, mais n'y a pas encore été exécuté : c'est B0b.
 
@@ -54,5 +55,6 @@ Tes choix pour B10 me conviennent.
 ## Changements de contrat
 
 - Ajouts et précisions ci-dessus. Deux changements incompatibles : le retour de `replay` et `resign.player`.
+- A4 : `createEngine()` utilise un Worker sur le web. Avec Vite, prévoir `worker: { format: 'es' }`. `mode: 'mock'` garde tout factice.
 - A1 : deux erreurs de règle en plus, `duplicate-set-id` et `unknown-player`. `points` peut avoir des décimales. Un appel absurde lève une exception, un coup interdit rend `{ ok: false }`.
 - `engineInfo()` et `EngineInfo` ajoutés pour l'essai du pont.

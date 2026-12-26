@@ -1,0 +1,9 @@
+[package]
+name = "rumikube-arena"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+rumikube-core.workspace = true
+rumikube-engine.workspace = true

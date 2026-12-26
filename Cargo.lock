@@ -2157,6 +2157,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "rumikube-arena"
+version = "0.1.0"
+dependencies = [
+ "rumikube-core",
+ "rumikube-engine",
+]
+
+[[package]]
 name = "rumikube-core"
 version = "0.1.0"
 dependencies = [
