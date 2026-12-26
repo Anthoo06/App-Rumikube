@@ -15,7 +15,7 @@ beforeEach(() => vi.clearAllMocks());
 test('avec l’accord du joueur, un seul rappel par jour, à 19 h', async () => {
   expect(await remindEveryDay('Le défi du jour est prêt')).toBe(true);
   expect(plugin.sendNotification).toHaveBeenCalledExactlyOnceWith({
-    id: 1, title: 'Rumikube', body: 'Le défi du jour est prêt', schedule: { interval: { hour: 19, minute: 0, second: 0 } },
+    id: 1, title: 'Rumikube', body: 'Le défi du jour est prêt', icon: 'rappel', schedule: { interval: { hour: 19, minute: 0, second: 0 } },
   });
   // Le même numéro remplace le rappel d'avant.
   await remindEveryDay('The daily challenge is ready');

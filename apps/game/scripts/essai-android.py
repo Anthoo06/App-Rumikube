@@ -48,6 +48,8 @@ def wait_for(what: str, found, seconds: int = 90):
     events = adb("logcat", "-d", "-b", "events", "-v", "time").decode(errors="replace").splitlines()
     print("\n".join([line for line in events if re.search(r"rumikube", line) and re.search(r"wm_|am_(crash|kill|anr|proc_died)|input_", line)][-40:]))
     log = adb("logcat", "-d").decode(errors="replace").splitlines()
+    # Une erreur de Rust n'a pas le nom du jeu dans sa ligne.
+    print("\n".join([line for line in log if "RustStdoutStderr" in line][-20:]))
     print("\n".join([line for line in log if re.search("rumikube|chromium|FATAL|DEBUG  ", line, re.I) and "nativeloader" not in line][-60:]))
     sys.exit(f"Pas trouvé : {what}")
 
