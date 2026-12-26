@@ -6,6 +6,16 @@ use rumikube_engine::*;
 use serde::{Serialize, de::DeserializeOwned};
 use serde_json::{Map, Value, json};
 
+/// JavaScript ne distingue pas 25 et 25.0.
+fn decimals(value: Value) -> Value {
+    match value {
+        Value::Number(n) => json!(n.as_f64().unwrap()),
+        Value::Array(items) => items.into_iter().map(decimals).collect(),
+        Value::Object(fields) => fields.into_iter().map(|(k, v)| (k, decimals(v))).collect(),
+        other => other,
+    }
+}
+
 fn round_trip<T: DeserializeOwned + Serialize>(fixtures: &mut Map<String, Value>, name: &str) {
     let examples = fixtures.remove(name).unwrap_or_else(|| panic!("exemples absents : {name}"));
     let examples = examples.as_array().unwrap();
@@ -13,7 +23,7 @@ fn round_trip<T: DeserializeOwned + Serialize>(fixtures: &mut Map<String, Value>
     for example in examples {
         let value: T =
             serde_json::from_value(example.clone()).unwrap_or_else(|e| panic!("{name} : {e}\n{example}"));
-        assert_eq!(&serde_json::to_value(value).unwrap(), example, "{name}");
+        assert_eq!(decimals(serde_json::to_value(value).unwrap()), decimals(example.clone()), "{name}");
     }
 }
 

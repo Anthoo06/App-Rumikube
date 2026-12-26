@@ -103,6 +103,8 @@ export type RuleError =
   | { code: 'table-tile-missing'; tiles: TileId[] }
   | { code: 'unknown-tile'; tiles: TileId[] }
   | { code: 'duplicate-tile'; tiles: TileId[] }
+  | { code: 'duplicate-set-id'; setId: string }
+  | { code: 'unknown-player' }
   | { code: 'opening-too-low'; points: number; required: number }
   | { code: 'opening-touches-table' }
   | { code: 'pool-empty' }
@@ -156,7 +158,10 @@ Règles d'usage :
 - `CoreApi` est synchrone, par WebAssembly, y compris dans l'application PC. Il faut attendre une fois `initCore(): Promise<CoreApi>` au démarrage.
 - `applyAction` est pure : elle ne modifie jamais l'état reçu.
 - L'interface garde elle-même le brouillon du tour. Elle envoie la table finale au moment de valider, et utilise `checkSet` en direct.
-- Quand un joueur humain abandonne, la partie s'arrête. Il est dernier, et les autres sont classés selon les points en main.
+- Quand un joueur humain abandonne, la partie s'arrête. Il est dernier, et les autres sont classés selon les points en main. Sa main compte au moins autant que la plus lourde.
+- `points` peut avoir des décimales quand plusieurs gagnants se partagent le total.
+- Avec `openingPoints: 0`, tout le monde est considéré comme ayant déjà ouvert.
+- Un appel absurde (état abîmé, nombre de joueurs faux, texte de position illisible) lève une erreur. Un coup interdit rend `{ ok: false, error }`.
 - `checkSet` juge l'ordre reçu. `arrangeSet` peut déplacer un joker : l'appeler seulement si l'ordre choisi par le joueur n'est pas valide.
 - `setId` est un texte libre, unique dans la table. L'application invente ceux de ses nouvelles combinaisons, et `applyAction` garde tous ceux de la table proposée.
 - Parties en plusieurs manches : le premier joueur de la manche 1 est tiré au sort, puis on passe au joueur suivant à chaque manche, avec `firstPlayer`.

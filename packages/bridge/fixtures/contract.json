@@ -129,7 +129,7 @@
      2
     ],
     "points": [
-     25,
+     25.5,
      -25
     ],
     "rackPoints": [
@@ -275,7 +275,7 @@
     2
    ],
    "points": [
-    25,
+    25.5,
     -25
    ],
    "rackPoints": [
@@ -290,7 +290,7 @@
     2
    ],
    "points": [
-    25,
+    25.5,
     -25
    ],
    "rackPoints": [
@@ -305,7 +305,7 @@
     2
    ],
    "points": [
-    25,
+    25.5,
     -25
    ],
    "rackPoints": [
@@ -368,6 +368,13 @@
    "tiles": [
     3
    ]
+  },
+  {
+   "code": "duplicate-set-id",
+   "setId": "s0"
+  },
+  {
+   "code": "unknown-player"
   },
   {
    "code": "opening-too-low",

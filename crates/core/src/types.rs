@@ -104,7 +104,7 @@ pub enum EndReason {
 pub struct GameResult {
     pub reason: EndReason,
     pub ranks: Vec<u8>,
-    pub points: Vec<i32>,
+    pub points: Vec<f64>,
     pub rack_points: Vec<u32>,
 }
 
@@ -117,6 +117,8 @@ pub enum RuleError {
     TableTileMissing { tiles: Vec<TileId> },
     UnknownTile { tiles: Vec<TileId> },
     DuplicateTile { tiles: Vec<TileId> },
+    DuplicateSetId { set_id: String },
+    UnknownPlayer,
     OpeningTooLow { points: u32, required: u32 },
     OpeningTouchesTable,
     PoolEmpty,

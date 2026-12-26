@@ -1,4 +1,4 @@
-import type { CoreApi, SetCheck, TileId } from './types';
+import type { CoreApi } from './types';
 import { loadWasm, type Call } from './wasm';
 
 let wasm: Promise<Call> | undefined;
@@ -12,25 +12,21 @@ export function getWasm(bytes?: BufferSource): Promise<Call> {
   return wasm;
 }
 
-function notYet(name: string): () => never {
-  return () => {
-    throw new Error(`${name} : pas encore disponible (tâche A1)`);
-  };
-}
-
 /** À attendre une fois au démarrage. Les appels suivants sont synchrones. */
 export async function initCore(bytes?: BufferSource): Promise<CoreApi> {
   const call = await getWasm(bytes);
+  const ask = <K extends keyof CoreApi>(method: K, params: Record<string, unknown>) =>
+    call(method, params) as ReturnType<CoreApi[K]>;
   return {
-    checkSet: (tiles: TileId[]) => call('checkSet', { tiles }) as SetCheck,
-    arrangeSet: (tiles: TileId[]) => call('arrangeSet', { tiles }) as ReturnType<CoreApi['arrangeSet']>,
-    createGame: notYet('createGame'),
-    applyAction: notYet('applyAction'),
-    viewFor: notYet('viewFor'),
-    replay: notYet('replay'),
-    formatPosition: notYet('formatPosition'),
-    parsePosition: notYet('parsePosition'),
-    positionOf: notYet('positionOf'),
-    gameFromPosition: notYet('gameFromPosition'),
+    checkSet: (tiles) => ask('checkSet', { tiles }),
+    arrangeSet: (tiles) => ask('arrangeSet', { tiles }),
+    createGame: (seed, seats, config, firstPlayer) => ask('createGame', { seed, seats, config, firstPlayer }),
+    applyAction: (state, action) => ask('applyAction', { state, action }),
+    viewFor: (state, player, history) => ask('viewFor', { state, player, history }),
+    replay: (record, upTo) => ask('replay', { record, upTo }),
+    formatPosition: (position) => ask('formatPosition', { position }),
+    parsePosition: (text) => ask('parsePosition', { text }),
+    positionOf: (view) => ask('positionOf', { view }),
+    gameFromPosition: (position, seats, config, seed) => ask('gameFromPosition', { position, seats, config, seed }),
   };
 }
