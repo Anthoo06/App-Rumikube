@@ -50,6 +50,12 @@ describe('problemOf', () => {
     expect(problem(['R7 R6 R5'])).toEqual({ code: 'nothing-played' });
   });
 
+  test('une table à réparer se valide sans rien poser', () => {
+    const broken = beginTurn(start({ rack: [], table: table('R5 R6', 'R7'), repair: true }));
+    expect(problemOf(rules, broken)).toEqual({ code: 'invalid-sets', count: 2 });
+    expect(problemOf(rules, change(broken, table('R5 R6 R7')))).toBeNull();
+  });
+
   test('compte les combinaisons à corriger', () => {
     expect(problem(['R5 R6', 'R7', 'K10 R10 B10'])).toEqual({ code: 'invalid-sets', count: 2 });
   });

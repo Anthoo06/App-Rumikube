@@ -1,13 +1,16 @@
 import type { ReactNode } from 'react';
+import type { TextKey } from '../i18n';
 import { hrefOf, type Route } from '../router';
 import { useText } from '../useText';
 import { Icon } from './Icon';
 
-export function PageHeader({ title, back = 'home', children }: { title: string; back?: Route; children?: ReactNode }) {
+const BACK = { home: 'app.back', history: 'history.title', training: 'training.title' } as const satisfies Partial<Record<Route, TextKey>>;
+
+export function PageHeader({ title, back = 'home', children }: { title: string; back?: keyof typeof BACK; children?: ReactNode }) {
   const text = useText();
   return (
     <header className="page-header">
-      <a className="round" href={hrefOf(back)} aria-label={text(back === 'home' ? 'app.back' : 'history.title')}><Icon name="back" /></a>
+      <a className="round" href={hrefOf(back)} aria-label={text(BACK[back])}><Icon name="back" /></a>
       <h1 tabIndex={-1}>{title}</h1>
       {children}
     </header>

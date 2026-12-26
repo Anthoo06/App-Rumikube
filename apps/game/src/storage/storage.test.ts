@@ -230,3 +230,19 @@ test('un bilan abîmé se recalcule', async () => {
   await storage.saveReview('a:1', { accuracy: [90] } as GameReview);
   expect(await storage.review('a:1')).toBeUndefined();
 });
+
+// Exercices
+
+const attempt = { puzzleId: 'p1', kind: 'opening', themes: ['opening'], correct: true, hints: 0, mode: 'normal' } as const;
+
+test('le niveau et les exercices faits se gardent par profil', async () => {
+  const me = await storage.ensureProfile();
+  expect(await storage.training(me.id)).toEqual({ rating: { rating: 1000, games: 0 }, recent: [] });
+  await storage.saveAttempt(me.id, { ...attempt, themes: ['opening'] }, { rating: 1012, games: 1 });
+  await storage.saveAttempt(me.id, { ...attempt, themes: ['opening'], puzzleId: 'p2', correct: false }, { rating: 1000, games: 2 });
+  expect(await storage.training(me.id)).toEqual({ rating: { rating: 1000, games: 2 }, recent: ['p2', 'p1'] });
+  const other = await storage.addProfile('Zoé');
+  expect((await storage.training(other.id)).recent).toEqual([]);
+  await storage.deleteProfile(me.id);
+  expect((await storage.training(me.id)).recent).toEqual([]);
+});

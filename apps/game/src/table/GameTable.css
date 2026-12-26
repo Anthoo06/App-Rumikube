@@ -56,6 +56,7 @@
   box-shadow: var(--rack-shadow);
 }
 
+.rack[data-unused] { min-height: 0; padding: 0; background: none; box-shadow: none; }
 .game .tile { position: relative; cursor: grab; }
 .game .tile, .set { touch-action: none; }
 .game .tile[data-held] { opacity: 0.22; transform: none; outline: none; }
