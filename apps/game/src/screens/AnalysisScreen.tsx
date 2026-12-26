@@ -4,7 +4,7 @@ import { AnalysisPanel, type PanelProps, type Shown } from '../analysis/Analysis
 import { inputOf, keyOf, momentAt, momentOf, tablesOf, type AnalysisMode, type Moment } from '../analysis/analysis';
 import { useAnalysis } from '../analysis/useAnalysis';
 import { isKnown, problemOf, readPosition } from '../editor/position';
-import { ME, botSeats } from '../game/match';
+import { botSeats, ME, rulesOf } from '../game/match';
 import { loadSetup } from '../game/setup';
 import { hrefOf, useParams } from '../router';
 import { useSavedGame } from '../storage/hooks';
@@ -32,8 +32,9 @@ function PositionScreen() {
   const found = useMemo(() => {
     const position = core && readPosition(core, shared);
     if (!position || problemOf(core, position)) return null;
-    const { bots, openingPoints, turnSeconds, timeoutDraw } = loadSetup();
-    const config = { openingPoints, turnSeconds, timeoutDraw };
+    const setup = loadSetup();
+    const { bots } = setup;
+    const config = rulesOf(setup);
     const seats = botSeats(me, position.racks.slice(1).map(() => bots[0]!));
     return { moment: momentOf(core, position, seats, config), input: { mode: 'position' as const, position, config }, hasOdds: position.racks.every((rack, i) => i === position.current || !isKnown(rack)) };
   }, [core, shared, me]);
@@ -118,7 +119,7 @@ function MomentAnalysis({ core, moment, input, back, position, ...panel }: Momen
   const step = Math.min(shown?.step ?? 0, tables.length - 1);
 
   // Un essai évalué rend la table du début du tour.
-  const base = useMemo<TurnStart>(() => ({ rack: state.racks[player]!, table: state.table, opened: state.opened[player]!, openingPoints: state.config.openingPoints }), [state, player, tried]);
+  const base = useMemo<TurnStart>(() => ({ rack: state.racks[player]!, table: state.table, opened: state.opened[player]!, openingPoints: state.config.openingPoints, openingRun: state.config.openingRun }), [state, player, tried]);
   const start = useMemo(() => (step === 0 ? base : { ...base, table: tables[step]! }), [base, tables, step]);
 
   useEffect(() => {

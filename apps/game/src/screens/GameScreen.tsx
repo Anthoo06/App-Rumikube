@@ -46,14 +46,15 @@ function useNews({ phase, state, history }: SessionView): string {
   };
   const since: PublicEvent[] = [];
   for (let i = history.length - 1; i >= 0 && history[i]!.player !== ME; i--) since.unshift(history[i]!);
-  return since.map(describe).join(' ');
+  // Finir son tour après avoir pioché ne se raconte pas.
+  return since.filter((event, i) => event.type !== 'passed' || since[i - 1]?.player !== event.player).map(describe).join(' ');
 }
 
 function OpenGame({ session }: { session: GameSession }) {
   const text = useText();
   const core = useCore();
   const view = useSyncExternalStore(session.subscribe, session.view);
-  const { state, table, phase, lastTiles, drawn, history } = view;
+  const { state, table, phase, lastTiles, drawn } = view;
   const news = useNews(view);
   const keepPlaces = useCallback((places: Places) => session.keepPlaces(places), [session]);
   const isMyTurn = phase === 'human';
@@ -61,10 +62,10 @@ function OpenGame({ session }: { session: GameSession }) {
 
   const rack = state.racks[ME]!;
   const opened = state.opened[ME]!;
-  const { openingPoints, turnSeconds } = state.config;
-  const start = useMemo<TurnStart>(() => ({ rack, table, opened, openingPoints }), [rack, table, opened, openingPoints]);
+  const { openingPoints, openingRun, turnSeconds } = state.config;
+  const start = useMemo<TurnStart>(() => ({ rack, table, opened, openingPoints, openingRun }), [rack, table, opened, openingPoints, openingRun]);
 
-  const left = useCountdown(isMyTurn ? turnSeconds : null, String(history.length), session.timeout);
+  const left = useCountdown(isMyTurn ? turnSeconds : null, String(state.turn), session.timeout);
 
   useEffect(() => {
     if (phase === 'over') over.current?.querySelector<HTMLElement>('h1')?.focus();
@@ -96,6 +97,7 @@ function OpenGame({ session }: { session: GameSession }) {
         )}
         onPlay={(finalTable) => session.play(finalTable) === null}
         onDraw={session.draw}
+        drawLabel={state.hasDrawn && isMyTurn ? text('table.endTurn') : undefined}
         onHint={view.match.setup.hints === false ? undefined : session.hint}
       />
     </main>

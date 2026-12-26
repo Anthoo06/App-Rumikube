@@ -73,6 +73,8 @@ export function NewGame() {
           ))}
           {rule('format', 'new.format', (value) => text(`new.format.${value}`))}
           {rule('openingPoints', 'new.opening', String)}
+          {rule('openingRun', 'new.run', (value) => text(`new.run.${value ?? 'none'}`))}
+          {rule('playAfterDraw', 'new.afterDraw', (value) => text(`new.afterDraw.${value ?? false}`))}
           {rule('turnSeconds', 'new.time', (seconds) => (seconds === null ? text('new.time.none') : text('new.time.seconds', { seconds })))}
           {setup.turnSeconds === null ? null : rule('timeoutDraw', 'new.penalty', String)}
           {rule('hints', 'new.hints', (value) => text(`new.hints.${value ?? true}`))}

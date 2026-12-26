@@ -1,6 +1,6 @@
 // Les choix de l'écran « Nouvelle partie », gardés pour la fois suivante.
 import type { Persona } from '@rumikube/bridge';
-import type { BotSetup, GameSetup } from './match';
+import { DEFAULT_RULES, type BotSetup, type GameSetup } from './match';
 
 export const PERSONAS: readonly Persona[] = ['balanced', 'rusher', 'hoarder', 'architect', 'careful'];
 export const MAX_LEVEL = 20;
@@ -8,6 +8,8 @@ export const MAX_LEVEL = 20;
 /** Valeurs possibles de chaque règle. */
 export const RULE_VALUES = {
   openingPoints: [0, 30, 50],
+  openingRun: ['pure', 'any', 'none'],
+  playAfterDraw: [false, true],
   turnSeconds: [null, 30, 60, 120],
   timeoutDraw: [1, 3],
   format: ['one', 'three', 'five', 'points200'],
@@ -16,9 +18,7 @@ export const RULE_VALUES = {
 
 export const DEFAULT_SETUP: GameSetup = {
   bots: [{ level: 3, persona: 'balanced' }, { level: 3, persona: 'balanced' }],
-  openingPoints: 30,
-  turnSeconds: null,
-  timeoutDraw: 1,
+  ...DEFAULT_RULES,
   format: 'one',
   hints: true,
 };
@@ -42,6 +42,8 @@ export function readSetup(text: string | null): GameSetup {
   return {
     bots: Array.isArray(bots) && bots.length >= 1 && bots.length <= 3 && bots.every(isBot) ? bots : DEFAULT_SETUP.bots,
     openingPoints: rule('openingPoints'),
+    openingRun: rule('openingRun'),
+    playAfterDraw: rule('playAfterDraw'),
     turnSeconds: rule('turnSeconds'),
     timeoutDraw: rule('timeoutDraw'),
     format: rule('format'),

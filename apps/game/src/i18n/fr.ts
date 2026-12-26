@@ -368,7 +368,7 @@ export const fr = {
   'lesson.basics.run': 'Pose une suite : même couleur, nombres qui se suivent',
   'lesson.basics.end': 'Le 1 peut-il suivre le 13 ?',
   'lesson.basics.extend': 'Complète les combinaisons de la table',
-  'lesson.basics.opening': 'Ta première pose : 30 points avec tes tuiles',
+  'lesson.basics.opening': 'Première pose : 30 points, dont une suite sans joker',
   'lesson.basics.joker': 'Le joker ★ remplace n’importe quelle tuile',
   'lesson.basics.win': 'Vide ta main pour gagner',
   'lesson.basics.score': 'À la fin, laquelle te coûte le plus de points ?',
@@ -389,6 +389,17 @@ export const fr = {
   'lesson.reading.deduce': 'Léo a ouvert, mais il pioche. Laquelle n’a-t-il sans doute pas ?',
   'lesson.endgame.blocked': 'Partie bloquée : la main légère gagne. Laquelle garder ?',
   'lesson.endgame.finish': 'Pioche vide : pose tout d’un coup',
+
+  'table.endTurn': 'Terminer',
+  'table.problem.needs-pure-run': 'Il faut une suite sans joker',
+  'table.problem.needs-run': 'Il faut une suite',
+  'new.run': 'Tierce pour ouvrir',
+  'new.run.pure': 'Franche',
+  'new.run.any': 'Avec ou sans joker',
+  'new.run.none': 'Aucune',
+  'new.afterDraw': 'Après avoir pioché',
+  'new.afterDraw.false': 'Tour fini',
+  'new.afterDraw.true': 'On peut jouer',
 } as const;
 
 export type TextKey = keyof typeof fr;

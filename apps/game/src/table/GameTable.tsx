@@ -50,7 +50,7 @@ interface GameTableProps {
   /** Absent : on ne pioche pas ici. */
   onDraw?: () => void;
   playLabel?: string;
-  drawLabel?: string;
+  drawLabel?: string | undefined;
   /** À la place des boutons : une question ou un résultat. */
   footer?: ReactNode;
   /** À côté de la table, ou dessous sur un petit écran. Laisse la place aux boutons pendant un essai. */
@@ -436,9 +436,11 @@ export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poo
   const mark = (tile: TileId) => (isHinted(tile) ? 'hint' as const : isPlaced(turn, tile) ? 'new' as const : lastTiles.includes(tile) ? 'last' as const : undefined);
   const isHeld = (tile: TileId) => held?.tiles.includes(tile) ?? false;
   const hinted = hint ? hintTiles(hint) : coach ? new Set(coach.tiles) : null;
-  const problemText = problem ? text(`table.problem.${problem.code}`, { ...problem }) : null;
+  const problemText = !problem ? null
+    : problem.code === 'opening-needs-run' ? text(problem.pure ? 'table.problem.needs-pure-run' : 'table.problem.needs-run')
+    : text(`table.problem.${problem.code}`, { ...problem });
   // Affiché seulement quand le jeu ne peut pas le montrer autrement ; le reste est pour le lecteur d'écran.
-  const shownText = notice ? text(notice) : myTurn && problem?.code === 'opening-too-low' ? problemText : null;
+  const shownText = notice ? text(notice) : myTurn && problem?.code.startsWith('opening') ? problemText : null;
   const spoken = !isMyTurn || (news && turn.table === start.table) ? news : problemText;
 
   return (

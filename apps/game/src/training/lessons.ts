@@ -1,5 +1,6 @@
 // Les leçons : quelques étapes écrites à la main, puis cinq exercices du lot.
-import { JOKER_KIND, kindOf, tileId, type Color, type CoreApi, type EngineApi, type GameConfig, type Puzzle, type PuzzleChoice, type PuzzleGoal, type PuzzleTheme, type Seat, type TileKind } from '@rumikube/bridge';
+import { JOKER_KIND, kindOf, tileId, type Color, type CoreApi, type EngineApi, type Puzzle, type PuzzleChoice, type PuzzleGoal, type PuzzleTheme, type Seat, type TileKind } from '@rumikube/bridge';
+import { DEFAULT_RULES } from '../game/match';
 import type { TextKey } from '../i18n';
 import { pickPuzzle } from './training';
 
@@ -81,7 +82,6 @@ export const LESSONS: readonly { id: LessonId; steps: readonly Step[] }[] = [
   },
 ];
 
-const CONFIG: GameConfig = { openingPoints: 30, turnSeconds: null, timeoutDraw: 1 };
 const SEATS: Seat[] = [{ kind: 'human', name: '' }, { kind: 'human', name: '' }];
 const THEIR_TILES = 14;
 const TILES = 106;
@@ -103,7 +103,7 @@ export async function solve(core: CoreApi, engine: Pick<EngineApi, 'bestPlay'>, 
     : isOpening ? { type, points: target as number }
     : type === 'empty-rack' ? { type }
     : { type: 'replay-joker', joker: position.table.flatMap(({ tiles }) => tiles).find((tile) => kindOf(tile) === JOKER_KIND)! };
-  const best = isQuestion ? null : await engine.bestPlay(core.viewFor(core.gameFromPosition(position, SEATS, CONFIG, step.text), 0, []));
+  const best = isQuestion ? null : await engine.bestPlay(core.viewFor(core.gameFromPosition(position, SEATS, DEFAULT_RULES, step.text), 0, []));
   return { version: 1, id: step.text, kind: isQuestion ? 'odds' : 'max-play', themes: [], rating: 0, position, goal, solution: best ? [best] : [] };
 }
 

@@ -229,3 +229,31 @@ test('un conseil raté se redemande', async () => {
   await expect(session.hint()).rejects.toThrow('panne');
   expect(await session.hint()).toBeNull();
 });
+
+test('toutes les règles choisies arrivent au moteur', () => {
+  const chosen = { openingPoints: 50, openingRun: 'any', playAfterDraw: true, turnSeconds: 60, timeoutDraw: 3 } as const;
+  const match = startMatch(core, setup(1, chosen), 'Moi', 'x');
+  expect(match.record.initial.config).toEqual(chosen);
+  expect(nextRound(core, match).record.initial.config).toEqual(chosen);
+});
+
+test('jouer après avoir pioché : le tour continue, puis se termine', async () => {
+  const rules = setup(1, { playAfterDraw: true });
+  const seed = Array.from({ length: 200 }, (_, i) => `t${i}`).find((s) => startMatch(core, rules, 'Moi', s).record.initial.current === 0)!;
+  // Un bot qui pioche, puis finit son tour.
+  const bot = engine(async (view) => ({ type: view.hasDrawn || view.poolCount === 0 ? 'pass' : 'draw' }));
+  const session = open(0, { engine: bot, match: startMatch(core, rules, 'Moi', seed) });
+  expect(session.draw()).toBeNull();
+  expect(session.view()).toMatchObject({ phase: 'human', state: { current: 0, hasDrawn: true } });
+  expect(session.view().drawn).toHaveLength(1);
+  expect(session.view().state.racks[0]).toHaveLength(15);
+  // Le même bouton finit alors le tour.
+  expect(session.draw()).toBeNull();
+  expect(session.view().state.current).toBe(1);
+  await until(session, (s) => s.phase === 'human');
+  expect(session.view().state.racks.map((rack) => rack.length)).toEqual([15, 15]);
+  // Annuler reprend tout le tour, pioche comprise.
+  session.takeBack();
+  expect(session.view()).toMatchObject({ phase: 'human', state: { hasDrawn: false } });
+  expect(session.view().state.racks[0]).toHaveLength(14);
+});

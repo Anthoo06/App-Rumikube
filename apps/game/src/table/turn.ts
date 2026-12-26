@@ -1,5 +1,5 @@
 // Brouillon du tour en cours. La partie ne change que lorsque la table est validée.
-import { JOKER_KIND, kindOf, type TableSet, type TileId } from '@rumikube/bridge';
+import { JOKER_KIND, kindOf, type GameConfig, type TableSet, type TileId } from '@rumikube/bridge';
 import type { Rules } from './gestures';
 import { isSameTable, settle, type Draft, type Places, type Rect } from './places';
 
@@ -8,6 +8,8 @@ export interface TurnStart {
   table: TableSet[];
   opened: boolean;
   openingPoints: number;
+  /** La suite exigée pour ouvrir. Absent : aucune. */
+  openingRun?: GameConfig['openingRun'];
   /** Une table à réparer : rien à poser, tout à remettre en ordre. */
   repair?: boolean;
 }
@@ -23,7 +25,8 @@ export interface Turn extends Draft {
 export type TurnProblem =
   | { code: 'nothing-played' }
   | { code: 'invalid-sets'; count: number }
-  | { code: 'opening-too-low'; missing: number };
+  | { code: 'opening-too-low'; missing: number }
+  | { code: 'opening-needs-run'; pure: boolean };
 
 export type SortMode = 'color' | 'number';
 
@@ -80,9 +83,13 @@ export function problemOf(rules: Rules, turn: Turn): TurnProblem | null {
   if (count > 0) return { code: 'invalid-sets', count };
 
   if (!turn.start.opened) {
-    const points = checks.reduce((sum, { set, check }) =>
-      sum + (check.ok && set.tiles.every((tile) => placed.has(tile)) ? check.points : 0), 0);
+    const { openingRun = 'none' } = turn.start;
+    const mine = checks.filter(({ set }) => set.tiles.every((tile) => placed.has(tile)));
+    const points = mine.reduce((sum, { check }) => sum + (check.ok ? check.points : 0), 0);
     if (points < turn.start.openingPoints) return { code: 'opening-too-low', missing: turn.start.openingPoints - points };
+    const isPure = openingRun === 'pure';
+    const hasRun = mine.some(({ set, check }) => check.ok && check.kind === 'run' && !(isPure && set.tiles.some((tile) => kindOf(tile) === JOKER_KIND)));
+    if (openingRun !== 'none' && !hasRun) return { code: 'opening-needs-run', pure: isPure };
   }
   return null;
 }

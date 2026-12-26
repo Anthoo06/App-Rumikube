@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } fr
 import { JOKER_KIND, kindOf, type CoreApi, type EngineApi, type MoveStep, type Puzzle, type PuzzleChoice, type TableSet, type TileId } from '@rumikube/bridge';
 import { pause } from '../game/current';
 import { getEngine } from '../game/engine';
-import { ME, botSeats, type GameSetup } from '../game/match';
+import { DEFAULT_RULES, ME, botSeats, type GameSetup } from '../game/match';
 import { GameSession } from '../game/session';
 import { GameTable, type Coach } from '../table/GameTable';
 import { sortRack, type TurnStart } from '../table/turn';
@@ -70,7 +70,7 @@ function TableBoard({ core, puzzle, onAnswer, onNext, onRetry, prompt, gain, men
   const { goal, position, kind } = puzzle;
   const start = useMemo<TurnStart>(() => ({
     rack: rackOf(puzzle), table: position.table, opened: position.opened[position.current]!,
-    openingPoints: goal.type === 'opening-at-least' ? goal.points : 0, repair: goal.type === 'repair-table',
+    openingPoints: goal.type === 'opening-at-least' ? goal.points : 0, openingRun: DEFAULT_RULES.openingRun, repair: goal.type === 'repair-table',
   }), [puzzle]);
   const aids = useMemo(() => aidsOf(puzzle), [puzzle]);
   const [used, setUsed] = useState(0);
@@ -207,13 +207,12 @@ function ChoiceButton({ choice, sign, onChoose }: { choice: PuzzleChoice; sign: 
 
 // Finale contre le moteur
 
-const ENDGAME: GameSetup = { openingPoints: 30, turnSeconds: null, timeoutDraw: 1, format: 'one', bots: [{ level: 20, persona: 'balanced' }] };
+const ENDGAME: GameSetup = { ...DEFAULT_RULES, format: 'one', bots: [{ level: 20, persona: 'balanced' }] };
 /** Le calcul est exact et s'arrête seul ; ce délai évite seulement une attente sans fin. */
 const ENDGAME_MS = 15_000;
 
 function openEndgame(core: CoreApi, engine: EngineApi, puzzle: Puzzle): GameSession {
-  const { openingPoints, turnSeconds, timeoutDraw } = ENDGAME;
-  const initial = core.gameFromPosition(puzzle.position, botSeats('', ENDGAME.bots), { openingPoints, turnSeconds, timeoutDraw }, puzzle.id);
+  const initial = core.gameFromPosition(puzzle.position, botSeats('', ENDGAME.bots), DEFAULT_RULES, puzzle.id);
   const session: GameSession = new GameSession({
     core,
     pause,

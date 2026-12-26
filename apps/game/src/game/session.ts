@@ -35,6 +35,8 @@ function lastIndexOf(history: readonly PublicEvent[], player: PlayerIndex): numb
 
 const actionOf = (move: EngineMove): Action => (move.type === 'play' ? { type: 'play', table: move.table } : move);
 
+const drawOrPass = ({ pool, hasDrawn }: GameState): { type: 'draw' | 'pass' } => ({ type: pool.length > 0 && !hasDrawn ? 'draw' : 'pass' });
+
 export class GameSession {
   readonly #options: SessionOptions;
   readonly #listeners = new Set<() => void>();
@@ -69,7 +71,8 @@ export class GameSession {
   }
 
   play = (table: TableSet[]): RuleError | null => this.#human({ type: 'play', table });
-  draw = (): RuleError | null => this.#human({ type: this.#view.state.pool.length > 0 ? 'draw' : 'pass' });
+  /** Pioche ; passe s'il n'y a plus de tuiles, ou finit le tour si l'on a déjà pioché. */
+  draw = (): RuleError | null => this.#human(drawOrPass(this.#view.state));
   timeout = (): RuleError | null => this.#human({ type: 'timeout' });
 
   resign(): void {
@@ -79,14 +82,14 @@ export class GameSession {
   }
 
   canTakeBack(): boolean {
-    return this.#view.phase === 'human' && this.#myLastAction() >= 0;
+    return this.#view.phase === 'human' && this.#myLastTurn() >= 0;
   }
 
-  /** Revient juste avant mon dernier coup. */
+  /** Revient au début de mon dernier tour. */
   takeBack(): void {
     if (!this.canTakeBack()) return;
     const { match } = this.#view;
-    const record = { ...match.record, actions: match.record.actions.slice(0, this.#myLastAction()) };
+    const record = { ...match.record, actions: match.record.actions.slice(0, this.#myLastTurn()) };
     const { state, history } = this.#options.core.replay(record);
     this.#show(this.#viewOf({ ...match, record, assisted: true }, state, history, []));
     this.#save();
@@ -120,8 +123,11 @@ export class GameSession {
     this.#options.onChange({ ...match, places: this.#places }, state.result);
   }
 
-  #myLastAction(): number {
-    return lastIndexOf(this.#view.history, ME);
+  /** La première action de mon dernier tour : il peut en compter deux, piocher puis poser. */
+  #myLastTurn(): number {
+    const { history } = this.#view;
+    const last = lastIndexOf(history, ME);
+    return last > 0 && history[last - 1]!.player === ME ? last - 1 : last;
   }
 
   #human(action: Action): RuleError | null {
@@ -198,7 +204,7 @@ export class GameSession {
       signal.throwIfAborted();
       // Une partie ne doit jamais rester bloquée par un bot.
       console.error(error);
-      move = { type: state.pool.length > 0 ? 'draw' : 'pass' };
+      move = drawOrPass(state);
     }
     signal.throwIfAborted();
 

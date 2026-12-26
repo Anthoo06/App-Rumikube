@@ -13,3 +13,11 @@ test('remplace seulement ce qui est abîmé', () => {
     expect(readSetup(JSON.stringify({ ...DEFAULT_SETUP, bots })).bots).toEqual(DEFAULT_SETUP.bots);
   }
 });
+
+test('par défaut : 30 points, tierce franche, et la pioche termine le tour', () => {
+  expect(DEFAULT_SETUP).toMatchObject({ openingPoints: 30, openingRun: 'pure', playAfterDraw: false });
+  // Des choix gardés avant ces règles prennent les nouvelles valeurs par défaut.
+  expect(readSetup(JSON.stringify({ ...DEFAULT_SETUP, openingRun: undefined, playAfterDraw: undefined }))).toEqual(DEFAULT_SETUP);
+  const other = { ...DEFAULT_SETUP, openingRun: 'any' as const, playAfterDraw: true };
+  expect(readSetup(JSON.stringify(other))).toEqual(other);
+});

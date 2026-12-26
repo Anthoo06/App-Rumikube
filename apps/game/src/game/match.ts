@@ -27,6 +27,14 @@ export interface Match {
   places?: Places;
 }
 
+/** Les règles qui comptent pour l'Elo, suivies aussi par les exercices et les leçons. */
+export const DEFAULT_RULES: GameConfig = { openingPoints: 30, openingRun: 'pure', playAfterDraw: false, turnSeconds: null, timeoutDraw: 1 };
+
+/** La part des choix qui regarde le moteur. Une règle absente d'une ancienne partie le reste. */
+export const rulesOf = ({ openingPoints, openingRun, playAfterDraw, turnSeconds, timeoutDraw }: GameSetup): GameConfig => ({
+  openingPoints, turnSeconds, timeoutDraw, ...(openingRun && { openingRun }), ...(playAfterDraw !== undefined && { playAfterDraw }),
+});
+
 export const BOT_NAMES = ['Léo', 'Mia', 'Noé'];
 const ROUNDS = { one: 1, three: 3, five: 5 } as const;
 const POINTS_TO_WIN = 200;
@@ -40,8 +48,7 @@ export const botSeats = (playerName: string, bots: readonly BotSetup[]): Seat[] 
 ];
 
 function newRound(core: CoreApi, seed: string, seats: Seat[], setup: GameSetup, first?: PlayerIndex): GameRecord {
-  const { openingPoints, turnSeconds, timeoutDraw } = setup;
-  return { version: 1, initial: core.createGame(seed, seats, { openingPoints, turnSeconds, timeoutDraw }, first), actions: [] };
+  return { version: 1, initial: core.createGame(seed, seats, rulesOf(setup), first), actions: [] };
 }
 
 /** `id` sert aussi de graine : le même identifiant redonne la même distribution. */
@@ -57,8 +64,7 @@ export const startMatch = (core: CoreApi, setup: GameSetup, playerName: string, 
 /** Une manche depuis une position composée. Elle ne compte pas pour l'Elo. */
 export function matchFromPosition(core: CoreApi, position: Position, setup: GameSetup, playerName: string, id: string): Match {
   const bots = position.racks.slice(1).map((_, i) => setup.bots[i] ?? setup.bots.at(-1)!);
-  const { openingPoints, turnSeconds, timeoutDraw } = setup;
-  const initial = core.gameFromPosition(position, botSeats(playerName, bots), { openingPoints, turnSeconds, timeoutDraw }, `${id}:1`);
+  const initial = core.gameFromPosition(position, botSeats(playerName, bots), rulesOf(setup), `${id}:1`);
   return { version: 1, id, setup: { ...setup, bots, format: 'one' }, scores: [], record: { version: 1, initial, actions: [] }, assisted: true };
 }
 

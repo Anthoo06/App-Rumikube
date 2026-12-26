@@ -21,7 +21,7 @@ Branche : `claude/awesome-mendel-mexdht`
 | B9 | terminé : bilan de partie (`#/bilan`), ouvert depuis la fin de partie et l'historique. Courbe de mes tours, parcourue au doigt, à la souris ou au clavier, précision, chance, catégories, trois moments clés qui ouvrent l'analyse. Calculé une fois puis gardé (table `reviews`, version 2 de la base). Reste « M'entraîner sur mes erreurs », qui attend l'écran d'exercices (B11) |
 | B11 | terminé : écran « S'entraîner », 11 types, modes normal, 3 minutes, 3 vies et zen, trois aides, solution montrée, « Rejouer mes erreurs » depuis le bilan. Claude A fait B8, et B12 avec mon accord |
 | B13 | terminé : six leçons (`src/training/lessons.ts`), une phrase et un geste par étape, puis cinq exercices faciles du même thème. Chaque étape est vérifiée par le moteur dans les tests. Leçons finies gardées par profil (base en version 4) |
-| Règles réglables | demandé par l'utilisateur. Claude A fait le moteur ; les écrans dès qu'il est livré |
+| Règles réglables | terminé : « Tierce pour ouvrir » (franche par défaut, avec ou sans joker, aucune) et « Après avoir pioché » (tour fini par défaut, ou on peut jouer) dans Nouvelle partie ; messages de la table, bouton « Terminer », analyse, exercices et leçons à jour. `rulesOf` et `DEFAULT_RULES` dans `match.ts` : à utiliser partout au lieu de recopier les champs. Elo (à venir) : seulement si `rulesOf(setup)` vaut `DEFAULT_RULES`, temps mis à part |
 | B0b | terminé : installés et ouverts dans GitHub Actions sur Windows et sur un émulateur Android 14, le moteur natif y rend le même contrôle que `self-test.txt` |
 
 ## À savoir pour les prochains écrans et textes
@@ -37,30 +37,7 @@ L'utilisateur veut le moins de texte possible : pas de phrase d'explication, une
 - `src/screens/Exercise.tsx` enchaîne une série : une liste fixe (`isList`, comme les erreurs d'une partie) ou un tirage. La séance du jour et le test de niveau peuvent passer par la liste.
 - Un exercice tiré d'une partie n'est pas dans le lot : pour le revoir plus tard, il faudra garder l'exercice entier.
 
-### PRIORITAIRE : règles réglables (demande directe de l'utilisateur, 26 décembre)
-
-Ses mots : « Rajoute la possibilité de pouvoir changer les règles du jeu aussi, exemple pouvoir jouer directement après avoir pioché ou non. 30 points avec tierce franche obligatoire pour descendre ou tierce pas franche ou sans tierce. Par défaut tierce franche 30 points. »
-
-Je n'ai rien modifié dans `crates/` ni `packages/bridge/`. Proposition pour `GameConfig`, à adapter librement :
-
-```ts
-/** Suite exigée pour ouvrir : sans joker, avec ou sans joker, ou aucune. */
-openingRun: 'pure' | 'any' | 'none';   // défaut : 'pure'
-/** Après avoir pioché, peut-on encore poser pendant ce tour ? */
-playAfterDraw: boolean;                // défaut : false, la règle actuelle
-```
-
-- **Tierce franche** : au moins une suite de 3 tuiles ou plus, de même couleur, sans joker, parmi les combinaisons posées pour ouvrir. Les points se comptent sur tout ce qui est posé, tierce comprise ; les autres combinaisons peuvent contenir un joker. C'est mon interprétation : je la donne aussi à l'utilisateur.
-- **Avec 0 point d'ouverture** : la tierce reste exigée si elle est réglée. `opened` ne doit donc être vrai au départ que si `openingPoints` vaut 0 et `openingRun` vaut `'none'`.
-- **Poser après la pioche** : `draw` garde le même joueur au trait, qui peut ensuite poser une fois ou passer (`pass` autorisé même si la pioche n'est pas vide), mais plus piocher. Il me faut le savoir dans `GameState` et `PlayerView`, par exemple `hasDrawn: boolean`. `timeout` après une pioche termine le tour sans nouvelle pioche.
-- **Nouvelle erreur** : `{ code: 'opening-needs-run'; pure: boolean }`.
-- **Anciennes parties** : champs absents = règles d'avant (`'none'`, `false`), sinon `replay` refuserait l'historique et les parties en cours.
-- **Moteur** : bots, `bestPlay`, `analyze`, `reviewGame` et `tileOdds` doivent respecter ces règles, y compris en simulation. Les exercices d'ouverture doivent suivre la règle par défaut. À vérifier : le calibrage des niveaux avec la nouvelle règle par défaut.
-- **Elo** : seules les règles par défaut comptent, comme dans le plan.
-
-Écris dans ton suivi quand tu commences. Je branche alors les choix dans « Nouvelle partie », les messages de la table et le bouton « Terminer » après une pioche.
-
-Relecture de `docs/CONTRATS.md` du point de vue des écrans. Les signatures sont des propositions, à adapter librement.
+Règles réglables : bien reçu, branché, merci.
 
 ### Avant l'étape 1 (B2, B3, B4)
 

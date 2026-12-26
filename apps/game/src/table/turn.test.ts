@@ -60,6 +60,22 @@ describe('problemOf', () => {
     expect(problem(['R5 R6', 'R7', 'K10 R10 B10'])).toEqual({ code: 'invalid-sets', count: 2 });
   });
 
+  test('l’ouverture peut exiger une suite, avec ou sans joker', () => {
+    const opening = (openingRun: TurnStart['openingRun'], ...sets: string[]) =>
+      problemOf(rules, change(beginTurn(start({ rack: tiles('R9 R10 R11 K10 R10\' B10 K12 J B12'), table: [], opened: false, openingRun })), table(...sets)));
+    const groups = ['K10 R10\' B10', 'K12 J B12'];
+    expect(opening('none', ...groups)).toBeNull();
+    expect(opening('any', ...groups)).toEqual({ code: 'opening-needs-run', pure: false });
+    expect(opening('pure', ...groups)).toEqual({ code: 'opening-needs-run', pure: true });
+    expect(opening('any', 'R9 R10 J')).toBeNull();
+    expect(opening('pure', 'R9 R10 J')).toEqual({ code: 'opening-needs-run', pure: true });
+    expect(opening('pure', 'R9 R10 R11')).toBeNull();
+    // Une seule suite franche suffit : le reste peut contenir un joker.
+    expect(opening('pure', 'R9 R10 R11', 'K12 J B12')).toBeNull();
+    // Les points d'abord, comme le moteur.
+    expect(problemOf(rules, change(beginTurn(start({ rack: tiles('K1 R1 B1'), table: [], opened: false, openingRun: 'pure' })), table('K1 R1 B1')))).toEqual({ code: 'opening-too-low', missing: 27 });
+  });
+
   test('avant l’ouverture, indique les points qui manquent', () => {
     expect(problem(['R5 R6 R7', 'K10 R10 B10'], { opened: false })).toBeNull();
     expect(problem(['R5 R6 R7', 'K10 R10 B10'], { opened: false, openingPoints: 50 })).toEqual({ code: 'opening-too-low', missing: 20 });

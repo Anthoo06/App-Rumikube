@@ -4,7 +4,8 @@ test.beforeEach(async ({ page }) => {
   page.on('pageerror', (error) => { throw error; });
   await page.addInitScript(() => {
     localStorage.setItem('rumikube.settings', '{"botSpeed":"instant"}');
-    // La même distribution à chaque essai.
+    // La même partie à chaque essai : même distribution, et une ouverture facile pour avoir un coup à essayer.
+    localStorage.setItem('rumikube.setup', '{"openingRun":"none"}');
     crypto.randomUUID = () => 'analyse-1' as ReturnType<Crypto['randomUUID']>;
   });
   await page.goto('/#/nouvelle-partie');
