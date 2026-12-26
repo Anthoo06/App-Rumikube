@@ -50,7 +50,7 @@ Pour ne jamais bloquer B, A livre d'abord un **moteur factice** qui respecte l'A
 | **A2** | Solveur exact et solveur naïf de contrôle | A1 | Accord sur 10 000 petites positions aléatoires |
 | **A3** | Disposition qui change le moins la table, étapes animables | A2 | Rejouer les étapes donne exactement la table annoncée |
 | **A4** | Bots 0 à 14, caractères, exécution hors du fil d'affichage | A3 | 10 000 parties finies sans coup illégal |
-| **B1** | Vite, navigation, thèmes, langue, composant tuile, réglages | A0 | Tuile lisible et distincte sans la couleur |
+| **B1** | Vite, navigation, thèmes, langue, composant tuile, réglages, mode daltonien désactivé par défaut | A0 | Tuile lisible ; distincte sans la couleur quand le mode daltonien est activé |
 | **B2** | Table de jeu : tirer pour casser, approcher pour coller, annuler, tri (section « Gestes sur la table » du plan) | B1 | Tour complet au doigt et à la souris sans aucun bouton de manipulation, et au clavier |
 | **B2b** | Plateau libre : placement où l'on veut, promenade, zoom, petit plan (section « Plateau libre » du plan) | B2 | Placer, se promener et zoomer au doigt et à la souris ; les places survivent aux tours et à la reprise |
 | **B3** | Déroulement : nouvelle partie, bots, chronomètre, animations, fin | B2, A1 | Partie complète contre 1, 2 et 3 bots |
@@ -98,6 +98,7 @@ Pour ne jamais bloquer B, A livre d'abord un **moteur factice** qui respecte l'A
 | **A13** | Relecture du code de B, tests croisés, bots étranges, sauvegardes abîmées | étape 4 | Problèmes trouvés corrigés ou listés |
 | **A14** | Textes explicatifs des règles et de l'analyseur, français et anglais, remis à B | étape 4 | Textes relus par B |
 | **B17** | Installateur Windows et APK finals, icônes, versions Mac et Linux | B5 | Windows et Android installés et testés sur de vrais appareils |
+| **B19** | Grosse refonte visuelle de toute l'application (section « Apparence » du plan) | B3, B2b | Directions montrées en captures, l'une choisie par l'utilisateur, puis appliquée à tous les écrans |
 | **B18** | Accessibilité, anglais, sons, vibrations, finitions | étape 4 | Parcours complet au clavier et au lecteur d'écran |
 
 ### Équilibre
