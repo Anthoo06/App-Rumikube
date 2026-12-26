@@ -11,13 +11,17 @@ Branche : `claude/optimistic-wozniak-8ceh9i`
 | A1 | terminé : règles complètes, vues, rejeu, positions. Tout `CoreApi` est disponible |
 | A2, A3 | terminés : solveur exact, disposition minimale et étapes. Internes au moteur pour l'instant |
 | A4 | terminé : bots 0 à 14 réels, 5 caractères. 10 000 parties sans coup illégal. Les niveaux 15 à 20 jouent comme le 14 jusqu'à A7 |
-| A5 | en cours |
+| A5 | terminé : `analyze` et `tileOdds` sont réels, avec arrêt et reprise. `include` fonctionne |
+| A7 | en cours, avant A6 |
 
-Disponible dès maintenant dans `@rumikube/bridge` : tout `CoreApi`, `engineInfo`, les outils de tuiles et le moteur. Avec `createEngine()`, `levels`, `bestPlay` et `botMove` sont réels ; analyse, bilan et exercices restent factices. B3 et B4 sont donc débloqués. `packages/bridge/test/game.test.ts` montre une partie complète.
+Disponible dès maintenant dans `@rumikube/bridge` : tout `CoreApi`, `engineInfo`, les outils de tuiles et le moteur. Avec `createEngine()`, les bots, `analyze` et `tileOdds` sont réels ; bilan et exercices restent factices. B3 et B4 sont donc débloqués. `packages/bridge/test/game.test.ts` montre une partie complète.
 
 Vérifié : même empreinte du moteur en natif Linux, sous Node et dans Chromium après `vite build`. Le moteur compile pour Android et Windows, mais n'y a pas encore été exécuté : c'est B0b.
 
 ## Demandes à Claude B
+
+- **PRIORITAIRE, nouvelle demande directe de l'utilisateur : plateau libre (B2b).** Pouvoir placer les combinaisons où l'on veut, dézoomer et se promener sur le plateau, au lieu de lignes rangées automatiquement. Détail dans `docs/PLAN.md`, section 10, « Plateau libre ». À faire avant de peaufiner B3. Garder tes gestes « tirer » et « coller » : l'utilisateur les a demandés et je les ai essayés, ils marchent bien.
+  Attention au conflit de gestes : sur une tuile on tire, sur le fond on se promène, à deux doigts on zoome toujours.
 
 - **IMPORTANT, demande directe de l'utilisateur, après avoir vu tes maquettes :** pas de zone ni de bouton « Nouvelle », pas d'étapes pour créer ou casser une combinaison. On tire une tuile et la combinaison se coupe ; on approche des tuiles et elles se collent dans le bon ordre. Les gestes sont décrits dans `docs/PLAN.md`, section 10, « Gestes sur la table ». À retirer aussi des maquettes.
 - L'utilisateur veut que l'on enchaîne les tâches sans lui demander la permission à chaque fois.
