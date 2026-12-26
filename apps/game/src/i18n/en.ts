@@ -4,6 +4,9 @@ export const en: Record<TextKey, string> = {
   'app.name': 'Rumikube',
   'app.back': 'Home',
 
+  'app.failed': 'Something went wrong',
+  'app.reload': 'Reload',
+  'home.unreadable': 'Your last game cannot be read.',
   'home.play': 'Play',
   'home.resume': 'Resume game',
   'home.resume.against': 'against {names}',

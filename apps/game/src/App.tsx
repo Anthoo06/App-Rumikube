@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { useRoute, type Route } from './router';
+import { hrefOf, useRoute, type Route } from './router';
 import { AnalysisScreen } from './screens/AnalysisScreen';
 import { GameScreen } from './screens/GameScreen';
 import { History } from './screens/History';
@@ -9,7 +9,8 @@ import { PracticeTable } from './screens/PracticeTable';
 import { Profiles } from './screens/Profiles';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { appearanceOf, useSettings } from './settings';
-import { useLanguage } from './useText';
+import { ErrorBoundary } from './ui/ErrorBoundary';
+import { useLanguage, useText } from './useText';
 
 const SCREENS: Record<Route, () => React.JSX.Element | null> = {
   home: Home, new: NewGame, game: GameScreen, table: PracticeTable, history: History, profiles: Profiles, settings: SettingsScreen, analysis: AnalysisScreen,
@@ -30,6 +31,19 @@ function usePageAttributes() {
   }, [language, theme, tiles, settings.tileSize, settings.symbols, settings.motion]);
 }
 
+function Failure() {
+  const text = useText();
+  return (
+    <main className="page">
+      <h1 tabIndex={-1}>{text('app.failed')}</h1>
+      <nav className="row">
+        <a className="button" href={hrefOf('home')}>{text('app.back')}</a>
+        <button type="button" className="button quiet" onClick={() => window.location.reload()}>{text('app.reload')}</button>
+      </nav>
+    </main>
+  );
+}
+
 export function App() {
   usePageAttributes();
   const route = useRoute();
@@ -44,5 +58,6 @@ export function App() {
   }, [route]);
 
   const Screen = SCREENS[route];
-  return <Screen />;
+  // La clé : changer d'écran efface l'erreur.
+  return <ErrorBoundary key={route} fallback={<Failure />}><Screen /></ErrorBoundary>;
 }

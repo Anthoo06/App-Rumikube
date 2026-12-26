@@ -47,6 +47,7 @@ p { margin: 0; max-width: 60ch; }
 
 .page { position: relative; display: grid; gap: 24px; align-content: start; justify-items: start; max-width: 760px; margin: auto; padding: 20px 16px 40px; }
 .page > nav:first-child { margin-bottom: -4px; }
+.row { display: flex; flex-wrap: wrap; gap: 14px 12px; }
 .preview { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; width: 100%; padding: 22px 16px; border-radius: calc(var(--radius) * 1.3); background: var(--board-texture), var(--board); box-shadow: var(--board-shadow); }
 
 :root[data-motion='reduced'] *, :root[data-motion='reduced'] ::before { transition: none !important; animation: none !important; }

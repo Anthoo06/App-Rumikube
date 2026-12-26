@@ -31,6 +31,8 @@ interface CurrentGame {
   session: GameSession | null;
   /** Vrai si l'appareil refuse d'enregistrer. La partie continue quand même. */
   saveFailed: boolean;
+  /** Vrai si la dernière partie enregistrée n'a pas pu être rouverte. */
+  isUnreadable: boolean;
   /** `defaultName` : nom affiché si le profil n'en a pas. */
   start: (setup: GameSetup, defaultName: string) => Promise<void>;
   startNextRound: () => Promise<void>;
@@ -55,11 +57,14 @@ export const useCurrentGame = create<CurrentGame>()((set, get) => {
     const core = await initCore();
     get().session?.dispose();
     const onChange: SessionOptions['onChange'] = (next, result) => {
-      if (profileId) void attempt(() => storage.saveMatch(profileId, next, result));
+      if (profileId) void attempt(async () => {
+        await storage.saveMatch(profileId, next, result);
+        if (get().saveFailed) set({ saveFailed: false });
+      });
     };
     const session = new GameSession({ core, engine: await getEngine(), match, pause, onChange });
     onChange(match, session.view().state.result);
-    set({ session });
+    set({ session, isUnreadable: false });
     session.start();
   }
 
@@ -68,6 +73,7 @@ export const useCurrentGame = create<CurrentGame>()((set, get) => {
   return {
     session: null,
     saveFailed: false,
+    isUnreadable: false,
 
     async start(setup, defaultName) {
       // Arrêtée avant d'être abandonnée, mais laissée à l'écran jusqu'à la suivante.
@@ -86,8 +92,16 @@ export const useCurrentGame = create<CurrentGame>()((set, get) => {
     async resume() {
       const profile = await activeProfile();
       const match = profile && await attempt(() => storage.currentMatch(profile.id));
-      if (match) await open(match, profile.id);
-      return Boolean(match);
+      if (!match) return false;
+      try {
+        await open(match, profile.id);
+        return true;
+      } catch (error) {
+        console.error(error);
+        await attempt(() => storage.setAside(profile.id));
+        set({ isUnreadable: true });
+        return false;
+      }
     },
 
     close() {

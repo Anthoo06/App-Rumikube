@@ -2,6 +2,9 @@ export const fr = {
   'app.name': 'Rumikube',
   'app.back': 'Accueil',
 
+  'app.failed': 'Quelque chose n’a pas marché',
+  'app.reload': 'Recharger',
+  'home.unreadable': 'Ta dernière partie est illisible.',
   'home.play': 'Jouer',
   'home.resume': 'Reprendre la partie',
   'home.resume.against': 'contre {names}',
