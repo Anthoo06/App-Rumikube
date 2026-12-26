@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Maquettes de la table</title>
+<meta name="claude:search" content="Maquettes de la table de jeu d'une application de tuiles numérotées, dans le genre du Rami. On compare trois styles visuels (bois, aplats de couleur, nuit) sur la même position, en téléphone portrait, téléphone paysage et PC. On peut toucher les tuiles de la main pour voir la sélection.">
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@500;700&family=Lexend:wght@400;600;800&family=Barlow+Semi+Condensed:wght@500;700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+:root{color-scheme:light}
+/* Chaque style ne change que ces variables et le dessin de la tuile. */
+body{--font:'Zilla Slab',Georgia,serif;--page:#6b3f25;--on:#fff3e0;--table:#8a5632;--grain:repeating-linear-gradient(2deg,#0000 0 9px,#3b1c0a1c 9px 10px,#0000 10px 23px,#ffd9a814 23px 24px);--bar:#4a2814;--rail:linear-gradient(#5e351c,#4a2814 30%,#3a1e0e);--slot:#00000026;
+ --face:linear-gradient(160deg,#fffdf5,#f3e8cf);--edge:#c9b58c;--K:#1c1a18;--R:#c2142d;--B:#0f56b3;--O:#b85c00;--J:#6a2c91;--cta:#ffd27a;--ctaInk:#2e1606;--sel:#ffe08a;--new:#ffe9b8;--bad:#ffb3a0;--badInk:#4d0f00;
+ margin:0;background:var(--page);color:var(--on);font:500 17px/1.5 var(--font);overflow-x:clip}
+body[data-s=aplats]{--font:Lexend,Arial,sans-serif;--page:#ffd23f;--on:#1b1330;--table:#ffe07a;--grain:none;--bar:#ffd23f;--rail:#fff;--slot:#ffffff8c;
+ --edge:#0003;--K:#1b1330;--R:#d3183f;--B:#1559d6;--O:#ff9417;--J:#7b2fd0;--cta:#1b1330;--ctaInk:#fff;--sel:#1b1330;--new:#1b1330;--bad:#a3001f;--badInk:#fff}
+body[data-s=nuit]{color-scheme:dark;--font:'Barlow Semi Condensed',Arial,sans-serif;--page:#1d1230;--on:#f1eaff;--table:#2a1b45;--grain:none;--bar:#1d1230;--rail:#150c25;--slot:#ffffff0f;
+ --face:#574084;--edge:#120a20;--K:#fff;--R:#ff9aaa;--B:#8fd2ff;--O:#ffbf5c;--J:#e6c4ff;--cta:#c9f26b;--ctaInk:#1a2400;--sel:#c9f26b;--new:#c9f26b;--bad:#ff9d8a;--badInk:#3d0900}
+header,.note{max-width:1112px;margin:auto;padding:24px 16px 12px}
+h1{font-size:clamp(32px,6vw,46px);line-height:1.05;margin:0 0 6px;font-weight:700}
+p{margin:0;max-width:66ch}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+nav button{font:inherit;font-weight:700;min-height:44px;padding:8px 16px;border:2px solid var(--on);border-radius:10px;background:none;color:var(--on);cursor:pointer}
+nav button[aria-pressed=true]{background:var(--on);color:var(--page)}
+:focus-visible{outline:3px solid var(--on);outline-offset:3px}
+.scroll{overflow-x:auto;padding:12px 16px 28px}
+.app{margin:auto;border-radius:22px;overflow:hidden;display:grid;grid-template-rows:auto 1fr auto;background:var(--grain),var(--table);box-shadow:0 14px 0 -4px #0003,0 0 0 6px #0b0710;--w:32px;--rw:44px}
+.p{width:min(360px,100%);height:700px;--w:30px}.l{width:800px;height:380px;--w:31px}.d{width:1080px;height:660px;--w:46px;--rw:56px}
+.top{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;background:var(--bar);padding:8px 14px;font-size:15px;line-height:1.25}
+.top b{font-weight:700}.top .me{margin-left:auto}
+.count{display:inline-block;min-width:24px;text-align:center;border-radius:5px;padding:1px 5px;background:var(--on);color:var(--bar);font-weight:700}
+.board{padding:20px 12px 12px;display:flex;flex-wrap:wrap;gap:18px 12px;align-content:flex-start;overflow:auto}
+.d .board{gap:26px 22px;padding:28px 24px}
+.set{position:relative;display:flex;gap:2px;padding:4px;border-radius:9px;background:var(--slot);height:max-content}
+.set.new{box-shadow:0 0 0 2px var(--new)}
+.set.bad small{margin-left:5px}.set.bad{box-shadow:0 0 0 2px var(--bad);flex-wrap:wrap;max-width:max-content}
+.set small{font-size:13px;line-height:1.2;align-self:center;padding:3px 7px;border-radius:5px;background:var(--bad);color:var(--badInk);font-weight:700}
+.set.last::after{content:"Mia";position:absolute;left:4px;top:-17px;font-size:13px;line-height:1;padding:2px 6px;border-radius:5px;background:var(--on);color:var(--page);font-weight:700}
+.drop{display:grid;place-items:center;border:2px dashed currentColor;border-radius:9px;padding:0 14px;min-height:calc(var(--w)*1.36 + 8px);font-size:15px;opacity:.85}
+.t{--c:var(--K);width:var(--w);height:calc(var(--w)*1.36);flex:none;border:0;padding:0;border-radius:calc(var(--w)*.15);background:var(--face);color:var(--c);display:grid;grid-template-rows:1fr auto;justify-items:center;align-items:center;padding-bottom:calc(var(--w)*.12);font:700 calc(var(--w)*.68)/1 var(--font);font-variant-numeric:lining-nums;box-shadow:0 calc(var(--w)*.07) 0 var(--edge)}
+.t svg{width:calc(var(--w)*.3);height:calc(var(--w)*.3);fill:currentColor}
+.t.j svg{width:62%;height:auto;grid-row:1/3}
+[data-s=aplats] .t{background:var(--c);color:#fff;font-weight:800;font-size:calc(var(--w)*.58);border-radius:calc(var(--w)*.22);box-shadow:none}
+[data-s=aplats] .t.O{color:#1b1330}
+[data-s=nuit] .t{border-radius:calc(var(--w)*.12)}
+.hand{background:var(--rail);padding:10px 12px 12px;display:grid;gap:10px}
+.rack{display:flex;flex-wrap:wrap;gap:5px;--w:var(--rw)}
+.rack .t{cursor:pointer;transition:transform .12s}
+.rack .t[aria-pressed=true]{transform:translateY(-7px);outline:3px solid var(--sel);outline-offset:1px}
+.act{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.act button{font:inherit;font-size:15px;font-weight:700;min-height:44px;min-width:44px;padding:0 12px;border-radius:9px;border:0;background:color-mix(in srgb,var(--on) 16%,transparent);color:inherit}
+.act .draw{margin-left:auto}.p .top{font-size:14px;gap:6px 9px}.p .act{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.p .act .draw{margin:0}.p .act button{padding:0 4px;font-size:14px}
+.act .go{background:var(--cta);color:var(--ctaInk);padding:0 20px}
+.note ul{margin:8px 0 30px;padding-left:20px;max-width:70ch}
+@media(prefers-reduced-motion:reduce){.rack .t{transition:none}}
+</style></head><body data-s="bois">
+<header><h1>Maquettes de la table</h1><p>Même position dans trois styles. Touche les tuiles de ta main pour voir la sélection ; les autres boutons sont dessinés, pas branchés.</p>
+<nav id="styles" aria-label="Style"></nav><nav id="sizes" aria-label="Format"></nav></header>
+<main class="scroll"><div id="app"></div></main>
+<section class="note"><p id="why"></p><ul>
+<li>Chaque couleur a son symbole : carré pour noir, rond pour rouge, triangle pour bleu, losange pour orange.</li>
+<li>Contour simple : posé pendant ce tour. Étiquette « Mia » : dernier coup adverse. Contour avec un message : combinaison à corriger.</li>
+<li>Noms, tuiles et chronomètre sont des exemples.</li></ul></section>
+<script>{
+const S={bois:['Bois','Le plus proche du vrai jeu : tuiles ivoire, table en noyer. Rouge et orange y sont les plus proches, le symbole aide à les séparer.'],aplats:['Aplats','La tuile entière prend la couleur : le plus rapide à lire en petit. C’est aussi le style le plus vif à l’écran.'],nuit:['Nuit','Le plus reposant le soir. Le noir y devient blanc, sinon il serait illisible sur fond sombre.']};
+const F={p:'Portrait',l:'Paysage',d:'PC'};
+const G={K:'<rect x="2" y="2" width="16" height="16"/>',R:'<circle cx="10" cy="10" r="9"/>',B:'<path d="M10 1 19 18H1z"/>',O:'<path d="M10 0 20 10 10 20 0 10z"/>'};
+const N={K:'noir',R:'rouge',B:'bleu',O:'orange'};
+const face=c=>c=='J'?'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 0l2.6 6.6L20 7.2l-5.600 4.700L16.200 19 10 15.200 3.800 19l1.800-7.100L0 7.200l7.400-.6z"/></svg>':c.slice(1)+`<svg viewBox="0 0 20 20" aria-hidden="true">${G[c[0]]}</svg>`;
+const name=c=>c=='J'?'Joker':c.slice(1)+' '+N[c[0]];
+const tile=(c,b)=>{const a=`class="t ${c[0]=='J'?'j':c[0]}" style="--c:var(--${c[0]})" aria-label="${name(c)}"`;return b?`<button ${a} aria-pressed="${c=='R13'}">${face(c)}</button>`:`<span role="img" ${a}>${face(c)}</span>`};
+const table=[['R5 R6 R7'],['K9 B9 O9'],['B1 B2 B3 B4'],['O10 O11 O12 O13'],['K4 R4 O4'],['K6 K7 K8','last'],['B7 B8 J','new'],['R11 R12','bad']];
+const rack='K1 K2 K11 R4 R13 B7 B10 O1 O3 O3 O6'.split(' ');
+let s='bois',f=innerWidth<840?'p':'l';
+const $=i=>document.getElementById(i);
+const draw=()=>{document.body.dataset.s=s;
+ $('styles').innerHTML=Object.keys(S).map(k=>`<button data-k="${k}" aria-pressed="${k==s}">${S[k][0]}</button>`).join('');
+ $('sizes').innerHTML=Object.keys(F).map(k=>`<button data-k="${k}" aria-pressed="${k==f}">${F[k]}</button>`).join('');
+ $('why').textContent=S[s][1];
+ $('app').innerHTML=`<div class="app ${f}"><div class="top"><span><b>Léo</b> niv. 8 <span class="count">12</span></span><span><b>Mia</b> niv. 10 <span class="count">7</span></span><span>Pioche <b>51</b></span><b class="me">0:42</b></div>
+ <div class="board">${table.map(([t,c=''])=>`<div class="set ${c}">${t.split(' ').map(x=>tile(x)).join('')}${c=='bad'?'<small>Il manque 1 tuile</small>':''}</div>`).join('')}<div class="drop">Nouvelle</div></div>
+ <div class="hand"><div class="rack">${rack.map(c=>tile(c,1)).join('')}</div><div class="act"><button>Trier</button><button>Annuler</button><button>Tout annuler</button><button>Conseil</button><button class="draw">Piocher</button><button class="go">Valider</button></div></div></div>`};
+$('styles').onclick=e=>{const k=e.target.dataset.k;if(k){s=k;draw()}};
+$('sizes').onclick=e=>{const k=e.target.dataset.k;if(k){f=k;draw()}};
+$('app').onclick=e=>{const b=e.target.closest('.rack .t');if(b)b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!='true')};
+draw();
+}</script></body></html>

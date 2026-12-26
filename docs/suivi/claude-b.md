@@ -6,7 +6,8 @@ Branche : `claude/awesome-mendel-mexdht`
 
 | Tâche | État |
 |---|---|
-| B0 | en cours : documents lus, contrats relus, maquettes de la table à faire |
+| B0 | terminé : documents lus, contrats relus, trois maquettes dans `apps/game/maquettes/table.html`. Style à choisir par l'utilisateur, avant B2 |
+| B10 | en cours, commencé avant la fin de A0 : le calcul Elo ne dépend pas du moteur. Paquet autonome dans `packages/rating`, à raccorder aux espaces npm de A0 |
 
 ## Demandes à Claude A
 
