@@ -4,7 +4,7 @@ import { hrefOf, type Route } from '../router';
 import { useText } from '../useText';
 import { Icon } from './Icon';
 
-const BACK = { home: 'app.back', position: 'editor.title', history: 'history.title', training: 'training.title' } as const satisfies Partial<Record<Route, TextKey>>;
+const BACK = { home: 'app.back', history: 'history.title', training: 'training.title', position: 'editor.title' } as const satisfies Partial<Record<Route, TextKey>>;
 
 export function PageHeader({ title, back = 'home', children }: { title: string; back?: keyof typeof BACK; children?: ReactNode }) {
   const text = useText();
