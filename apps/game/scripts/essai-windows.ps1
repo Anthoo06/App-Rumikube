@@ -3,7 +3,7 @@
 param([Parameter(Mandatory)] [string] $Installer)
 $ErrorActionPreference = 'Stop'
 
-$check = (Get-Content "$PSScriptRoot/../packages/bridge/fixtures/self-test.txt" -Raw).Trim()
+$check = (Get-Content "$PSScriptRoot/../../../packages/bridge/fixtures/self-test.txt" -Raw).Trim()
 Start-Process $Installer -ArgumentList '/S' -Wait
 $app = "$env:LOCALAPPDATA\Rumikube\rumikube-app.exe"
 if (-not (Test-Path $app)) { throw "Application introuvable après l'installation : $app" }
