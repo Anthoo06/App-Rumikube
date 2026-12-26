@@ -20,13 +20,17 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
+    "fake-indexeddb": "^6.2.9",
     "vite": "^8.4.6"
   },
   "dependencies": {
-    "@rumikube/bridge": "*",
     "@fontsource-variable/lexend": "^6.0.0",
     "@fontsource/barlow-semi-condensed": "^6.0.0",
     "@fontsource/zilla-slab": "^6.0.0",
+    "@rumikube/bridge": "*",
+    "@tauri-apps/api": "^2.13.0",
+    "dexie": "^4.4.7",
+    "dexie-react-hooks": "^4.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zustand": "^5.1.1"

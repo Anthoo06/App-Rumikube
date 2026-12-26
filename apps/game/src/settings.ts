@@ -5,6 +5,9 @@ export const SETTING_VALUES = {
   theme: ['flat', 'wood', 'night', 'auto'],
   tiles: ['auto', 'solid', 'ivory', 'dark'],
   tileSize: ['normal', 'large'],
+  /** Mode daltonien : un symbole par couleur. */
+  symbols: ['off', 'on'],
+  botSpeed: ['normal', 'slow', 'fast', 'instant'],
   motion: ['auto', 'reduced'],
   language: ['auto', 'fr', 'en'],
 } as const;

@@ -4,7 +4,7 @@ interface Point { x: number; y: number }
 
 test.beforeEach(async ({ page }) => {
   page.on('pageerror', (error) => { throw error; });
-  await page.goto('/#/table');
+  await page.goto('/#/gestes');
   await expect(page.getByRole('group', { name: 'Table', exact: true })).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
 });
@@ -53,12 +53,12 @@ const UP = { x: 0, y: -12 };
 const RIGHT = { x: 12, y: 0 };
 const LEFT = { x: -12, y: 0 };
 
-/** Un endroit libre, en bas de la table. */
+/** Un endroit libre, sous toutes les combinaisons. */
 const emptySpot = async (page: Page): Promise<Point> => {
+  await page.waitForFunction(() => document.getAnimations().length === 0);
   const area = (await board(page).boundingBox())!;
-  const last = (await page.locator('.board [data-set]').last().boundingBox())!;
-  const y = Math.min(area.y + area.height - 6, last.y + last.height + 45);
-  return { x: area.x + area.width - 30, y };
+  const bottoms = await page.locator('.board [data-set]').evaluateAll((all) => all.map((set) => set.getBoundingClientRect().bottom));
+  return { x: area.x + area.width / 2, y: Math.min(area.y + area.height - 12, Math.max(...bottoms) + 60) };
 };
 /** Au bord droit d'une tuile, là où l'aimant attire. */
 const beside = async (locator: Locator): Promise<Point> => {

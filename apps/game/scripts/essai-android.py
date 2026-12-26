@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Installe l'APK sur l'appareil branché, attend le moteur natif, puis joue un tour contre un bot.
+
+Les textes et les boutons sont lus par les outils d'accessibilité d'Android, sur l'application livrée telle quelle.
+"""
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+CHECK = (Path(__file__).parents[3] / "packages/bridge/fixtures/self-test.txt").read_text().strip()
+TILE = re.compile(r"^(\d+ (noir|rouge|bleu|orange)|(black|red|blue|orange) \d+|Joker)\b")
+
+
+def adb(*args: str) -> bytes:
+    return subprocess.run(["adb", *args], check=True, capture_output=True, timeout=60).stdout
+
+
+def read_screen() -> list[ET.Element]:
+    try:
+        text = adb("exec-out", "uiautomator", "dump", "/dev/tty").decode(errors="replace")
+        return list(ET.fromstring(text[text.index("<?xml") : text.rindex(">") + 1].split("</hierarchy>")[0] + "</hierarchy>").iter("node"))
+    except (subprocess.SubprocessError, ValueError, ET.ParseError):
+        return []  # l'écran bouge encore
+
+
+def name_of(node: ET.Element) -> str:
+    return node.get("text") or node.get("content-desc") or ""
+
+
+def wait_for(what: str, found, seconds: int = 90):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        nodes = read_screen()
+        if result := found(nodes):
+            print(f"✓ {what}", flush=True)
+            return result
+        time.sleep(1.5)
+    print("Dernier écran :\n" + "\n".join(filter(None, map(name_of, read_screen()))))
+    print(adb("logcat", "-d").decode(errors="replace")[-6000:])
+    sys.exit(f"Pas trouvé : {what}")
+
+
+def button(pattern: str):
+    def find(nodes):
+        for node in nodes:
+            if re.fullmatch(pattern, name_of(node).strip()) and node.get("enabled") == "true":
+                left, top, right, bottom = map(int, re.findall(r"-?\d+", node.get("bounds", "")))
+                if bottom - top > 20 and right > left:
+                    return (left + right) // 2, (top + bottom) // 2
+        return None
+    return find
+
+
+def tap(point: tuple[int, int]) -> None:
+    adb("shell", "input", "tap", *map(str, point))
+
+
+def tiles(nodes) -> int:
+    return sum(bool(TILE.match(name_of(node))) for node in nodes)
+
+
+def main() -> None:
+    adb("install", "-r", sys.argv[1])
+    adb("shell", "am", "start", "-W", "-n", "fr.rumikube.jeu/.MainActivity")
+    wait_for(f"le moteur natif répond, contrôle {CHECK}", lambda nodes: any(
+        re.search(rf"(Moteur natif|Native engine) .*{CHECK}", name_of(node)) for node in nodes))
+    tap(wait_for("accueil : Jouer", button("Jouer|Play")))
+
+    def start(nodes):
+        point = button("Commencer|Start")(nodes)
+        if not point and nodes:
+            adb("shell", "input", "swipe", "540", "1500", "540", "700", "300")
+        return point
+    tap(wait_for("réglages de la partie : Commencer", start))
+
+    draw = button("Piocher|Draw")
+    point, before = wait_for("c'est mon tour", lambda nodes: (p := draw(nodes)) and (p, tiles(nodes)))
+    tap(point)
+    after = wait_for("tuile piochée, le bot a joué, c'est de nouveau mon tour",
+                     lambda nodes: draw(nodes) and tiles(nodes) > before and tiles(nodes))
+    print(f"Tuiles à l'écran : {before}, puis {after}")
+
+
+try:
+    main()
+finally:
+    Path("capture-android.png").write_bytes(adb("exec-out", "screencap", "-p"))

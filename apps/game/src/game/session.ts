@@ -1,0 +1,198 @@
+// Fait avancer une manche : applique les actions, fait jouer les bots et montre leurs coups.
+// Ne connaît pas l'affichage : il s'abonne et lit `view()`.
+import type { Action, CoreApi, EngineApi, EngineMove, GameResult, GameState, PlayerIndex, PublicEvent, RuleError, TableSet, TileId } from '@rumikube/bridge';
+import type { Places } from '../table/places';
+import { ME, type Match } from './match';
+import { applyStep } from './steps';
+
+export interface SessionView {
+  match: Match;
+  state: GameState;
+  history: PublicEvent[];
+  /** La table à montrer : pendant le coup d'un bot, elle avance étape par étape. */
+  table: TableSet[];
+  phase: 'human' | 'thinking' | 'moving' | 'over';
+  /** Tuiles posées par les adversaires depuis mon dernier tour. */
+  lastTiles: TileId[];
+  /** Tuiles que je viens de piocher. */
+  drawn: TileId[];
+}
+
+export interface SessionOptions {
+  core: CoreApi;
+  engine: Pick<EngineApi, 'botMove'>;
+  match: Match;
+  /** Laisse le temps de voir : réflexion d'un bot, ou étape de son coup. S'interrompt avec `signal`. */
+  pause: (moment: 'thinking' | 'step', signal: AbortSignal) => Promise<void>;
+  /** Appelé après chaque action, pour la sauvegarde. */
+  onChange: (match: Match, result: GameResult | null) => void;
+}
+
+function lastIndexOf(history: readonly PublicEvent[], player: PlayerIndex): number {
+  for (let i = history.length - 1; i >= 0; i--) if (history[i]!.player === player) return i;
+  return -1;
+}
+
+const actionOf = (move: EngineMove): Action => (move.type === 'play' ? { type: 'play', table: move.table } : move);
+
+export class GameSession {
+  readonly #options: SessionOptions;
+  readonly #listeners = new Set<() => void>();
+  #view: SessionView;
+  #running: AbortController | null = null;
+  #places: Places;
+
+  constructor(options: SessionOptions) {
+    this.#options = options;
+    this.#places = options.match.places ?? {};
+    const { state, history } = options.core.replay(options.match.record);
+    this.#view = this.#viewOf(options.match, state, history, []);
+  }
+
+  view = (): SessionView => this.#view;
+
+  subscribe = (listener: () => void): (() => void) => {
+    this.#listeners.add(listener);
+    return () => this.#listeners.delete(listener);
+  };
+
+  /** Lance ou relance les bots. Sans effet s'ils jouent déjà ou si c'est au joueur. */
+  start(): void {
+    if (!this.#running && this.#view.phase === 'thinking') void this.#runBots();
+  }
+
+  dispose(): void {
+    this.#running?.abort();
+    this.#running = null;
+  }
+
+  play = (table: TableSet[]): RuleError | null => this.#human({ type: 'play', table });
+  draw = (): RuleError | null => this.#human({ type: this.#view.state.pool.length > 0 ? 'draw' : 'pass' });
+  timeout = (): RuleError | null => this.#human({ type: 'timeout' });
+
+  resign(): void {
+    if (this.#view.phase === 'over') return;
+    this.dispose();
+    this.#apply({ type: 'resign', player: ME });
+  }
+
+  canTakeBack(): boolean {
+    return this.#view.phase === 'human' && this.#myLastAction() >= 0;
+  }
+
+  /** Revient juste avant mon dernier coup. */
+  takeBack(): void {
+    if (!this.canTakeBack()) return;
+    const { match } = this.#view;
+    const record = { ...match.record, actions: match.record.actions.slice(0, this.#myLastAction()) };
+    const { state, history } = this.#options.core.replay(record);
+    this.#show(this.#viewOf({ ...match, record, assisted: true }, state, history, []));
+    this.#save();
+  }
+
+  places = (): Places => this.#places;
+
+  /** Hors de `view` : une combinaison déplacée ne change rien à la partie. */
+  keepPlaces(places: Places): void {
+    if (places === this.#places) return;
+    this.#places = places;
+    if (this.#view.phase !== 'over') this.#save();
+  }
+
+  #save(): void {
+    const { match, state } = this.#view;
+    this.#options.onChange({ ...match, places: this.#places }, state.result);
+  }
+
+  #myLastAction(): number {
+    return lastIndexOf(this.#view.history, ME);
+  }
+
+  #human(action: Action): RuleError | null {
+    if (this.#view.phase !== 'human') return null;
+    const error = this.#apply(action);
+    if (!error) this.start();
+    return error;
+  }
+
+  /** Applique une action. En cas de refus, rien ne change. */
+  #apply(action: Action): RuleError | null {
+    const { match, state, history } = this.#view;
+    const applied = this.#options.core.applyAction(state, action);
+    if (!applied.ok) return applied.error;
+
+    const next = applied.state;
+    const mine = applied.events.some((event) => event.player === ME);
+    const had = new Set(state.racks[ME]);
+    const drawn = mine ? next.racks[ME]!.filter((tile) => !had.has(tile)) : this.#view.drawn;
+    const record = { ...match.record, actions: [...match.record.actions, action] };
+    const scores = next.result ? [...match.scores, next.result.points] : match.scores;
+    this.#show(this.#viewOf({ ...match, record, scores }, next, [...history, ...applied.events], drawn));
+    this.#save();
+    return null;
+  }
+
+  #viewOf(match: Match, state: GameState, history: PublicEvent[], drawn: TileId[]): SessionView {
+    const since = history.slice(lastIndexOf(history, ME) + 1);
+    return {
+      match,
+      state,
+      history,
+      table: state.table,
+      phase: state.result ? 'over' : state.seats[state.current]!.kind === 'human' ? 'human' : 'thinking',
+      lastTiles: since.flatMap((event) => (event.type === 'played' ? event.tiles : [])),
+      drawn,
+    };
+  }
+
+  #show(view: SessionView): void {
+    this.#view = view;
+    for (const listener of this.#listeners) listener();
+  }
+
+  async #runBots(): Promise<void> {
+    const controller = new AbortController();
+    this.#running = controller;
+    const { signal } = controller;
+    try {
+      while (this.#view.phase === 'thinking') await this.#botTurn(signal);
+    } catch (error) {
+      if (!signal.aborted) throw error;
+    } finally {
+      if (this.#running === controller) this.#running = null;
+    }
+  }
+
+  async #botTurn(signal: AbortSignal): Promise<void> {
+    const { core, pause } = this.#options;
+    const { state, history } = this.#view;
+    const player: PlayerIndex = state.current;
+    const seat = state.seats[player]!;
+    if (seat.kind !== 'bot') return;
+
+    let move: EngineMove;
+    try {
+      const view = core.viewFor(state, player, history);
+      const seed = `${state.seed}:${state.turn}`;
+      const [found] = await Promise.all([this.#options.engine.botMove(view, seat.level, seat.persona, seed, signal), pause('thinking', signal)]);
+      const checked = core.applyAction(state, actionOf(found));
+      if (!checked.ok) throw new Error(`coup de bot refusé : ${checked.error.code}`);
+      move = found;
+    } catch (error) {
+      signal.throwIfAborted();
+      // Une partie ne doit jamais rester bloquée par un bot.
+      console.error(error);
+      move = { type: state.pool.length > 0 ? 'draw' : 'pass' };
+    }
+    signal.throwIfAborted();
+
+    if (move.type === 'play') {
+      for (const step of move.steps) {
+        this.#show({ ...this.#view, phase: 'moving', table: applyStep(this.#view.table, step) });
+        await pause('step', signal);
+        signal.throwIfAborted();
+      }
+    }
+    this.#apply(actionOf(move));
+  }
+}

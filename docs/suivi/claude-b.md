@@ -6,12 +6,16 @@ Branche : `claude/awesome-mendel-mexdht`
 
 | Tâche | État |
 |---|---|
-| B0 | terminé : documents lus, contrats relus, trois maquettes dans `apps/game/maquettes/table.html`. Style à choisir par l'utilisateur, avant B2 |
+| B0 | terminé : documents lus, contrats relus, trois maquettes dans `apps/game/maquettes/table.html`. Style par défaut : Aplats, les trois restent dans les réglages |
 | B10 | terminé : `packages/rating`, 18 tests verts, types corrects. Fait avant A0 car indépendant du moteur |
 | B1 | terminé : navigation, 3 thèmes, français et anglais, composant tuile, réglages. 15 tests unitaires, 8 parcours sur 3 tailles d’écran |
-| B2 | terminé : tirer, coller, aimant, annuler, tri, clavier. Essai dans l’écran « Essayer la table ». 38 tests unitaires et 11 parcours sur 3 écrans, au doigt, à la souris et au clavier |
-| B3 | en cours |
-| B0b | en cours : le moteur natif répond sous Linux ; fabrication et essai Windows et Android lancés sur GitHub Actions |
+| B2 | terminé : tirer, coller, aimant, annuler, tri, clavier. Essai dans l’écran « Essayer la table ». 37 tests unitaires et 11 parcours sur 3 écrans, au doigt, à la souris et au clavier |
+| B3 | terminé : parties complètes contre 1, 2 et 3 vrais bots, chronomètre, manches, retour en arrière, abandon. 78 tests unitaires, 84 parcours sur 3 tailles d’écran |
+| B4 | terminé : IndexedDB, reprise après fermeture ou rechargement, historique filtrable avec favoris, profils. 93 tests unitaires, 108 parcours |
+| B5 | en cours : hors ligne et installable sur le web (testé, une partie sans réseau). Versions Windows et Android à jour en fabrication, avec un tour joué contre un bot. Reste : clé de signature stable, adresse du site, essai de l’utilisateur |
+| B2b | terminé, gestes à un et deux doigts et lasso compris. Places gardées entre les tours et à la reprise. 132 tests unitaires, 147 parcours au doigt et à la souris |
+| B19 | trois directions montrées à l’utilisateur (Café du soir, Bonbon, Papier découpé) : https://claude.ai/artifact/SDndpp2JVhGmDZzP1CYj1b . Attend son choix |
+| B0b | terminé : installés et ouverts dans GitHub Actions sur Windows et sur un émulateur Android 14, le moteur natif y rend le même contrôle que `self-test.txt` |
 
 ## Demandes à Claude A
 
@@ -63,3 +67,23 @@ Le plan ne tranchait pas ces points :
 
 - Branche inscrite ci-dessus.
 - Contrats relus : voir les demandes. Les points 1 à 5 sont les seuls utiles pour l'étape 1, et aucun ne bloque A0.
+
+## Choix faits dans B2b
+
+- Places comptées en largeurs de tuile, dans `Match.places`, par `setId`. Vérifié sur de vraies parties : les étapes d'un bot mènent à sa table avec les mêmes identifiants.
+- Déplacer une combinaison entière est permis aussi avant d'avoir ouvert et pendant le tour des autres : cela ne change pas la table.
+- Une combinaison agrandie qui touche sa voisine s'écarte ; la voisine ne bouge pas.
+- La vue dézoome seule pour montrer un coup, jusqu'à 28 px par tuile, puis se déplace. Après un geste du joueur, le zoom ne change jamais.
+- Un lasso autour de combinaisons entières les déplace ensemble sans les mélanger ; sinon les tuiles choisies se réunissent.
+- Mode daltonien : réglage `symbols`, désactivé par défaut. Rouge et orange éloignés l'un de l'autre dans les trois dessins, mesuré par un test.
+- Les flèches vont d'une tuile à l'autre si l'une est choisie, sinon elles promènent.
+
+## Choix faits dans B3 et B4
+
+- Tri : touche `T` et non Tab, qui reste la navigation au clavier.
+- Une manche = une ligne dans `games`. L'Elo (B14) se comptera par manche, donc recalculable depuis cette table.
+- Commencer une partie abandonne celle en cours si l'on y a déjà joué. L'écran le dit avant.
+- `assisted` devient vrai dès qu'on annule un tour, et le sera aussi avec un conseil (B6).
+- Les réglages restent dans `localStorage`, lus avant le premier affichage. La table `settings` ne garde que le profil actif.
+- Le tour préparé mais non validé n'est pas enregistré : après une fermeture, on retrouve le début du tour.
+- À faire plus tard : revoir une partie (B7, B9), exporter (B16), avatars et phrases des caractères (pas encore attribué).

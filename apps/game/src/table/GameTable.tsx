@@ -1,15 +1,20 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type MouseEvent, type ReactNode } from 'react';
 import { kindOf, type TableSet, type TileId } from '@rumikube/bridge';
 import type { TextKey } from '../i18n';
 import { Tile } from '../ui/Tile';
 import { useText } from '../useText';
-import type { Box } from './drop';
+import { useLasso } from './lasso';
+import { MiniMap } from './MiniMap';
+import { toWorld } from './camera';
 import { arrange, pickUp, place, take, type Rules, type Target } from './gestures';
+import { GAP, PAD_X, PAD_Y, around, boundsOf, grow, moveSets, rectOf, settle, tidy, type Places, type Point } from './places';
 import {
-  beginTurn, canMove, change, isPlaced, problemOf, rackOf, redo, reset, sortRack, undo,
+  beginTurn, canMove, change, isPlaced, nextTurn, problemOf, rackOf, redo, reset, sortRack, undo,
   type SortMode, type Turn, type TurnStart,
 } from './turn';
-import { measureTiles, useDrag, type Grab } from './useDrag';
+import { WORLD_TILE, useCamera } from './useCamera';
+import type { Grab } from './grab';
+import { boxOf, measureTiles, useDrag, type Lifted, type Snapshot } from './useDrag';
 import { useFit } from './useFit';
 import './GameTable.css';
 
@@ -17,12 +22,25 @@ export interface TablePlayer { name: string; level?: number; tiles: number; acti
 
 interface GameTableProps {
   rules: Rules;
-  /** Le tour commence avec cette position. Changer la `key` du composant pour le tour suivant. */
+  /** Le début du tour. Un nouvel objet commence un nouveau brouillon. */
   start: TurnStart;
+  /** Faux pendant le tour des autres : on peut seulement ranger sa main. */
+  myTurn: boolean;
+  /** Ce que font les autres, ou ce qu'ils viennent de faire. */
+  news?: string;
   opponents: TablePlayer[];
   poolCount: number;
-  lastMove?: { name: string; tiles: TileId[] };
-  onPlay: (table: TableSet[]) => void;
+  /** Tuiles posées par les adversaires depuis mon dernier tour. */
+  lastTiles: TileId[];
+  drawn: TileId[];
+  /** Où étaient les combinaisons à la dernière partie ouverte. */
+  places?: Places;
+  onPlaces?: (places: Places) => void;
+  /** À gauche et à droite des joueurs. */
+  menu?: ReactNode;
+  clock?: ReactNode;
+  /** Rend faux si les règles refusent ce coup. */
+  onPlay: (table: TableSet[]) => boolean;
   onDraw: () => void;
 }
 
@@ -31,6 +49,7 @@ const ICONS = {
   redo: 'M15 5l5 5-5 5M20 10H10a6 6 0 0 0 0 12h3',
   reset: 'M5 4v6h6M5.500 10A8 8 0 1 1 4 14',
   color: 'M4 5h16M4 12h11M4 19h6',
+  tidy: 'M4 4h7v5H4zM15 4h5v5h-5zM4 14h5v5H4zM13 14h7v5h-7z',
   number: 'M5 19V9M12 19V5M19 19v-7',
 };
 
@@ -42,27 +61,54 @@ function IconButton({ icon, label, disabled, onClick }: { icon: keyof typeof ICO
   );
 }
 
-/** Largeurs de tuile essayées, de la plus grande à la plus petite. Peu de paliers : la table change rarement d'échelle. */
-const BOARD_WIDTHS = window.matchMedia('(min-width: 900px) and (min-height: 600px)').matches ? [62, 54, 46, 40, 34, 28] : [46, 40, 34, 28];
+/** Largeur d'une tuile du plateau quand la place ne manque pas. */
+function comfortableSize(): number {
+  const base = window.matchMedia('(min-width: 900px) and (min-height: 600px)').matches ? 58 : 46;
+  return document.documentElement.dataset.tileSize === 'large' ? base * 1.25 : base;
+}
+const ARROW_PAN = 60;
+/** En largeurs de tuile. */
+const HARMLESS_OVERHANG = 0.6;
+const WORLD_STYLE = { '--tile-width': `${WORLD_TILE}px`, '--tile-scale': 1, '--gap': GAP, '--pad-x': PAD_X, '--pad-y': PAD_Y } as CSSProperties;
 const RACK_WIDTHS = [54, 51, 48, 45, 42, 39, 36];
 
-const reducedMotion = () =>
-  document.documentElement.dataset.motion === 'reduced' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const isAnimated = () =>
+  document.documentElement.dataset.motion !== 'reduced' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function GameTable({ rules, start, opponents, poolCount, lastMove, onPlay, onDraw }: GameTableProps) {
+export function GameTable({ rules, start, myTurn, news, opponents, poolCount, lastTiles, drawn, places: savedPlaces, onPlaces, menu, clock, onPlay, onDraw }: GameTableProps) {
   const text = useText();
-  const [turn, setTurn] = useState<Turn>(() => beginTurn(start));
+  const root = useRef<HTMLElement>(null);
+  const board = useRef<HTMLDivElement>(null);
+  const world = useRef<HTMLDivElement>(null);
+  const rackArea = useRef<HTMLDivElement>(null);
+  const ghost = useRef<HTMLElement>(null);
+  const lassoPath = useRef<SVGPathElement>(null);
+  const justDragged = useRef(false);
+  const camera = useCamera({ board, world, size: comfortableSize(), isAnimated, justDragged });
+
+  const [turn, setTurn] = useState<Turn>(() =>
+    beginTurn(start, settle({ before: { table: start.table, places: savedPlaces ?? {} }, table: start.table, view: camera.view() })));
   const [order, setOrder] = useState<TileId[]>(() => sortRack(start.rack, 'color'));
-  const [sort, setSort] = useState<SortMode>('color');
+  /** null : rangée à la main. */
+  const [sort, setSort] = useState<SortMode | null>('color');
   const [selected, setSelected] = useState<TileId[]>([]);
   const [notice, setNotice] = useState<TextKey | null>(null);
 
-  const root = useRef<HTMLElement>(null);
-  const board = useRef<HTMLDivElement>(null);
-  const rackArea = useRef<HTMLDivElement>(null);
-  const ghost = useRef<HTMLElement>(null);
+  if (turn.start !== start) {
+    setTurn(nextTurn(turn, start, camera.view()));
+    setSelected([]);
+    setNotice(null);
+    const added = start.rack.filter((tile) => !order.includes(tile));
+    if (added.length > 0) setOrder(sort ? sortRack([...order, ...added], sort) : [...order, ...added]);
+  }
+
   /** Places des tuiles avant un changement, pour les faire glisser vers les nouvelles. */
-  const before = useRef<Map<TileId, Box> | null>(null);
+  const before = useRef<Snapshot | null>(null);
+  const settled = useRef<Snapshot | null>(null);
+  /** Les combinaisons montrées la dernière fois, pour voir lesquelles ont changé. */
+  const shown = useRef<string[]>([]);
+  /** Les tuiles que le joueur vient de lâcher : la vue les suit, sans changer le zoom. */
+  const dropped = useRef<TileId[] | null>(null);
   const refocus = useRef<TileId | null>(null);
 
   const inHand = new Set(rackOf(turn));
@@ -71,60 +117,100 @@ export function GameTable({ rules, start, opponents, poolCount, lastMove, onPlay
   const checks = useMemo(() => new Map(turn.table.map((set) => [set.id, rules.checkSet(set.tiles)])), [rules, turn.table]);
   const placedSome = start.rack.some((tile) => isPlaced(turn, tile));
 
-  useFit(board, BOARD_WIDTHS, turn.table);
   useFit(rackArea, RACK_WIDTHS, rack.length);
 
-  const animateFrom = (boxes?: Map<TileId, Box>) => { before.current = boxes ?? measureTiles(root.current!); };
+  useEffect(() => {
+    // Un brouillon n'est pas gardé : seules comptent les places de la vraie table.
+    if (turn.table === turn.start.table) onPlaces?.(turn.places);
+  }, [turn, onPlaces]);
 
-  const update = (next: Turn, boxes?: Map<TileId, Box>) => {
-    animateFrom(boxes);
+  const animateFrom = (from?: Snapshot) => { before.current = from ?? { boxes: measureTiles(root.current!), camera: camera.get() }; };
+
+  const update = (next: Turn, from?: Snapshot) => {
+    animateFrom(from);
     setTurn(next);
     setSelected([]);
     setNotice(null);
   };
 
-  /** Le seul chemin par lequel des tuiles changent de place. */
-  const move = (tiles: TileId[], target: Target, boxes?: Map<TileId, Box>): boolean => {
+  /** Le seul chemin par lequel des tuiles changent de place. `at` : endroit choisi sur le plateau. */
+  const move = (tiles: TileId[], target: Target, at?: Point, from?: Snapshot): boolean => {
+    const apply = (table: TableSet[]) => {
+      update(change(turn, table, settle({ before: turn, table, drop: at ? { tiles, at } : { tiles }, view: camera.view() })), from);
+      return true;
+    };
+    // Des combinaisons entières qui changent de place : ce n'est pas un coup, c'est toujours permis.
+    const whole = target.to === 'new' ? wholeSets(tiles) : null;
+    if (whole && whole.length > 1 && at) {
+      const { left, top, right, bottom } = boundsOf(whole, turn.places)!;
+      update(change(turn, turn.table, moveSets(turn, whole.map(({ id }) => id), { x: at.x - (left + right) / 2, y: at.y - (top + bottom) / 2 })), from);
+      return true;
+    }
+    if (whole) return apply(turn.table);
+    if (!myTurn) return false;
     if (!canMove(turn, tiles)) return setNotice('table.notice.open-first'), false;
     if (target.to === 'rack') {
       if (tiles.some((tile) => !start.rack.includes(tile))) return setNotice('table.notice.stays'), false;
       if (tiles.every((tile) => inHand.has(tile))) return false;
     }
     const table = canReceive(target) ? place(rules, turn.table, tiles, target) : null;
-    if (table) update(change(turn, table), boxes);
-    return table !== null;
+    return table !== null && apply(table);
+  };
+
+  /** Les combinaisons dont ce sont exactement toutes les tuiles, ou null. */
+  const wholeSets = (tiles: TileId[]): TableSet[] | null => {
+    const sets = turn.table.filter((set) => set.tiles.every((tile) => tiles.includes(tile)));
+    return sets.length > 0 && sets.flatMap((set) => set.tiles).length === tiles.length ? sets : null;
   };
 
   const canReceive = (target: Target): boolean =>
     target.to !== 'set' || canMove(turn, turn.table.find((set) => set.id === target.id)?.tiles ?? []);
 
-  const lift = ({ tile, setId }: Grab, direction: 'up' | 'left' | 'right'): TileId[] | null => {
+  const lift = ({ tile, setId }: Grab, direction: 'up' | 'left' | 'right'): Lifted | null => {
     const set = turn.table.find(({ id }) => id === setId);
+    if (set && tile === null) return { tiles: set.tiles };
+    if (!myTurn && set) return null;
+    const whole = tile !== null && selected.includes(tile) ? wholeSets(selected) : null;
+    if (whole) return { tiles: whole.flatMap(({ tiles }) => tiles), apart: whole.length > 1 };
     let tiles: TileId[];
     if (tile !== null && selected.includes(tile)) tiles = arrange(rules, selected);
-    else if (set) tiles = tile === null ? set.tiles : pickUp(rules, set.tiles, tile, direction);
-    else tiles = [tile!];
-    if (canMove(turn, tiles)) return tiles;
+    else tiles = set ? pickUp(rules, set.tiles, tile!, direction) : [tile!];
+    if (canMove(turn, tiles)) return { tiles };
     setNotice('table.notice.open-first');
     return null;
   };
 
-  const { held, justDragged, placeGhost } = useDrag({
-    root, board, rack: rackArea, ghost, lift,
+  const { held, placeGhost } = useDrag({
+    root, board, rack: rackArea, ghost, camera, justDragged, lift,
     remaining: (tiles) => take(rules, turn.table, tiles),
     preview: (tiles, target) => {
+      if (!myTurn || !canMove(turn, tiles)) return null;
       const set = take(rules, turn.table, tiles).find(({ id }) => id === target.id);
       if (!set || !canMove(turn, set.tiles)) return null;
       return place(rules, turn.table, tiles, target)?.map((other) => other.tiles) ?? null;
     },
-    drop: (tiles, target, boxes) => {
-      if (target.to === 'rack' && tiles.every((tile) => inHand.has(tile))) reorder(tiles, boxes);
-      else move(tiles, target, boxes);
+    drop: (tiles, target, from, at) => {
+      // Un adversaire a pu prendre une de ces tuiles pendant le geste.
+      if (tiles.some((tile) => !inHand.has(tile) && !turn.table.some((set) => set.tiles.includes(tile)))) return;
+      dropped.current = tiles;
+      if (target.to === 'rack' && tiles.every((tile) => inHand.has(tile))) reorder(tiles, from);
+      else move(tiles, target, at, from);
+    },
+  });
+
+  useLasso({
+    board, path: lassoPath, camera, justDragged,
+    onSelect: (tiles) => {
+      if (!myTurn) return;
+      const chosen = wholeSets(tiles) ? tiles : tiles.filter((tile) => canMove(turn, [tile]));
+      setNotice(chosen.length < tiles.length ? 'table.notice.open-first' : null);
+      setSelected(chosen);
     },
   });
 
   /** Range la main à la main : les tuiles se posent devant la plus proche. */
-  const reorder = (tiles: TileId[], boxes: Map<TileId, Box>) => {
+  const reorder = (tiles: TileId[], snapshot: Snapshot) => {
+    const { boxes } = snapshot;
     const from = boxes.get(tiles[0]!)!;
     const others = rack.filter((tile) => !tiles.includes(tile));
     const index = others.filter((tile) => {
@@ -133,12 +219,14 @@ export function GameTable({ rules, start, opponents, poolCount, lastMove, onPlay
       return box.bottom < middle || (box.top <= middle && (box.left + box.right) / 2 < (from.left + from.right) / 2);
     }).length;
     const placed = order.filter((tile) => !inHand.has(tile));
-    animateFrom(boxes);
+    animateFrom(snapshot);
     setOrder([...others.slice(0, index), ...tiles, ...others.slice(index), ...placed]);
+    setSort(null);
     setSelected([]);
   };
 
   const toggle = (tile: TileId) => {
+    if (!myTurn) return;
     if (!canMove(turn, [tile])) return setNotice('table.notice.open-first');
     setNotice(null);
     setSelected((now) => (now.includes(tile) ? now.filter((other) => other !== tile) : [...now, tile]));
@@ -167,25 +255,42 @@ export function GameTable({ rules, start, opponents, poolCount, lastMove, onPlay
     }
     if (selected.length === 0) return;
     if (element === rackArea.current) move(selected, { to: 'rack' });
-    else if (element === board.current) placeAlone();
   };
 
-  const placeAlone = () => move(selected, { to: 'new', index: take(rules, turn.table, selected).length });
+  /** Sans endroit choisi, dans un espace vide. */
+  const placeAlone = () => move(selected, { to: 'new' });
+
+  const tidyUp = () => {
+    const { width, height } = camera.screen();
+    update(change(turn, turn.table, tidy(turn.table, turn.places, width / height)));
+  };
+
+  /** Au clavier, la combinaison choisie reste visible. */
+  const onFocus = (event: FocusEvent) => {
+    const id = event.target.matches(':focus-visible') && event.target.closest<HTMLElement>('[data-set]')?.dataset.set;
+    const set = turn.table.find((other) => other.id === id);
+    if (set) camera.reveal(rectOf(set.tiles.length, turn.places[set.id]!), isAnimated());
+  };
 
   const changeSort = () => {
     const mode = sort === 'color' ? 'number' : 'color';
     animateFrom();
     setSort(mode);
-    setOrder(sortRack(start.rack, mode));
+    setOrder(sortRack(order, mode));
   };
 
-  const draw = () => (placedSome ? setNotice('table.notice.draw-after-reset') : onDraw());
-  const play = () => { if (!problem) onPlay(turn.table); };
+  const draw = () => {
+    if (!myTurn) return;
+    if (placedSome) setNotice('table.notice.draw-after-reset');
+    else onDraw();
+  };
+  const play = () => { if (myTurn && !problem && !onPlay(turn.table)) setNotice('table.notice.refused'); };
 
   const shortcuts = useRef<(event: KeyboardEvent) => void>(() => {});
   shortcuts.current = (event) => {
     const key = event.key.toLowerCase();
     if (event.ctrlKey || event.metaKey) {
+      if (!myTurn) return;
       if (key === 'z') update(event.shiftKey ? redo(turn) : undo(turn));
       else if (key === 'y') update(redo(turn));
       else return;
@@ -197,7 +302,11 @@ export function GameTable({ rules, start, opponents, poolCount, lastMove, onPlay
     else if (key === 'd') draw();
     else if (key === 't') changeSort();
     else if (key === 'enter' && !focused) play();
-    else if (key.startsWith('arrow')) moveFocus(root.current!, key.slice(5)) && event.preventDefault();
+    else if (key.startsWith('arrow')) {
+      const direction = key.slice(5) as Direction;
+      if (!moveFocus(root.current!, direction)) camera.panBy(ARROW_PAN * ARROWS[direction].x, ARROW_PAN * ARROWS[direction].y);
+      event.preventDefault();
+    }
   };
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => shortcuts.current(event);
@@ -205,62 +314,80 @@ export function GameTable({ rules, start, opponents, poolCount, lastMove, onPlay
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // Chaque tuile glisse de son ancienne place à la nouvelle.
+  // Chaque tuile glisse de son ancienne place à la nouvelle, puis la vue montre ce qui a changé.
   useLayoutEffect(() => {
-    const old = before.current;
+    const isFirst = settled.current === null;
+    const old = before.current ?? settled.current;
     before.current = null;
-    if (old && !reducedMotion()) {
-      for (const [tile, box] of measureTiles(root.current!)) {
-        const from = old.get(tile);
-        if (!from) continue;
-        const [dx, dy, scale] = [from.left - box.left, from.top - box.top, (from.right - from.left) / (box.right - box.left)];
-        if (Math.abs(dx) + Math.abs(dy) < 1) continue;
-        root.current!.querySelector(`[data-tile="${tile}"]`)!.animate(
-          [{ transformOrigin: '0 0', transform: `translate(${dx}px, ${dy}px) scale(${scale})` }, { transformOrigin: '0 0', transform: 'none' }],
-          { duration: 170, easing: 'cubic-bezier(.2, .8, .3, 1)' },
-        );
-      }
-    }
+    for (const animation of root.current!.getAnimations({ subtree: true })) animation.finish();
+
+    camera.content = boundsOf(turn.table, turn.places);
+    if (isFirst) camera.showAll(false);
+    const now: Snapshot = { boxes: measureTiles(root.current!), camera: camera.get() };
+    settled.current = now;
+    if (old && isAnimated()) glide(root.current!, board.current!, old, now);
+
+    const rects = turn.table.map(({ id, tiles }) => ({ key: `${id} ${tiles.join()} ${JSON.stringify(turn.places[id])}`, tiles, rect: rectOf(tiles.length, turn.places[id]!) }));
+    const mine = dropped.current;
+    dropped.current = null;
+    const touched = around(rects.filter(({ key, tiles }) => (mine ? tiles.some((tile) => mine.includes(tile)) : !shown.current.includes(key))).map(({ rect }) => rect));
+    shown.current = rects.map(({ key }) => key);
+    // Un bord qui dépasse à peine ne vaut pas de bouger la vue sous le doigt.
+    if (touched && !isFirst) camera.reveal(mine ? grow(touched, -HARMLESS_OVERHANG) : touched, isAnimated(), !mine);
+
     if (refocus.current !== null) {
       root.current!.querySelector<HTMLElement>(`[data-tile="${refocus.current}"]`)?.focus();
       refocus.current = null;
     }
-  }, [turn.table, order]);
+  }, [turn.table, turn.places, order, camera]);
 
-  const mark = (tile: TileId) => (isPlaced(turn, tile) ? 'new' as const : lastMove?.tiles.includes(tile) ? 'last' as const : undefined);
+  const mark = (tile: TileId) => (isPlaced(turn, tile) ? 'new' as const : lastTiles.includes(tile) ? 'last' as const : undefined);
   const isHeld = (tile: TileId) => held?.tiles.includes(tile) ?? false;
-  const status: string = notice ? text(notice)
+  const status: string = !myTurn ? news ?? ''
+    : notice ? text(notice)
+    : news && turn.table === start.table ? news
     : problem ? text(`table.problem.${problem.code}`, { ...problem })
     : text('table.ready');
 
   return (
-    <section ref={root} className="game" data-dragging={held !== null || undefined}>
+    <section ref={root} className="game" data-waiting={!myTurn || undefined} data-dragging={held !== null || undefined}>
       <header className="players">
+        {menu}
         {opponents.map((player) => (
           <span key={player.name} data-active={player.active || undefined}>
             <b>{player.name}</b>{player.level === undefined ? null : ` ${text('table.level', { level: player.level })}`} <b className="count">{player.tiles}</b>
           </span>
         ))}
         <span>{text('table.pool')} <b>{poolCount}</b></span>
-        {lastMove ? <span className="last-move">{text('table.lastMove', { name: lastMove.name })}</span> : null}
+        {lastTiles.length > 0 ? <span className="last-move">{text('table.lastMove')}</span> : null}
+        {clock}
       </header>
 
-      <div ref={board} className="board" role="group" aria-label={text('table.board')} onClick={onClick}>
-        {turn.table.map((set) => {
-          const check = checks.get(set.id)!;
-          return (
-            <div key={set.id} className="set" role="group" data-set={set.id} data-invalid={!check.ok || undefined}>
-              {set.tiles.map((tile) => (
-                <Tile key={tile} id={tile} kind={kindOf(tile)} selected={selected.includes(tile)} held={isHeld(tile)} mark={mark(tile)} />
-              ))}
-              {check.ok ? null : <small>{text(`set.${check.reason}`)}</small>}
-            </div>
-          );
-        })}
+      <div className="board-area">
+        <div ref={board} className="board" role="group" aria-label={text('table.board')} onClick={onClick} onFocus={onFocus}>
+          <div ref={world} className="world" style={WORLD_STYLE}>
+            {turn.table.map((set) => {
+              const check = checks.get(set.id)!;
+              // Pendant le coup d'un autre, une combinaison incomplète est normale.
+              const reason = myTurn && !check.ok ? check.reason : null;
+              const { x, y } = turn.places[set.id]!;
+              return (
+                <div key={set.id} className="set" role="group" data-set={set.id} data-invalid={reason !== null || undefined} style={{ left: x * WORLD_TILE, top: y * WORLD_TILE }}>
+                  {set.tiles.map((tile) => (
+                    <Tile key={tile} id={tile} kind={kindOf(tile)} selected={selected.includes(tile)} held={isHeld(tile)} mark={mark(tile)} />
+                  ))}
+                  {reason === null ? null : <small>{text(`set.${reason}`)}</small>}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+        <svg className="lasso" aria-hidden="true"><path ref={lassoPath} /></svg>
+        <MiniMap camera={camera} table={turn.table} places={turn.places} isAnimated={isAnimated} />
       </div>
 
       <div ref={rackArea} className="rack" role="group" aria-label={text('table.rack')} onClick={onClick}>
-        {rack.map((tile) => <Tile key={tile} id={tile} kind={kindOf(tile)} selected={selected.includes(tile)} held={isHeld(tile)} />)}
+        {rack.map((tile) => <Tile key={tile} id={tile} kind={kindOf(tile)} selected={selected.includes(tile)} held={isHeld(tile)} mark={drawn.includes(tile) ? 'drawn' : undefined} />)}
       </div>
 
       <div className="actions">
@@ -273,21 +400,22 @@ export function GameTable({ rules, start, opponents, poolCount, lastMove, onPlay
         ) : null}
         <div className="tools">
           <IconButton icon={sort === 'color' ? 'number' : 'color'} label={text(sort === 'color' ? 'table.sort.number' : 'table.sort.color')} onClick={changeSort} />
-          <IconButton icon="undo" label={text('table.undo')} disabled={turn.past.length === 0} onClick={() => update(undo(turn))} />
-          <IconButton icon="redo" label={text('table.redo')} disabled={turn.future.length === 0} onClick={() => update(redo(turn))} />
-          <IconButton icon="reset" label={text('table.reset')} disabled={turn.table === start.table} onClick={() => update(reset(turn))} />
+          <IconButton icon="undo" label={text('table.undo')} disabled={!myTurn || turn.past.length === 0} onClick={() => update(undo(turn))} />
+          <IconButton icon="redo" label={text('table.redo')} disabled={!myTurn || turn.future.length === 0} onClick={() => update(redo(turn))} />
+          <IconButton icon="reset" label={text('table.reset')} disabled={!myTurn || turn.table === start.table} onClick={() => update(reset(turn))} />
+          <IconButton icon="tidy" label={text('table.tidy')} disabled={!myTurn || turn.table.length === 0} onClick={tidyUp} />
         </div>
         <div className="turn-end">
-          <button type="button" className="draw" aria-disabled={placedSome} onClick={draw}>{text('table.draw')}</button>
-          <button type="button" className="play" disabled={problem !== null} onClick={play}>{text('table.play')}</button>
+          <button type="button" className="draw" disabled={!myTurn} aria-disabled={placedSome} onClick={draw}>{text(poolCount > 0 ? 'table.draw' : 'table.pass')}</button>
+          <button type="button" className="play" disabled={!myTurn || problem !== null} onClick={play}>{text('table.play')}</button>
         </div>
       </div>
 
       {held ? (
         <>
           {held.marker ? <div className="magnet" style={{ left: held.marker.left, top: held.marker.top, width: held.marker.right - held.marker.left, height: held.marker.bottom - held.marker.top }} /> : null}
-          <div ref={placeGhost} className="ghost" aria-hidden="true" style={{ '--tile-width': `${held.width}px`, '--tile-scale': 1 } as React.CSSProperties}>
-            {held.tiles.map((tile) => <Tile key={tile} kind={kindOf(tile)} />)}
+          <div ref={placeGhost} className="ghost" aria-hidden="true" style={{ '--tile-width': `${held.width}px`, '--tile-scale': 1 } as CSSProperties}>
+            {held.tiles.map((tile, i) => <span key={tile} style={{ left: held.offsets[i]!.x, top: held.offsets[i]!.y }}><Tile kind={kindOf(tile)} /></span>)}
           </div>
         </>
       ) : null}
@@ -295,19 +423,57 @@ export function GameTable({ rules, start, opponents, poolCount, lastMove, onPlay
   );
 }
 
-/** Les flèches passent d'une tuile à l'autre, et d'une combinaison à l'autre. */
-function moveFocus(root: HTMLElement, direction: string): boolean {
+/** Fait glisser chaque tuile de `old` à `now`. Sur le plateau, le trajet se compte sans le zoom ni la promenade. */
+function glide(root: HTMLElement, board: HTMLElement, old: Snapshot, now: Snapshot): void {
+  const { left, top } = boxOf(board);
+  const inWorld = ({ boxes, camera }: Snapshot, tile: TileId) => {
+    const box = boxes.get(tile);
+    return box && { ...toWorld(camera, { x: box.left - left, y: box.top - top }), width: (box.right - box.left) / camera.size };
+  };
+  const onScreen = ({ boxes }: Snapshot, tile: TileId) => {
+    const box = boxes.get(tile);
+    return box && { x: box.left, y: box.top, width: box.right - box.left };
+  };
+  // Une tuile qui arrive de la main d'un adversaire part de son nom.
+  const player = root.querySelector('.players [data-active]');
+  const known = player ? { ...old, boxes: new Map([[-1, boxOf(player)], ...old.boxes]) } : old;
+
+  for (const element of root.querySelectorAll<HTMLElement>('[data-tile]')) {
+    const tile = Number(element.dataset.tile);
+    const [place, unit] = board.contains(element) ? [inWorld, WORLD_TILE] : [onScreen, 1];
+    const to = place(now, tile)!;
+    const name = place(known, -1);
+    const from = place(known, tile) ?? (name && { ...name, width: to.width });
+    if (!from) continue;
+    const [dx, dy] = [(from.x - to.x) * unit, (from.y - to.y) * unit];
+    if (Math.abs(dx) + Math.abs(dy) < 1) continue;
+    element.animate(
+      [{ transformOrigin: '0 0', transform: `translate(${dx}px, ${dy}px) scale(${from.width / to.width})` }, { transformOrigin: '0 0', transform: 'none' }],
+      { duration: 170, easing: 'cubic-bezier(.2, .8, .3, 1)' },
+    );
+  }
+}
+
+const ARROWS = { left: { x: -1, y: 0 }, right: { x: 1, y: 0 }, up: { x: 0, y: -1 }, down: { x: 0, y: 1 } };
+type Direction = keyof typeof ARROWS;
+
+/** Gauche et droite passent d'une tuile à l'autre ; haut et bas vont à la plus proche dans ce sens. */
+function moveFocus(root: HTMLElement, direction: Direction): boolean {
   const tiles = [...root.querySelectorAll<HTMLElement>('[data-tile]')];
   const index = tiles.indexOf(document.activeElement as HTMLElement);
   if (index < 0) return false;
-  const groupOf = (tile: HTMLElement) => tile.parentElement!;
-  let next: HTMLElement | undefined;
-  if (direction === 'left' || direction === 'right') next = tiles[index + (direction === 'right' ? 1 : -1)];
+  if (direction === 'left' || direction === 'right') tiles[index + ARROWS[direction].x]?.focus();
   else {
-    const groups = [...new Set(tiles.map(groupOf))];
-    const group = groups[groups.indexOf(groupOf(tiles[index]!)) + (direction === 'down' ? 1 : -1)];
-    next = group?.querySelector<HTMLElement>('[data-tile]') ?? undefined;
+    const middle = (tile: HTMLElement) => {
+      const { left, top, right, bottom } = boxOf(tile);
+      return { x: (left + right) / 2, y: (top + bottom) / 2, height: bottom - top };
+    };
+    const from = middle(tiles[index]!);
+    const [nearest] = tiles
+      .map((tile) => ({ tile, dx: Math.abs(middle(tile).x - from.x), dy: (middle(tile).y - from.y) * ARROWS[direction].y }))
+      .filter(({ dy }) => dy > from.height / 2)
+      .sort((a, b) => a.dy + 2 * a.dx - b.dy - 2 * b.dx);
+    nearest?.tile.focus();
   }
-  next?.focus();
   return true;
 }

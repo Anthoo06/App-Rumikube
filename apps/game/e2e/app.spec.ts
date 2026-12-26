@@ -57,10 +57,11 @@ test('rien ne dépasse en largeur et tout se touche au doigt', async ({ page }) 
 });
 
 for (const design of ['Couleur pleine', 'Ivoire', 'Sombre']) {
-  test(`tuiles « ${design} » : contraste d’au moins 4,5`, async ({ page }) => {
+  test(`tuiles « ${design} » : chiffres lisibles et couleurs bien distinctes sans symbole`, async ({ page }) => {
     await openSettings(page);
     await page.getByRole('radio', { name: design }).check();
-    const contrasts = await page.locator('.preview .tile').evaluateAll((tiles) => {
+    const shown = page.locator('.preview .tile');
+    const contrasts = await shown.evaluateAll((tiles) => {
       const light = (rgb: string) => {
         const [r, g, b] = rgb.match(/[\d.]+/g)!.map((v) => {
           const c = Number(v) / 255;
@@ -77,6 +78,33 @@ for (const design of ['Couleur pleine', 'Ivoire', 'Sombre']) {
       });
     });
     expect(contrasts).toHaveLength(8);
-    expect(Math.min(...contrasts)).toBeGreaterThanOrEqual(4.5);
+    // 3 suffit pour de gros chiffres gras (WCAG 1.4.3).
+    expect(Math.min(...contrasts)).toBeGreaterThanOrEqual(3);
+
+    // Écart entre les quatre couleurs, mesuré comme l'œil le perçoit (OKLab). Un chiffre blanc compte par le fond de sa tuile.
+    const colors = await shown.evaluateAll((tiles) => ['K', 'R', 'B', 'O'].map((name) => {
+      const { color, backgroundColor } = getComputedStyle(tiles.find((tile) => tile.classList.contains(`tile-${name}`))!);
+      return [color, backgroundColor].map((css) => css.match(/[\d.]+/g)!.slice(0, 3).map(Number));
+    }));
+    const lab = (rgb: number[]) => {
+      const [r, g, b] = rgb.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)) as [number, number, number];
+      const [l, m, s] = [0.4122 * r + 0.5363 * g + 0.0514 * b, 0.2119 * r + 0.6807 * g + 0.1074 * b, 0.0883 * r + 0.2817 * g + 0.63 * b].map(Math.cbrt) as [number, number, number];
+      return [0.2105 * l + 0.7936 * m - 0.0041 * s, 1.978 * l - 2.4286 * m + 0.4506 * s, 0.0259 * l + 0.7828 * m - 0.8087 * s];
+    };
+    const gap = (a: number[], b: number[]) => Math.hypot(...lab(a).map((v, i) => v - lab(b)[i]!));
+    for (let i = 0; i < 4; i++) for (let j = 0; j < i; j++) {
+      expect(Math.max(gap(colors[i]![0]!, colors[j]![0]!), gap(colors[i]![1]!, colors[j]![1]!))).toBeGreaterThan(0.15);
+    }
   });
 }
+
+test('les symboles n’apparaissent qu’en mode daltonien', async ({ page }) => {
+  await openSettings(page);
+  const symbols = page.locator('.preview .tile:not(.tile-J) svg');
+  await expect(symbols).toHaveCount(7);
+  await expect(symbols.first()).toBeHidden();
+  await page.getByRole('group', { name: /Mode daltonien/ }).getByRole('radio', { name: 'Activé', exact: true }).check();
+  await expect(symbols.first()).toBeVisible();
+  // La couleur est toujours annoncée.
+  await expect(page.locator('.preview .tile').first()).toHaveAccessibleName('1 noir');
+});

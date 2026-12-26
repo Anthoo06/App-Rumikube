@@ -92,10 +92,14 @@ describe('approcher pour coller', () => {
 describe('place', () => {
   const start = table('R3 R4 R5 R6 R7', 'K9 B9 O9');
 
-  test('lâcher sur un espace vide crée une combinaison, à la place voulue', () => {
-    const after = place(rules, start, tiles('B8 B7 B6'), { to: 'new', index: 1 })!;
-    expect(showTable(after)).toEqual(['R3 R4 R5 R6 R7', 'B6 B7 B8', 'K9 B9 O9']);
+  test('lâcher sur un espace vide crée une combinaison', () => {
+    const after = place(rules, start, tiles('B8 B7 B6'), { to: 'new' })!;
+    expect(showTable(after)).toEqual(['R3 R4 R5 R6 R7', 'K9 B9 O9', 'B6 B7 B8']);
     expect(new Set(after.map((set) => set.id)).size).toBe(3);
+  });
+
+  test('déplacer toute une combinaison ne change pas la table', () => {
+    expect(place(rules, start, tiles('O9 K9 B9'), { to: 'new' })).toBe(start);
   });
 
   test('prendre à une combinaison pour coller à une autre', () => {

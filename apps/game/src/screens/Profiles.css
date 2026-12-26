@@ -1,0 +1,6 @@
+.profiles form, .profiles section { display: grid; gap: 8px; justify-items: start; width: 100%; padding: 16px; border-radius: 14px; background: var(--surface); }
+.profiles label[for] { font-weight: 700; }
+.profiles input[type='text'] { width: min(100%, 320px); min-height: 48px; padding: 0 12px; border: 2px solid var(--ink); border-radius: 10px; background: var(--page); color: var(--ink); }
+.profiles .button { border: 0; cursor: pointer; }
+.profiles .sure { display: flex; flex-wrap: wrap; gap: 10px; }
+.profiles .sure p { width: 100%; font-weight: 700; }

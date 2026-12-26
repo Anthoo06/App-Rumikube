@@ -4,7 +4,7 @@ import { translate, type Language } from '../i18n';
 import { useLanguage } from '../useText';
 import './Tile.css';
 
-/** Un symbole par couleur : la couleur seule ne suffit jamais. */
+/** Un symbole par couleur, visible en mode daltonien. */
 const SYMBOLS: Record<Color, ReactNode> = {
   K: <rect x="2" y="2" width="16" height="16" />,
   R: <circle cx="10" cy="10" r="9" />,
@@ -19,7 +19,7 @@ export function tileName(language: Language, kind: TileKind): string {
   return translate(language, 'tile.label', { number: face.number, color: translate(language, `color.${face.color}`) });
 }
 
-export type TileMark = 'new' | 'last';
+export type TileMark = 'new' | 'last' | 'drawn';
 
 interface TileProps {
   kind: TileKind;

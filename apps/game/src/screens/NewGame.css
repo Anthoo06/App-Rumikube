@@ -1,0 +1,10 @@
+.new-game { display: grid; gap: 24px; width: 100%; }
+.new-game .bots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+.new-game .bot { display: grid; gap: 6px; min-width: 0; margin: 0; padding: 14px 16px; border: 0; border-radius: 14px; background: var(--surface); }
+.new-game .bot legend { float: left; padding: 0; font-weight: 700; }
+.new-game .bot input { width: 100%; height: 44px; margin: 0; accent-color: var(--ink); }
+.new-game select { min-height: 44px; padding: 0 12px; border: 2px solid var(--ink); border-radius: 10px; background: var(--page); color: var(--ink); font: inherit; }
+.new-game summary { min-height: 44px; padding: 8px 0; font-weight: 700; cursor: pointer; }
+.new-game details[open] { display: grid; gap: 20px; }
+.new-game details .choice { margin-top: 12px; }
+.new-game .button { justify-self: start; border: 0; font-size: 19px; min-height: 56px; padding: 8px 36px; cursor: pointer; }
