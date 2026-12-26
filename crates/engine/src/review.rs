@@ -137,6 +137,10 @@ impl Review {
             while rematch.deals() < most && !rematch.done() {
                 rematch.run(2, threads);
                 let (gap, error) = rematch.requested_gap();
+                // Une erreur évidente n'a pas besoin de plus de preuves.
+                if rematch.deals() >= 80 && gap > 2.0 * PROOF * error {
+                    break;
+                }
                 // Inutile de continuer si l'écart est sans doute négligeable.
                 if gap + 1.0 * error < INACCURACY {
                     break;
