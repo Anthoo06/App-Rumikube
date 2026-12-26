@@ -9,6 +9,8 @@ import { useSavedGame } from '../storage/hooks';
 import { GameTable } from '../table/GameTable';
 import type { TurnStart } from '../table/turn';
 import { faceOfPlayer } from '../ui/Avatar';
+import { Icon } from '../ui/Icon';
+import { PageHeader } from '../ui/PageHeader';
 import { useCore } from '../useCore';
 import { useText } from '../useText';
 
@@ -25,8 +27,7 @@ export function AnalysisScreen() {
   if (game === null) {
     return (
       <main className="page">
-        <nav><a className="button quiet" href={hrefOf('home')}>{text('app.back')}</a></nav>
-        <h1 tabIndex={-1}>{text('analysis.title')}</h1>
+        <PageHeader title={text('analysis.title')} />
         <p>{text('analysis.missing')}</p>
       </main>
     );
@@ -90,16 +91,15 @@ function RecordAnalysis({ core, id, record, index }: { core: CoreApi; id: string
         rules={core}
         start={start}
         myTurn={step === 0}
-        idle={text('analysis.idle')}
         opponents={state.seats.flatMap((seat, i) => (i === player ? [] : [{
-          name: seat.name, face: faceOfPlayer(seat), tiles: state.racks[i]!.length, ...(seat.kind === 'bot' ? { level: seat.level } : {}),
+          name: seat.name, face: faceOfPlayer(seat), tiles: state.racks[i]!.length,
         }]))}
         poolCount={state.pool.length}
         lastTiles={lastTiles}
         drawn={NOTHING}
         menu={(
-          <a className="menu-button" href={hrefOf('history')} aria-label={text('history.title')} title={text('history.title')}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+          <a className="round" href={hrefOf('history')} aria-label={text('history.title')} title={text('history.title')}>
+            <Icon name="back" />
           </a>
         )}
         playLabel={text('analysis.try')}

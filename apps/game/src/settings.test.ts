@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { appearanceOf, DEFAULT_SETTINGS, readSettings } from './settings';
+import { DEFAULT_SETTINGS, readSettings } from './settings';
 
 describe('readSettings', () => {
   test('relit des réglages valides', () => {
@@ -16,10 +16,8 @@ describe('readSettings', () => {
   });
 });
 
-test('les tuiles suivent le thème, sauf choix contraire', () => {
-  expect(appearanceOf(DEFAULT_SETTINGS)).toEqual({ theme: 'cafe', tiles: 'ivory' });
-  expect(appearanceOf({ ...DEFAULT_SETTINGS, theme: 'papier' }).tiles).toBe('paper');
-  expect(appearanceOf({ ...DEFAULT_SETTINGS, theme: 'papier', tiles: 'candy' }).tiles).toBe('candy');
+test('par défaut, ce sont les nombres qui sont colorés', () => {
+  expect(DEFAULT_SETTINGS.tiles).toBe('numbers');
 });
 
 test('un ancien thème redonne celui par défaut', () => {

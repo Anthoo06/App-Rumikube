@@ -54,7 +54,9 @@ function Save-Screen {
 }
 
 try {
+  Invoke-Button (Wait-For 'accueil : Réglages' { param($all) Find-Button $all 'R.glages|Settings' })
   Wait-For "le moteur natif répond, contrôle $check" { param($all) $all | Where-Object { $_.Current.Name -match "(Moteur natif|Native engine) .*$check" } } | Out-Null
+  Invoke-Button (Wait-For 'réglages : Accueil' { param($all) Find-Button $all 'Accueil|Home' })
   Invoke-Button (Wait-For 'accueil : Jouer' { param($all) Find-Button $all 'Jouer|Play' })
   Invoke-Button (Wait-For 'réglages de la partie : Commencer' { param($all) Find-Button $all 'Commencer|Start' })
   $draw = Wait-For "c'est mon tour" { param($all) Find-Button $all 'Piocher|Draw' }

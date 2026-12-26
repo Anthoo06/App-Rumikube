@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { useCurrentGame } from '../game/current';
-import { hrefOf } from '../router';
 import { useActiveProfile, useProfiles } from '../storage/hooks';
 import { storage, type Profile } from '../storage/storage';
 import { Choice } from '../ui/Choice';
+import { PageHeader } from '../ui/PageHeader';
 import { useText } from '../useText';
 import './Profiles.css';
 
@@ -29,8 +29,7 @@ export function Profiles() {
 
   return (
     <main className="page profiles">
-      <nav><a className="button quiet" href={hrefOf('home')}>{text('app.back')}</a></nav>
-      <h1 tabIndex={-1}>{text('profiles.title')}</h1>
+      <PageHeader title={text('profiles.title')} />
       {profiles === null ? <p role="alert">{text('storage.error')}</p> : null}
       {profiles && active ? (
         <>

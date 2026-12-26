@@ -7,6 +7,7 @@ import { hrefOf } from '../router';
 import { useSavedMatch } from '../storage/hooks';
 import { Avatar, faceOfPlayer } from '../ui/Avatar';
 import { Choice } from '../ui/Choice';
+import { PageHeader } from '../ui/PageHeader';
 import { useText } from '../useText';
 import './NewGame.css';
 
@@ -42,8 +43,7 @@ export function NewGame() {
 
   return (
     <main className="page">
-      <nav><a className="button quiet" href={hrefOf('home')}>{text('app.back')}</a></nav>
-      <h1 tabIndex={-1}>{text('new.title')}</h1>
+      <PageHeader title={text('new.title')} />
       <form className="new-game" onSubmit={onSubmit}>
         <Choice
           name="count"
@@ -56,17 +56,21 @@ export function NewGame() {
           {setup.bots.map((bot, i) => (
             <fieldset key={i} className="bot card">
               <legend><Avatar face={faceOfPlayer({ kind: 'bot', name: BOT_NAMES[i]! })} /> {BOT_NAMES[i]}</legend>
-              <label htmlFor={`level-${i}`}>{text('new.level', { level: bot.level, name: text(`level.${bot.level}` as TextKey) })}</label>
+              <label htmlFor={`level-${i}`}>{text(`level.${bot.level}` as TextKey)}</label>
               <input id={`level-${i}`} type="range" min={0} max={MAX_LEVEL} value={bot.level} onChange={(e) => setBot(i, { level: Number(e.target.value) })} />
-              <label htmlFor={`persona-${i}`}>{text('new.persona')}</label>
-              <select id={`persona-${i}`} value={bot.persona} onChange={(e) => setBot(i, { persona: PERSONAS[e.target.selectedIndex]! })}>
-                {PERSONAS.map((persona) => <option key={persona} value={persona}>{text(`persona.${persona}`)}</option>)}
-              </select>
             </fieldset>
           ))}
         </div>
         <details>
           <summary>{text('new.options')}</summary>
+          {setup.bots.map((bot, i) => (
+            <p key={i} className="persona">
+              <label htmlFor={`persona-${i}`}>{BOT_NAMES[i]}</label>
+              <select id={`persona-${i}`} value={bot.persona} onChange={(e) => setBot(i, { persona: PERSONAS[e.target.selectedIndex]! })}>
+                {PERSONAS.map((persona) => <option key={persona} value={persona}>{text(`persona.${persona}`)}</option>)}
+              </select>
+            </p>
+          ))}
           {rule('format', 'new.format', (value) => text(`new.format.${value}`))}
           {rule('openingPoints', 'new.opening', String)}
           {rule('turnSeconds', 'new.time', (seconds) => (seconds === null ? text('new.time.none') : text('new.time.seconds', { seconds })))}

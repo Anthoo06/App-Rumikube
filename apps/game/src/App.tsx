@@ -8,7 +8,7 @@ import { NewGame } from './screens/NewGame';
 import { PracticeTable } from './screens/PracticeTable';
 import { Profiles } from './screens/Profiles';
 import { SettingsScreen } from './screens/SettingsScreen';
-import { appearanceOf, useSettings } from './settings';
+import { useSettings } from './settings';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import { useLanguage, useText } from './useText';
 
@@ -20,7 +20,7 @@ const SCREENS: Record<Route, () => React.JSX.Element | null> = {
 function usePageAttributes() {
   const settings = useSettings();
   const language = useLanguage();
-  const { theme, tiles } = appearanceOf(settings);
+  const { theme, tiles } = settings;
 
   useLayoutEffect(() => {
     const root = document.documentElement;

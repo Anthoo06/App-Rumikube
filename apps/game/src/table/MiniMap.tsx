@@ -19,12 +19,11 @@ export function MiniMap({ camera, table, places, isAnimated }: { camera: CameraC
   const all = around([view, ...sets.map(({ rect }) => rect)])!;
   const shape = ({ left, top, right, bottom }: Rect) => ({ x: left, y: top, width: right - left, height: bottom - top });
   return (
-    <button type="button" className="minimap" onClick={() => camera.showAll(isAnimated())}>
+    <button type="button" className="minimap" aria-label={text('table.showAll')} title={text('table.showAll')} onClick={() => camera.showAll(isAnimated())}>
       <svg viewBox={`${all.left} ${all.top} ${all.right - all.left} ${all.bottom - all.top}`} aria-hidden="true">
         {sets.map(({ id, rect }) => <rect key={id} {...shape(rect)} rx="0.3" />)}
         <rect className="seen" {...shape(view)} vectorEffect="non-scaling-stroke" />
       </svg>
-      {text('table.showAll')}
     </button>
   );
 }

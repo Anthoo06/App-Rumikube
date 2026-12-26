@@ -102,11 +102,11 @@ test('une tuile posée revient en main, une tuile de la table non', async ({ pag
   expect(await sets(page)).not.toContain('O1');
   await pull(page, tile(page, 'B4'), UP, await middle(rack(page)));
   expect(await sets(page)).toContain('B1 B2 B3 B4');
-  await expect(page.getByRole('status')).toContainText('ne peut pas revenir en main');
+  await expect(page.getByRole('status')).toContainText('Cette tuile reste sur la table');
 });
 
 test('un tour complet sans aucun bouton de manipulation', async ({ page }) => {
-  await expect(page.getByRole('button', { name: 'Valider' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Valider' })).toHaveCount(0);
   // B7, B8 et le joker : touchés, puis tirés ensemble.
   for (const name of ['B7', 'B8', 'J']) await tile(page, name).click();
   await pull(page, tile(page, 'B8'), UP, await emptySpot(page));
@@ -114,10 +114,9 @@ test('un tour complet sans aucun bouton de manipulation', async ({ page }) => {
   // R9 rejoint le groupe de 9.
   await pull(page, tile(page, 'R9'), UP, await beside(tile(page, 'O9')));
   expect((await sets(page)).some((set) => set.split(' ').sort().join(' ') === 'B9 K9 O9 R9')).toBe(true);
-  await expect(page.getByRole('status')).toHaveText('Tout est bon, tu peux valider.');
   await page.getByRole('button', { name: 'Valider' }).click();
   await expect(rack(page).getByRole('button')).toHaveCount(10);
-  await expect(page.getByRole('button', { name: 'Annuler' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Annuler' })).toHaveCount(0);
 });
 
 test('un tour complet au clavier', async ({ page }) => {
