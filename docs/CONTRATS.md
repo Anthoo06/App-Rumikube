@@ -345,7 +345,10 @@ Précisions :
 
 - Une limite de temps rend un résultat dépendant de la machine. Les bots utilisent donc un nombre fixe de simulations : même vue, même niveau et même graine donnent le même coup.
 - Le moteur renvoie des codes (`Reason`), jamais de phrases. L'application les traduit.
-- Une finale (`win-endgame`) se joue avec `analyze` et `botMove` ; `checkPuzzle` ne sert pas pour ce type.
+- Une finale (`win-endgame`) se joue avec `gameFromPosition` puis, pour l'adversaire, le premier coup d'`analyze({ mode: 'open', state })`, qui est exact. `checkPuzzle` ne sert pas pour ce type. **Réussie si le joueur gagne.** Le joueur voit la main adverse.
+- **Tuiles hors jeu** : si `poolCount` vaut 0 et que toutes les mains sont connues, les tuiles absentes de la position ne comptent pas. Seules les finales composées s'en servent.
+- **`memory`** : `position` est celle d'avant `history`, sans aucune main connue, pour ne pas donner la réponse.
+- **`best-move`** : une seule réponse est acceptée, et le moteur ne propose l'exercice que si elle est nettement la meilleure.
 
 ## 4. Elo : `packages/rating`
 

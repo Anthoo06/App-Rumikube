@@ -3,7 +3,8 @@
 
 use rumikube_core::*;
 use rumikube_engine::{
-    Analysis, AnalysisInput, Depth, Review, Solver, best_play, bot_move, levels, tile_odds,
+    Analysis, AnalysisInput, Depth, GameReview, Puzzle, PuzzleAnswer, PuzzleRequest, Review, Solver,
+    best_play, bot_move, check_puzzle, generate_puzzle, levels, puzzles_from_review, tile_odds,
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -76,6 +77,17 @@ enum Request {
     /// Analyse une action de plus. Rend le bilan à la fin, et le travail est alors terminé.
     ReviewStep {
         id: u32,
+    },
+    GeneratePuzzle {
+        request: PuzzleRequest,
+    },
+    CheckPuzzle {
+        puzzle: Puzzle,
+        answer: PuzzleAnswer,
+    },
+    PuzzlesFromReview {
+        record: GameRecord,
+        review: GameReview,
     },
     /// Oublie une analyse ou un bilan.
     StopJob {
@@ -186,6 +198,9 @@ fn handle(request: Request) -> Result<Value, String> {
             jobs(|_, running| running.insert(id, Job::Review(review)));
             json!({ "progress": progress })
         }
+        Request::GeneratePuzzle { request } => json!(generate_puzzle(&request)?),
+        Request::CheckPuzzle { puzzle, answer } => json!(check_puzzle(&puzzle, &answer)?),
+        Request::PuzzlesFromReview { record, review } => json!(puzzles_from_review(&record, &review)?),
         Request::StopJob { id } => json!(jobs(|_, running| running.remove(&id)).is_some()),
         Request::BestPlay { view } => {
             check_view(&view)?;

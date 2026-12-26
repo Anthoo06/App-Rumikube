@@ -6,7 +6,7 @@
 use crate::{
     Analysis, AnalysisInput, Counts, EngineMove, LevelInfo, Problem, Solver, Weights, most_tiles, plan_move,
 };
-use rumikube_core::{Persona, PlayerView, Rng, TableSet, TileId, arrange_set};
+use rumikube_core::{Action, Persona, PlayerView, Rng, TableSet, TileId, arrange_set};
 
 pub const LEVELS: u8 = 21;
 
@@ -76,9 +76,15 @@ impl Skill {
             _ => (Everything, 0.0),
         };
         let taste = Taste { big_first: level >= 5, hold_joker: level >= 7, plan_ahead: level >= 12 };
-        Skill { vision, miss, taste, deals: 0 }
+        // Les autres niveaux ne simulent pas.
+        let deals =
+            [20, 40, 60, 100, 140, 200].get(usize::from(level).wrapping_sub(15)).copied().unwrap_or(0);
+        Skill { vision, miss, taste, deals }
     }
 }
+
+/// Chances de victoire qu'un bot fort sacrifie à son caractère.
+const STYLE_COST: f64 = 0.015;
 
 pub fn levels() -> Vec<LevelInfo> {
     let info = |level| LevelInfo {
@@ -116,18 +122,25 @@ pub fn play_with(
     seed: &str,
 ) -> EngineMove {
     let mut rng = Rng::from_text(&format!("{seed}/{}/{}", view.me, view.turn));
-    if skill.deals > 0
-        && let Ok(mut analysis) =
-            Analysis::new(&AnalysisInput::Player { view: view.clone() }, 1, &[], rng.next_u64())
-    {
-        analysis.decide(skill.deals);
-        return analysis.best();
-    }
-    choose(solver, view, skill, persona, &mut rng).unwrap_or(if view.pool_count > 0 {
+    let styled = choose(solver, view, skill, persona, &mut rng).unwrap_or(if view.pool_count > 0 {
         EngineMove::Draw
     } else {
         EngineMove::Pass
-    })
+    });
+    if skill.deals == 0 {
+        return styled;
+    }
+    let input = AnalysisInput::Player { view: view.clone() };
+    // Le coup de son caractère est simulé avec les autres, et joué s'il ne coûte presque rien.
+    let include = match &styled {
+        _ if persona == Persona::Balanced => vec![],
+        EngineMove::Play { table, .. } => vec![Action::Play { table: table.clone() }],
+        EngineMove::Draw => vec![Action::Draw],
+        EngineMove::Pass => vec![Action::Pass],
+    };
+    let Ok(mut analysis) = Analysis::new(&input, 1, &include, rng.next_u64()) else { return styled };
+    analysis.decide(skill.deals);
+    if include.is_empty() || analysis.requested_gap().0 > STYLE_COST { analysis.best() } else { styled }
 }
 
 fn choose(
@@ -190,7 +203,7 @@ fn choose(
 }
 
 #[derive(Clone)]
-struct Hand<'a> {
+pub(crate) struct Hand<'a> {
     table: &'a [TableSet],
     rack: &'a [TileId],
     counts: Counts,
@@ -199,7 +212,7 @@ struct Hand<'a> {
 }
 
 impl<'a> Hand<'a> {
-    fn new(view: &'a PlayerView) -> Self {
+    pub(crate) fn new(view: &'a PlayerView) -> Self {
         let opened = view.opened[usize::from(view.me)];
         Hand {
             table: &view.table,
@@ -214,13 +227,13 @@ impl<'a> Hand<'a> {
         Problem { required, optional: self.counts, weights, min_points: self.min_points, habits: None }
     }
 
-    fn build(&self, solver: &mut Solver, played: Counts) -> Option<EngineMove> {
+    pub(crate) fn build(&self, solver: &mut Solver, played: Counts) -> Option<EngineMove> {
         let tiles = played.pick(self.rack);
         plan_move(solver, self.table, &tiles, self.min_points)
     }
 
     /// Meilleures tuiles à poser selon ces poids, avec ce que le bot sait voir. `None` si rien ne vaut le coup.
-    fn see(&self, solver: &mut Solver, vision: Vision, weights: &Weights) -> Option<Counts> {
+    pub(crate) fn see(&self, solver: &mut Solver, vision: Vision, weights: &Weights) -> Option<Counts> {
         let solution = if !self.opened {
             solver.solve(&self.problem(Counts::EMPTY, weights))
         } else {

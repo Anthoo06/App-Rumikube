@@ -12,6 +12,8 @@ pub struct Spot {
     pub me: usize,
     /// Mains connues des autres joueurs ; `None` pour une main cachée.
     pub known: Vec<Option<Counts>>,
+    /// Les mêmes mains, tuile par tuile ; vide pour une main cachée.
+    pub known_tiles: Vec<Vec<TileId>>,
     pub rack_counts: Vec<u8>,
     pub opened: Vec<bool>,
     /// Tuiles dont on ignore la place, pioche comprise.
@@ -116,8 +118,13 @@ impl Spot {
         if seen.len() != total {
             return Err("une tuile est présente deux fois".into());
         }
-        let hidden: Vec<TileKind> = TileId::all().filter(|t| !seen.contains(t)).map(|t| t.kind()).collect();
+        let mut hidden: Vec<TileKind> =
+            TileId::all().filter(|t| !seen.contains(t)).map(|t| t.kind()).collect();
         let secret: usize = racks.iter().filter_map(|r| r.as_ref().err()).map(|n| usize::from(*n)).sum();
+        // Finale composée : tout est visible, le reste est hors jeu.
+        if pool == 0 && racks.iter().all(|r| r.is_ok()) {
+            hidden.clear();
+        }
         if secret + usize::from(pool) != hidden.len() {
             return Err(format!(
                 "{} tuiles manquent à l'appel, {} annoncées",
@@ -135,6 +142,7 @@ impl Spot {
             rack,
             me,
             known: racks.iter().map(|r| r.as_ref().ok().map(Counts::of)).collect(),
+            known_tiles: racks.into_iter().map(|r| r.unwrap_or_default()).collect(),
             rack_counts,
             opened: opened.iter().map(|o| *o || config.opening_points == 0).collect(),
             hidden,

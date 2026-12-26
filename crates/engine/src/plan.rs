@@ -22,6 +22,17 @@ pub fn plan_move(
     Some(EngineMove::Play { tiles: played.to_vec(), table: arranged, steps })
 }
 
+/// Une table valide avec `played`, sans chercher à la changer le moins possible : un seul calcul.
+pub(crate) fn quick_table(
+    solver: &mut Solver,
+    table: &[TableSet],
+    played: &[TileId],
+    min_points: u8,
+) -> Option<Vec<TableSet>> {
+    let released: Vec<usize> = if min_points > 0 { vec![] } else { (0..table.len()).collect() };
+    arrange(solver, table, &released, played, min_points)
+}
+
 /// Tables possibles en modifiant le moins de combinaisons, avec leur nombre d'étapes.
 fn choices(
     solver: &mut Solver,
