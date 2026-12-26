@@ -65,3 +65,8 @@ p { margin: 0; max-width: 60ch; }
 .page summary { display: inline-flex; align-items: center; min-height: 46px; padding: 0 18px; border-radius: var(--radius); background: var(--btn-bg); color: var(--btn-ink); box-shadow: var(--btn-shadow); font-weight: 700; cursor: pointer; }
 .page summary::after { content: ''; width: 9px; height: 9px; margin: -5px 0 0 12px; border: solid currentColor; border-width: 0 2.5px 2.5px 0; rotate: 45deg; }
 .page details[open] summary::after { margin-top: 5px; rotate: 225deg; }
+
+.backup { display: flex; flex-wrap: wrap; gap: 12px; }
+.backup > :is(h2, p) { width: 100%; margin: 0; }
+.backup .button { display: inline-flex; align-items: center; gap: 10px; }
+.backup svg { width: 22px; height: 22px; }

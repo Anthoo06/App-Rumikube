@@ -286,3 +286,62 @@ test('la progression rend toutes les parties du profil, leurs bilans et ses exer
   expect(found.attempts).toMatchObject([{ correct: true, rating: 1250, after: 1010 }]);
   expect(found.puzzles).toEqual({ rating: 1010, games: 1 });
 });
+
+// Sauvegarde
+
+const everything = async (from: Storage) => {
+  const { profiles, games, currentGame, reviews, attempts, puzzleRatings, keptPuzzles, lessons, activeProfile } = await from.backup();
+  return { profiles, games, currentGame, reviews, attempts, puzzleRatings, keptPuzzles, lessons, activeProfile };
+};
+/** Un joueur avec un peu de tout. */
+async function fill(name: string): Promise<string> {
+  const { id } = await storage.addProfile(name);
+  await save(id, finish(start({}, `${name}-1`)));
+  await storage.setFavorite(`${name}-1:1`, true);
+  await storage.saveReview(`${name}-1:1`, { turns: [], accuracy: [80, 0], winRateCurve: [[0.5, 0.5]], luck: [0, 0] });
+  await save(id, act(start({}, `${name}-2`), { type: 'draw' }));
+  await storage.saveAttempt(id, { ...attempt, themes: ['opening'] }, { rating: 1012, games: 1 }, { id: 'p9' } as Puzzle);
+  await storage.finishLesson(id, 'basics');
+  return id;
+}
+
+test('exporter puis importer sur un autre appareil ne perd rien', async () => {
+  const mine = await fill('Anna');
+  await fill('Zoé');
+  await storage.selectProfile(mine);
+  const file = JSON.stringify(await storage.backup());
+
+  const other = new Storage(`essai-${crypto.randomUUID()}`, () => time++);
+  await other.ensureProfile(); // le profil vide créé à la première ouverture disparaît
+  expect(await other.restore(file)).toBe(true);
+  expect(await everything(other)).toEqual(await everything(storage));
+  // Une seconde fois ne double rien.
+  expect(await other.restore(file)).toBe(true);
+  expect(await everything(other)).toEqual(await everything(storage));
+  await other.delete();
+});
+
+test('importer ajoute sans rien effacer ni reculer', async () => {
+  const id = await fill('Anna');
+  const old = JSON.stringify(await storage.backup());
+  await save(id, finish(start({}, 'plus-tard')));
+  await storage.renameProfile(id, 'Anna B.');
+  await storage.saveAttempt(id, { ...attempt, themes: ['opening'], puzzleId: 'p2' }, { rating: 1030, games: 2 });
+  await storage.finishLesson(id, 'moves');
+  const before = await everything(storage);
+  expect(await storage.restore(old)).toBe(true);
+  expect(await everything(storage)).toEqual(before);
+});
+
+test('un fichier étranger ou abîmé ne change rien', async () => {
+  await fill('Anna');
+  const before = await everything(storage);
+  const good = await storage.backup();
+  for (const text of ['', '{', 'null', '[]', '{"app":"autre"}', JSON.stringify({ ...good, version: 99 }), JSON.stringify({ ...good, games: 3 })]) {
+    expect(await storage.restore(text)).toBe(false);
+  }
+  // Une ligne abîmée est laissée de côté, le reste passe.
+  const { games, ...rest } = good;
+  expect(await storage.restore(JSON.stringify({ ...rest, games: [{ id: 'x' }, null, ...games] }))).toBe(true);
+  expect(await everything(storage)).toEqual(before);
+});

@@ -39,8 +39,10 @@ def wait_for(what: str, found, seconds: int = 90):
             return result
         time.sleep(1.5)
     print("Dernier écran :\n" + "\n".join(filter(None, map(name_of, read_screen()))))
+    # Si l'application s'est fermée, Android en garde la raison.
+    print(adb("shell", "dumpsys", "activity", "exit-info", "fr.rumikube.jeu").decode(errors="replace")[:1500])
     log = adb("logcat", "-d").decode(errors="replace").splitlines()
-    print("\n".join([line for line in log if re.search("rumikube|chromium|AndroidRuntime", line, re.I)][-40:]))
+    print("\n".join([line for line in log if re.search("rumikube|chromium|FATAL|DEBUG  ", line, re.I)][-60:]))
     sys.exit(f"Pas trouvé : {what}")
 
 
@@ -81,7 +83,7 @@ def main() -> None:
     wait_for(f"le moteur natif répond, contrôle {CHECK}", scrolling(lambda nodes: any(
         re.search(rf"(Moteur natif|Native engine) .*{CHECK}", name_of(node)) for node in nodes)))
     adb("shell", "input", "keyevent", "KEYCODE_BACK")
-    tap(wait_for("accueil : Jouer", button("Jouer|Play")))
+    tap(wait_for("retour à l'accueil : Jouer", button("Jouer|Play")))
     tap(wait_for("réglages de la partie : Commencer", scrolling(button("Commencer|Start"))))
 
     draw = button("Piocher|Draw")

@@ -15,7 +15,7 @@ const openSettings = async (page: Page) => {
 
 test('le moteur Rust répond', async ({ page }) => {
   await openSettings(page);
-  await expect(page.getByRole('status')).toHaveText(`Moteur web 0.1.0, contrôle ${selfTest}`);
+  await expect(page.locator('footer').getByRole('status')).toHaveText(`Moteur web 0.1.0, contrôle ${selfTest}`);
 });
 
 test('le bouton retour ramène à l’accueil', async ({ page }) => {
@@ -51,7 +51,7 @@ test('rien ne dépasse en largeur et tout se touche au doigt', async ({ page }) 
   await openSettings(page);
   await page.getByRole('radio', { name: 'Grande' }).check();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-  const small = await page.locator('a, button, input').evaluateAll((all) =>
+  const small = await page.locator('a, button, input:not([hidden])').evaluateAll((all) =>
     all.map((e) => e.getBoundingClientRect()).filter((r) => r.width < 44 || r.height < 44).length);
   expect(small).toBe(0);
 });

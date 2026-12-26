@@ -1,6 +1,7 @@
 import { JOKER_KIND, kindOf, tileId } from '@rumikube/bridge';
 import type { TextKey } from '../i18n';
 import { SETTING_NAMES, useSettings, valuesOf, type SettingName } from '../settings';
+import { BackupButtons } from '../ui/BackupButtons';
 import { Choice } from '../ui/Choice';
 import { Tile } from '../ui/Tile';
 import { EngineStatus } from '../ui/EngineStatus';
@@ -33,6 +34,7 @@ export function SettingsScreen() {
         {PREVIEW.map((kind) => <Tile key={kind} kind={kind} />)}
       </section>
       {SETTING_NAMES.map(choice)}
+      <BackupButtons />
       <footer><EngineStatus /></footer>
     </main>
   );

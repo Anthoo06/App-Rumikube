@@ -434,4 +434,12 @@ export const en: Record<TextKey, string> = {
   'progress.levels': 'By level',
   'progress.faults': 'To improve',
   'progress.score': '{won} out of {played}',
+
+  'backup.title': 'Backup',
+  'backup.export': 'Export',
+  'backup.import': 'Import',
+  'backup.exported': 'Backup saved.',
+  'backup.imported': 'Games added.',
+  'backup.unreadable': 'This file is not a backup.',
+  'backup.failed': 'That did not work.',
 };

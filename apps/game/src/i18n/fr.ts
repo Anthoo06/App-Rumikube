@@ -432,6 +432,14 @@ export const fr = {
   'progress.levels': 'Par niveau',
   'progress.faults': 'À améliorer',
   'progress.score': '{won} sur {played}',
+
+  'backup.title': 'Sauvegarde',
+  'backup.export': 'Exporter',
+  'backup.import': 'Importer',
+  'backup.exported': 'Sauvegarde enregistrée.',
+  'backup.imported': 'Parties ajoutées.',
+  'backup.unreadable': 'Ce fichier n’est pas une sauvegarde.',
+  'backup.failed': 'Ça n’a pas marché.',
 } as const;
 
 export type TextKey = keyof typeof fr;

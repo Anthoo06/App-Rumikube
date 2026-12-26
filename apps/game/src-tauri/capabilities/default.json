@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "Droits de la fenêtre principale",
   "windows": ["main"],
-  "permissions": ["core:default", "rumikube:default"]
+  "permissions": ["core:default", "core:app:allow-exit", "rumikube:default", "dialog:allow-save", "fs:allow-write-text-file"]
 }

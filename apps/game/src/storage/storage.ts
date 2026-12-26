@@ -68,6 +68,46 @@ interface PuzzleRating { profileId: string; rating: RatingState }
 interface DoneLessons { profileId: string; done: LessonId[] }
 interface Setting { key: 'activeProfile'; value: string }
 
+/** Tout ce que les joueurs ont fait, pour passer d'un appareil à l'autre. Les réglages restent propres à chaque appareil. */
+export interface Backup {
+  app: 'rumikube';
+  version: 1;
+  activeProfile: string | undefined;
+  profiles: Profile[];
+  games: SavedGame[];
+  currentGame: CurrentGame[];
+  reviews: SavedReview[];
+  attempts: SavedAttempt[];
+  puzzleRatings: PuzzleRating[];
+  keptPuzzles: KeptPuzzle[];
+  lessons: DoneLessons[];
+}
+
+/** Ce qui rend une ligne importée utilisable. */
+const IS_ROW: { [Name in Exclude<keyof Backup, 'app' | 'version' | 'activeProfile'>]: (row: Backup[Name][number]) => boolean } = {
+  profiles: ({ id, name, createdAt }) => typeof id === 'string' && typeof name === 'string' && typeof createdAt === 'number',
+  games: (game) => typeof game.id === 'string' && typeof game.profileId === 'string' && typeof game.finishedAt === 'number' && isGame(game),
+  currentGame: ({ profileId, match, savedAt }) => typeof profileId === 'string' && typeof savedAt === 'number' && isMatch(match),
+  reviews: ({ id, review }) => typeof id === 'string' && isReview(review),
+  attempts: ({ profileId, at, puzzleId, themes }) => typeof profileId === 'string' && typeof at === 'number' && typeof puzzleId === 'string' && Array.isArray(themes),
+  puzzleRatings: ({ profileId, rating }) => typeof profileId === 'string' && Number.isFinite(rating?.rating) && Number.isInteger(rating.games),
+  keptPuzzles: ({ profileId, id, puzzle }) => typeof profileId === 'string' && typeof id === 'string' && typeof puzzle === 'object' && puzzle !== null,
+  lessons: ({ profileId, done }) => typeof profileId === 'string' && Array.isArray(done),
+};
+const ROW_NAMES = Object.keys(IS_ROW) as (keyof typeof IS_ROW)[];
+
+/** `null` si ce n'est pas une sauvegarde de l'application. Les lignes abîmées sont retirées. */
+function readBackup(text: string): Backup | null {
+  try {
+    const saved = JSON.parse(text) as Backup | null;
+    if (saved?.app !== 'rumikube' || saved.version !== 1 || !ROW_NAMES.every((name) => Array.isArray(saved[name]))) return null;
+    const rows = ROW_NAMES.map((name) => [name, (saved[name] as unknown[]).filter((row) => typeof row === 'object' && row !== null && IS_ROW[name](row as never))]);
+    return { ...saved, ...Object.fromEntries(rows) };
+  } catch {
+    return null;
+  }
+}
+
 /** Assez pour retrouver les erreurs à revoir, trois semaines plus tard. */
 const PAST = 2000;
 
@@ -263,6 +303,63 @@ export class Storage {
       const done = await this.lessons(profileId);
       if (!done.includes(id)) await this.#lessons.put({ profileId, done: [...done, id] });
     });
+  }
+
+  // Sauvegarde
+
+  backup(): Promise<Backup> {
+    return this.#db.transaction('r', this.#db.tables, async () => ({
+      app: 'rumikube',
+      version: 1,
+      activeProfile: (await this.activeProfile())?.id,
+      profiles: await this.profiles(),
+      games: await this.#games.toArray(),
+      currentGame: await this.#current.toArray(),
+      reviews: await this.#reviews.toArray(),
+      // Leur numéro n'a de sens que sur cet appareil.
+      attempts: (await this.#attempts.toArray()).map(({ id: _, ...attempt }: SavedAttempt & { id?: number }) => attempt),
+      puzzleRatings: await this.#puzzleRatings.toArray(),
+      keptPuzzles: await this.#kept.toArray(),
+      lessons: await this.#lessons.toArray(),
+    }));
+  }
+
+  /** Ajoute une sauvegarde sans rien effacer : à choisir, on garde le plus avancé. `false` si le fichier n'en est pas une. */
+  async restore(text: string): Promise<boolean> {
+    const saved = readBackup(text);
+    if (!saved) return false;
+    await this.#db.transaction('rw', this.#db.tables, async () => {
+      const mine = await this.backup();
+      /** Les lignes que cet appareil n'a pas encore. */
+      const missing = <Row>(theirs: Row[], ours: Row[], keyOf: (row: Row) => string): Row[] => {
+        const known = new Set(ours.map(keyOf));
+        return theirs.filter((row) => !known.has(keyOf(row)));
+      };
+      await this.#profiles.bulkAdd(missing(saved.profiles, mine.profiles, ({ id }) => id));
+      await this.#games.bulkAdd(missing(saved.games, mine.games, ({ id }) => id));
+      await this.#reviews.bulkAdd(missing(saved.reviews, mine.reviews, ({ id }) => id));
+      await this.#kept.bulkAdd(missing(saved.keptPuzzles, mine.keptPuzzles, ({ profileId, id }) => `${profileId} ${id}`));
+      await this.#attempts.bulkAdd(missing(saved.attempts, mine.attempts, ({ profileId, at, puzzleId }) => `${profileId} ${at} ${puzzleId}`));
+      for (const row of saved.currentGame) {
+        // Une partie en cours plus ancienne que ce qui s'est joué ici est dépassée.
+        const latest = Math.max(0, ...[...mine.currentGame.map(({ profileId, savedAt: at }) => ({ profileId, at })), ...mine.games.map(({ profileId, finishedAt: at }) => ({ profileId, at }))]
+          .filter(({ profileId }) => profileId === row.profileId).map(({ at }) => at));
+        if (row.savedAt > latest) await this.#current.put(row);
+      }
+      for (const row of saved.puzzleRatings) {
+        if (row.rating.games > ((await this.#puzzleRatings.get(row.profileId))?.rating.games ?? 0)) await this.#puzzleRatings.put(row);
+      }
+      for (const { profileId, done } of saved.lessons) await this.#lessons.put({ profileId, done: [...new Set([...await this.lessons(profileId), ...done])] });
+
+      // Le profil vide créé à la première ouverture ne sert plus à rien.
+      const isUsed = (id: string) => [mine.games, mine.currentGame, mine.attempts, mine.lessons].some((rows) => rows.some(({ profileId }) => profileId === id));
+      const empty = mine.profiles.filter(({ id, name }) => name === '' && !isUsed(id) && !saved.profiles.some((profile) => profile.id === id));
+      if (saved.profiles.length === 0 || empty.length === 0) return;
+      await this.#profiles.bulkDelete(empty.map(({ id }) => id));
+      const active = saved.profiles.find(({ id }) => id === saved.activeProfile) ?? saved.profiles[0]!;
+      if (empty.some(({ id }) => id === mine.activeProfile)) await this.selectProfile(active.id);
+    });
+    return true;
   }
 
   #attemptsOf(profileId: string) {
