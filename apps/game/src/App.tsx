@@ -30,10 +30,10 @@ function usePageAttributes() {
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.lang = language;
-    Object.assign(root.dataset, { theme, tiles, tileSize: settings.tileSize, motion: settings.motion });
+    Object.assign(root.dataset, { theme, tiles, tileSize: settings.tileSize, symbols: settings.symbols, motion: settings.motion });
     const page = getComputedStyle(root).getPropertyValue('--page').trim();
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', page);
-  }, [language, theme, tiles, settings.tileSize, settings.motion]);
+  }, [language, theme, tiles, settings.tileSize, settings.symbols, settings.motion]);
 }
 
 export function App() {

@@ -37,6 +37,20 @@ async function gesture(page: Page, ...paths: Point[][]) {
   await send('touchEnd', []);
 }
 
+/** Promène le plateau : à deux doigts, ou avec le bouton du milieu. */
+async function pan(page: Page, from: Point, to: Point) {
+  if (isTouch()) {
+    const middle = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
+    const path = (dx: number) => [from, middle, to].map(({ x, y }) => ({ x: x + dx, y }));
+    return gesture(page, path(-25), path(25));
+  }
+  await still(page);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down({ button: 'middle' });
+  await page.mouse.move(to.x, to.y, { steps: 6 });
+  await page.mouse.up({ button: 'middle' });
+}
+
 /** Un point du fond, loin de toute combinaison. */
 async function emptyPoint(page: Page): Promise<Point> {
   const found = await page.evaluate(() => {
@@ -65,7 +79,7 @@ async function wayBelow(page: Page, set: Locator): Promise<Point> {
   const bottomOf = async () => Math.max(...await page.locator('.board [data-set]').evaluateAll((all) => all.map((e) => e.getBoundingClientRect().bottom)));
   const from = await emptyPoint(page);
   const extra = await bottomOf() - (area.y + area.height * 0.4);
-  if (extra > 0) await gesture(page, [from, { x: from.x, y: from.y - extra / 2 }, { x: from.x, y: from.y - extra }]);
+  if (extra > 0) await pan(page, from, { x: from.x, y: from.y - extra });
   const box = await boxOf(set);
   return { x: 15, y: await bottomOf() + 12 - box.y };
 }
@@ -117,11 +131,11 @@ test('une place choisie survit au tour suivant', async ({ page }) => {
   expect(await place()).toBe(moved);
 });
 
-test('glisser sur le fond promène, et le petit plan ramène', async ({ page }) => {
+test('deux doigts ou le bouton du milieu promènent, et le petit plan ramène', async ({ page }) => {
   await expect(showAll(page)).toHaveCount(0);
   const [from, before] = [await emptyPoint(page), await boxOf(setOf(page, 'R5'))];
   const far = await untilHidden(page);
-  await gesture(page, [from, { x: from.x, y: from.y - 60 }, { x: from.x + 20, y: from.y - far }]);
+  await pan(page, from, { x: from.x + 20, y: from.y - far });
   const after = await boxOf(setOf(page, 'R5'));
   expect(after.x - before.x).toBeCloseTo(20, 0);
   expect(after.y - before.y).toBeCloseTo(-far, 0);
@@ -138,9 +152,7 @@ test('zoomer garde sous les doigts ce que l’on regarde', async ({ page }) => {
   if (isTouch()) await gesture(page, [{ x: x - 20, y }, { x: x - 30, y }, { x: x - 40, y }], [{ x: x + 20, y }, { x: x + 30, y }, { x: x + 40, y }]);
   else {
     await page.mouse.move(x, y);
-    await page.keyboard.down('Control');
     await page.mouse.wheel(0, -200);
-    await page.keyboard.up('Control');
     await expect.poll(async () => (await boxOf(target)).width).toBeGreaterThan(before.width * 1.2);
   }
   const after = await boxOf(target);
@@ -159,18 +171,74 @@ test('un deuxième doigt annule la tuile tenue et zoome', async ({ page }) => {
   await expect(setOf(page, 'R5').getByRole('button')).toHaveCount(5);
 });
 
-test('à la souris, la molette promène', async ({ page }) => {
+test('Espace et glisser promènent, sans rien tirer ni choisir', async ({ page }) => {
   test.skip(isTouch(), 'souris');
+  await tile(page, 'K1').click();
+  await tile(page, 'K1').click();
   const before = await boxOf(setOf(page, 'R5'));
+  await page.keyboard.down(' ');
+  await gesture(page, [{ x: before.x + 80, y: before.y + 30 }, { x: before.x + 110, y: before.y + 70 }]);
+  await page.keyboard.up(' ');
+  const after = await boxOf(setOf(page, 'R5'));
+  expect([after.x - before.x, after.y - before.y]).toEqual([expect.closeTo(30, 0), expect.closeTo(40, 0)]);
+  await expect(page.locator('[aria-pressed="true"]')).toHaveCount(0);
+});
+
+/** Un tour complet autour de combinaisons. */
+async function circle(page: Page, ...sets: Locator[]) {
+  const boxes = await Promise.all(sets.map(boxOf));
+  const m = isTouch() ? 13 : 5;
+  const [left, top] = [Math.min(...boxes.map((b) => b.x)) - m, Math.min(...boxes.map((b) => b.y)) - m];
+  const [right, bottom] = [Math.max(...boxes.map((b) => b.x + b.width)) + m, Math.max(...boxes.map((b) => b.y + b.height)) + m];
+  await gesture(page, [{ x: left, y: top }, { x: right, y: top }, { x: right, y: bottom }, { x: left, y: bottom }]);
+}
+const chosen = (page: Page) => page.locator('.board [aria-pressed="true"]');
+
+test('un lasso choisit une combinaison isolée ; toucher le fond annule', async ({ page }) => {
+  const set = setOf(page, 'K7');
+  await moveSet(page, set, await wayBelow(page, set));
+  await still(page);
+  await moveSet(page, set, { x: 0, y: 30 });
+  await still(page);
+  await circle(page, set);
+  await expect(chosen(page)).toHaveCount(3);
   const { x, y } = await emptyPoint(page);
-  await page.mouse.move(x, y);
-  await page.mouse.wheel(0, 120);
-  await expect.poll(async () => (await boxOf(setOf(page, 'R5'))).y).toBeCloseTo(before.y - 120, 0);
+  if (isTouch()) await page.touchscreen.tap(x, y);
+  else await page.mouse.click(x, y);
+  await expect(chosen(page)).toHaveCount(0);
+});
+
+test('plusieurs combinaisons entourées se déplacent ensemble, sans se mélanger', async ({ page }) => {
+  test.skip(test.info().project.name === 'petit', 'pas assez de place pour entourer');
+  // Un peu d'air autour du plateau, puis tout entourer.
+  if (!isTouch()) {
+    const area = await boxOf(board(page));
+    await page.mouse.move(area.x + area.width / 2, area.y + area.height / 2);
+    await page.mouse.wheel(0, 200);
+  } else {
+    const { x, y } = await emptyPoint(page);
+    await gesture(page, [{ x: x - 60, y }, { x: x - 45, y }, { x: x - 35, y }], [{ x: x + 60, y }, { x: x + 45, y }, { x: x + 35, y }]);
+  }
+  const all = page.locator('.board [data-set]');
+  const spots = () => all.evaluateAll((sets) => sets.map((set) => [Number.parseFloat((set as HTMLElement).style.left), Number.parseFloat((set as HTMLElement).style.top)] as const));
+  const before = await spots();
+  await circle(page, ...await all.all());
+  await expect(chosen(page)).toHaveCount(await page.locator('.board [data-tile]').count());
+  const box = await boxOf(tile(page, 'R5'));
+  const start = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const lift = isTouch() ? box.height * 0.7 : 0;
+  await gesture(page, [start, { x: start.x, y: start.y + 15 }, { x: start.x + 20, y: start.y + 40 + lift }]);
+  await still(page);
+  const after = await spots();
+  const moves = after.map(([x, y], i) => [x - before[i]![0], y - before[i]![1]]);
+  expect(moves[0]![1]).toBeGreaterThan(20);
+  for (const move of moves) expect(move).toEqual([expect.closeTo(moves[0]![0]!, 0), expect.closeTo(moves[0]![1]!, 0)]);
+  await expect(setOf(page, 'R5').getByRole('button')).toHaveCount(5);
 });
 
 test('double toucher sur le fond montre tout', async ({ page }) => {
   const from = await emptyPoint(page);
-  await gesture(page, [from, { x: from.x, y: from.y - 60 }, { x: from.x, y: from.y - (await untilHidden(page)) }]);
+  await pan(page, from, { x: from.x, y: from.y - (await untilHidden(page)) });
   await expect(showAll(page)).toBeVisible();
   const { x, y } = await emptyPoint(page);
   if (isTouch()) {

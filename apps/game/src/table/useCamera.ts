@@ -1,13 +1,15 @@
-// Se promener et zoomer sur le plateau. Un doigt sur le fond promène, deux doigts zooment.
+// Se promener et zoomer : à deux doigts, ou à la souris avec la molette, le bouton du milieu
+// ou Espace. Un seul doigt sert aux tuiles : voir useDrag et lasso.
 import { useEffect, useLayoutEffect, useState, type RefObject } from 'react';
 import { clamp, fit, reveal, viewOf, zoomAt, type Camera, type Size } from './camera';
-import { grabAt } from './grab';
 import { contains, type Point, type Rect } from './places';
 
 /** Largeur des tuiles dans le plateau, avant le zoom. */
 export const WORLD_TILE = 48;
 const THRESHOLD = 6;
-const WHEEL_ZOOM = 0.0025;
+const WHEEL_ZOOM = 0.0018;
+/** Pincer un pavé tactile arrive comme une molette, avec Ctrl et de petits pas. */
+const TRACKPAD_ZOOM = 0.01;
 
 const transformOf = ({ x, y, size }: Camera) => `scale(${size / WORLD_TILE}) translate(${-x * WORLD_TILE}px, ${-y * WORLD_TILE}px)`;
 
@@ -21,6 +23,8 @@ export class CameraControl {
   #world: HTMLElement | null = null;
   /** L'étendue des combinaisons. */
   content: Rect | null = null;
+  /** Espace est enfoncé : la souris promène au lieu de tirer. */
+  isPanKeyDown = false;
 
   /** `size` : largeur de tuile confortable, jamais dépassée sans que le joueur zoome. */
   constructor(size: number) {
@@ -96,7 +100,7 @@ export function useCamera({ board: boardRef, world, size, isAnimated, justDragge
   useEffect(() => {
     const board = boardRef.current!;
     const pointers = new Map<number, Point>();
-    /** Un seul pointeur, parti du fond. */
+    /** Souris seulement. */
     let pan: { id: number; start: Point; moving: boolean } | null = null;
 
     const pointOf = (event: MouseEvent): Point => {
@@ -109,15 +113,14 @@ export function useCamera({ board: boardRef, world, size, isAnimated, justDragge
     };
 
     const onDown = (event: PointerEvent) => {
-      if (event.pointerType === 'mouse' && event.button === 2) return;
       const point = pointOf(event);
       pointers.set(event.pointerId, point);
       if (pointers.size > 1) {
         pan = null;
         justDragged.current = true;
-      } else if (event.button === 1 || !grabAt(board, event)) {
+      } else if (event.button === 1 || (event.button === 0 && camera.isPanKeyDown)) {
         pan = { id: event.pointerId, start: point, moving: false };
-        if (event.button === 1) event.preventDefault();
+        event.preventDefault(); // pas de défilement automatique du navigateur
       }
     };
 
@@ -148,17 +151,31 @@ export function useCamera({ board: boardRef, world, size, isAnimated, justDragge
     const onEnd = (event: PointerEvent) => {
       if (!pointers.delete(event.pointerId)) return;
       delete board.dataset.panning;
-      // Après un zoom, le doigt qui reste continue à promener.
-      const [rest] = pointers;
-      pan = rest ? { id: rest[0], start: rest[1], moving: true } : null;
+      pan = null;
     };
 
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
       const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 32 : 1;
-      if (event.ctrlKey || event.metaKey) camera.zoomAt(pointOf(event), Math.exp(-event.deltaY * unit * WHEEL_ZOOM));
-      else if (event.shiftKey && event.deltaX === 0) camera.panBy(event.deltaY * unit, 0);
-      else camera.panBy(event.deltaX * unit, event.deltaY * unit);
+      camera.zoomAt(pointOf(event), Math.exp(-event.deltaY * unit * (event.ctrlKey ? TRACKPAD_ZOOM : WHEEL_ZOOM)));
+    };
+    /** Vrai si le bouton choisi l'a été à la souris : Espace ne doit alors pas appuyer dessus. */
+    let isFocusByMouse = true;
+    const onAnyDown = () => { isFocusByMouse = true; };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== ' ') {
+        if (event.key === 'Tab' || event.key.startsWith('Arrow')) isFocusByMouse = false;
+        return;
+      }
+      const isDown = event.type === 'keydown';
+      if (isDown && !isFocusByMouse && document.activeElement?.matches('button, a')) return;
+      if (isDown || camera.isPanKeyDown) event.preventDefault();
+      camera.isPanKeyDown = isDown;
+      board.toggleAttribute('data-can-pan', isDown);
+    };
+    const onBlur = () => {
+      camera.isPanKeyDown = false;
+      board.removeAttribute('data-can-pan');
     };
     const onDoubleClick = (event: MouseEvent) => { if (event.target === board) camera.showAll(isAnimated()); };
 
@@ -176,6 +193,10 @@ export function useCamera({ board: boardRef, world, size, isAnimated, justDragge
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onEnd);
     window.addEventListener('pointercancel', onEnd);
+    window.addEventListener('pointerdown', onAnyDown, true);
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('keyup', onKey);
+    window.addEventListener('blur', onBlur);
     return () => {
       unsubscribe();
       observer.disconnect();
@@ -185,6 +206,10 @@ export function useCamera({ board: boardRef, world, size, isAnimated, justDragge
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onEnd);
       window.removeEventListener('pointercancel', onEnd);
+      window.removeEventListener('pointerdown', onAnyDown, true);
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keyup', onKey);
+      window.removeEventListener('blur', onBlur);
     };
   }, [camera, boardRef, justDragged, isAnimated]);
 

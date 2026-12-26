@@ -3,17 +3,18 @@ import { kindOf, type TableSet, type TileId } from '@rumikube/bridge';
 import type { TextKey } from '../i18n';
 import { Tile } from '../ui/Tile';
 import { useText } from '../useText';
+import { useLasso } from './lasso';
 import { MiniMap } from './MiniMap';
 import { toWorld } from './camera';
 import { arrange, pickUp, place, take, type Rules, type Target } from './gestures';
-import { GAP, PAD_X, PAD_Y, around, boundsOf, grow, rectOf, settle, tidy, type Places, type Point } from './places';
+import { GAP, PAD_X, PAD_Y, around, boundsOf, grow, moveSets, rectOf, settle, tidy, type Places, type Point } from './places';
 import {
   beginTurn, canMove, change, isPlaced, nextTurn, problemOf, rackOf, redo, reset, sortRack, undo,
   type SortMode, type Turn, type TurnStart,
 } from './turn';
 import { WORLD_TILE, useCamera } from './useCamera';
 import type { Grab } from './grab';
-import { boxOf, measureTiles, useDrag, type Snapshot } from './useDrag';
+import { boxOf, measureTiles, useDrag, type Lifted, type Snapshot } from './useDrag';
 import { useFit } from './useFit';
 import './GameTable.css';
 
@@ -81,6 +82,7 @@ export function GameTable({ rules, start, myTurn, news, opponents, poolCount, la
   const world = useRef<HTMLDivElement>(null);
   const rackArea = useRef<HTMLDivElement>(null);
   const ghost = useRef<HTMLElement>(null);
+  const lassoPath = useRef<SVGPathElement>(null);
   const justDragged = useRef(false);
   const camera = useCamera({ board, world, size: comfortableSize(), isAnimated, justDragged });
 
@@ -137,8 +139,14 @@ export function GameTable({ rules, start, myTurn, news, opponents, poolCount, la
       update(change(turn, table, settle({ before: turn, table, drop: at ? { tiles, at } : { tiles }, view: camera.view() })), from);
       return true;
     };
-    // Toute une combinaison qui change de place : ce n'est pas un coup, c'est toujours permis.
-    if (target.to === 'new' && isWholeSet(tiles)) return apply(turn.table);
+    // Des combinaisons entières qui changent de place : ce n'est pas un coup, c'est toujours permis.
+    const whole = target.to === 'new' ? wholeSets(tiles) : null;
+    if (whole && whole.length > 1 && at) {
+      const { left, top, right, bottom } = boundsOf(whole, turn.places)!;
+      update(change(turn, turn.table, moveSets(turn, whole.map(({ id }) => id), { x: at.x - (left + right) / 2, y: at.y - (top + bottom) / 2 })), from);
+      return true;
+    }
+    if (whole) return apply(turn.table);
     if (!myTurn) return false;
     if (!canMove(turn, tiles)) return setNotice('table.notice.open-first'), false;
     if (target.to === 'rack') {
@@ -149,20 +157,25 @@ export function GameTable({ rules, start, myTurn, news, opponents, poolCount, la
     return table !== null && apply(table);
   };
 
-  const isWholeSet = (tiles: TileId[]): boolean =>
-    turn.table.some((set) => set.tiles.length === tiles.length && set.tiles.every((tile) => tiles.includes(tile)));
+  /** Les combinaisons dont ce sont exactement toutes les tuiles, ou null. */
+  const wholeSets = (tiles: TileId[]): TableSet[] | null => {
+    const sets = turn.table.filter((set) => set.tiles.every((tile) => tiles.includes(tile)));
+    return sets.length > 0 && sets.flatMap((set) => set.tiles).length === tiles.length ? sets : null;
+  };
 
   const canReceive = (target: Target): boolean =>
     target.to !== 'set' || canMove(turn, turn.table.find((set) => set.id === target.id)?.tiles ?? []);
 
-  const lift = ({ tile, setId }: Grab, direction: 'up' | 'left' | 'right'): TileId[] | null => {
+  const lift = ({ tile, setId }: Grab, direction: 'up' | 'left' | 'right'): Lifted | null => {
     const set = turn.table.find(({ id }) => id === setId);
-    if (set && tile === null) return set.tiles;
+    if (set && tile === null) return { tiles: set.tiles };
     if (!myTurn && set) return null;
+    const whole = tile !== null && selected.includes(tile) ? wholeSets(selected) : null;
+    if (whole) return { tiles: whole.flatMap(({ tiles }) => tiles), apart: whole.length > 1 };
     let tiles: TileId[];
     if (tile !== null && selected.includes(tile)) tiles = arrange(rules, selected);
     else tiles = set ? pickUp(rules, set.tiles, tile!, direction) : [tile!];
-    if (canMove(turn, tiles)) return tiles;
+    if (canMove(turn, tiles)) return { tiles };
     setNotice('table.notice.open-first');
     return null;
   };
@@ -182,6 +195,16 @@ export function GameTable({ rules, start, myTurn, news, opponents, poolCount, la
       dropped.current = tiles;
       if (target.to === 'rack' && tiles.every((tile) => inHand.has(tile))) reorder(tiles, from);
       else move(tiles, target, at, from);
+    },
+  });
+
+  useLasso({
+    board, path: lassoPath, camera, justDragged,
+    onSelect: (tiles) => {
+      if (!myTurn) return;
+      const chosen = wholeSets(tiles) ? tiles : tiles.filter((tile) => canMove(turn, [tile]));
+      setNotice(chosen.length < tiles.length ? 'table.notice.open-first' : null);
+      setSelected(chosen);
     },
   });
 
@@ -232,15 +255,10 @@ export function GameTable({ rules, start, myTurn, news, opponents, poolCount, la
     }
     if (selected.length === 0) return;
     if (element === rackArea.current) move(selected, { to: 'rack' });
-    else if (element === board.current) {
-      const { left, top } = boxOf(board.current);
-      dropped.current = selected;
-      placeAlone(toWorld(camera.get(), { x: event.clientX - left, y: event.clientY - top }));
-    }
   };
 
   /** Sans endroit choisi, dans un espace vide. */
-  const placeAlone = (at?: Point) => move(selected, { to: 'new' }, at);
+  const placeAlone = () => move(selected, { to: 'new' });
 
   const tidyUp = () => {
     const { width, height } = camera.screen();
@@ -364,6 +382,7 @@ export function GameTable({ rules, start, myTurn, news, opponents, poolCount, la
             })}
           </div>
         </div>
+        <svg className="lasso" aria-hidden="true"><path ref={lassoPath} /></svg>
         <MiniMap camera={camera} table={turn.table} places={turn.places} isAnimated={isAnimated} />
       </div>
 
@@ -396,7 +415,7 @@ export function GameTable({ rules, start, myTurn, news, opponents, poolCount, la
         <>
           {held.marker ? <div className="magnet" style={{ left: held.marker.left, top: held.marker.top, width: held.marker.right - held.marker.left, height: held.marker.bottom - held.marker.top }} /> : null}
           <div ref={placeGhost} className="ghost" aria-hidden="true" style={{ '--tile-width': `${held.width}px`, '--tile-scale': 1 } as CSSProperties}>
-            {held.tiles.map((tile) => <Tile key={tile} kind={kindOf(tile)} />)}
+            {held.tiles.map((tile, i) => <span key={tile} style={{ left: held.offsets[i]!.x, top: held.offsets[i]!.y }}><Tile kind={kindOf(tile)} /></span>)}
           </div>
         </>
       ) : null}

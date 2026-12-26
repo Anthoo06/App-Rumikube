@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { STEP, boundsOf, rectOf, settle, tidy, type Places, type Rect } from './places';
+import { STEP, boundsOf, moveSets, rectOf, settle, tidy, type Places, type Rect } from './places';
 import { table, tiles } from './tiles.testkit';
 
 const VIEW: Rect = { left: 0, top: 0, right: 20, bottom: 12 };
@@ -116,6 +116,13 @@ test('vue pleine : la nouvelle combinaison trouve quand même une place', () => 
   const sets = [...start, { id: 'b1', tiles: tiles('B1 B2 B3') }];
   const next = settle({ before, table: sets, view: { left: 0, top: 0, right: 2, bottom: 2 } });
   expectApart(sets, next);
+});
+
+test('déplacer plusieurs combinaisons garde leur disposition, sans toucher les autres', () => {
+  const sets = table('R3 R4 R5', 'K9 B9 O9', 'B1 B2 B3');
+  const draft = { table: sets, places: { s0: { x: 0, y: 0 }, s1: { x: 6, y: 1 }, s2: { x: 0, y: 8 } } };
+  expect(moveSets(draft, ['s0', 's1'], { x: 10, y: 3 })).toEqual({ s0: { x: 10, y: 3 }, s1: { x: 16, y: 4 }, s2: { x: 0, y: 8 } });
+  expectApart(sets, moveSets(draft, ['s0', 's1'], { x: 0, y: 7 }));
 });
 
 test('ranger aligne tout dans l’ordre où on le lit', () => {

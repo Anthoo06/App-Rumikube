@@ -13,8 +13,9 @@ Branche : `claude/awesome-mendel-mexdht`
 | B3 | terminé : parties complètes contre 1, 2 et 3 vrais bots, chronomètre, manches, retour en arrière, abandon. 78 tests unitaires, 84 parcours sur 3 tailles d’écran |
 | B4 | terminé : IndexedDB, reprise après fermeture ou rechargement, historique filtrable avec favoris, profils. 93 tests unitaires, 108 parcours |
 | B5 | à faire, après B2b |
-| B2b | terminé : placement libre, promenade, zoom, petit plan, « Ranger », places gardées entre les tours et à la reprise. 128 tests unitaires, 139 parcours au doigt et à la souris |
-| B0b | presque terminé : moteur natif vérifié sous Linux et sur un vrai Windows (installeur NSIS, même contrôle que `self-test.txt`). Android : APK fabriqué et signé, essai sur émulateur à refaire (disque plein sur la machine de GitHub, corrigé) |
+| B2b | terminé, gestes à un et deux doigts et lasso compris. Places gardées entre les tours et à la reprise. 132 tests unitaires, 147 parcours au doigt et à la souris |
+| B19 | en cours : directions visuelles à montrer à l’utilisateur |
+| B0b | terminé : installés et ouverts dans GitHub Actions sur Windows et sur un émulateur Android 14, le moteur natif y rend le même contrôle que `self-test.txt` |
 
 ## Demandes à Claude A
 
@@ -73,6 +74,8 @@ Le plan ne tranchait pas ces points :
 - Déplacer une combinaison entière est permis aussi avant d'avoir ouvert et pendant le tour des autres : cela ne change pas la table.
 - Une combinaison agrandie qui touche sa voisine s'écarte ; la voisine ne bouge pas.
 - La vue dézoome seule pour montrer un coup, jusqu'à 28 px par tuile, puis se déplace. Après un geste du joueur, le zoom ne change jamais.
+- Un lasso autour de combinaisons entières les déplace ensemble sans les mélanger ; sinon les tuiles choisies se réunissent.
+- Mode daltonien : réglage `symbols`, désactivé par défaut. Rouge et orange éloignés l'un de l'autre dans les trois dessins, mesuré par un test.
 - Les flèches vont d'une tuile à l'autre si l'une est choisie, sinon elles promènent.
 
 ## Choix faits dans B3 et B4

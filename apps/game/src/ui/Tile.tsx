@@ -4,7 +4,7 @@ import { translate, type Language } from '../i18n';
 import { useLanguage } from '../useText';
 import './Tile.css';
 
-/** Un symbole par couleur : la couleur seule ne suffit jamais. */
+/** Un symbole par couleur, visible en mode daltonien. */
 const SYMBOLS: Record<Color, ReactNode> = {
   K: <rect x="2" y="2" width="16" height="16" />,
   R: <circle cx="10" cy="10" r="9" />,

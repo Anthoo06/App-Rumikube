@@ -156,6 +156,18 @@ export function settle({ before, table, drop, view }: Change): Places {
   return Object.fromEntries(table.map(({ id }) => [id, places[id]!]));
 }
 
+/** Déplace plusieurs combinaisons ensemble. Les autres ne bougent pas. */
+export function moveSets({ table, places }: Draft, ids: readonly string[], by: Point): Places {
+  const moved = { ...places };
+  const taken = table.filter(({ id }) => !ids.includes(id)).map(({ id, tiles }) => rectOf(tiles.length, places[id]!));
+  for (const { id, tiles } of table) {
+    if (!ids.includes(id)) continue;
+    moved[id] = nearestFree(tiles.length, { x: places[id]!.x + by.x, y: places[id]!.y + by.y }, taken);
+    taken.push(rectOf(tiles.length, moved[id]));
+  }
+  return moved;
+}
+
 /** Des lignes d'au plus `limit` de large. */
 function flow(sets: readonly TableSet[], limit: number): Places {
   const places: Record<string, Point> = {};

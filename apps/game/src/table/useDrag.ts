@@ -4,7 +4,7 @@ import type { TileId } from '@rumikube/bridge';
 import { toScreen, toWorld, type Camera } from './camera';
 import { findTarget, type Box, type DropScene } from './drop';
 import type { PullDirection, Target } from './gestures';
-import type { Point } from './places';
+import { TILE_HEIGHT, type Point } from './places';
 import { grabAt, type Grab } from './grab';
 import type { CameraControl } from './useCamera';
 
@@ -19,7 +19,17 @@ const EDGE_SPEED = 7;
 /** Revenir aussi près du départ annule le déplacement de toute une combinaison. */
 const WHOLE_SET_BACK = 10;
 
-export interface Held { tiles: TileId[]; width: number; target: Target | null; marker: Box | null }
+/** Les tuiles qui partent. `apart` : plusieurs combinaisons, qui gardent leur disposition. */
+export interface Lifted { tiles: TileId[]; apart?: boolean }
+
+export interface Held {
+  tiles: TileId[];
+  /** Place de chaque tuile dans ce que l'on tient, en pixels. */
+  offsets: Point[];
+  width: number;
+  target: Target | null;
+  marker: Box | null;
+}
 
 /** Où étaient les tuiles, et sous quelle vue. */
 export interface Snapshot { boxes: Map<TileId, Box>; camera: Camera }
@@ -33,7 +43,7 @@ interface DragOptions {
   rack: RefObject<HTMLElement | null>;
   ghost: RefObject<HTMLElement | null>;
   /** Les tuiles qui partent, ou null si elles n'en ont pas le droit. */
-  lift: (grab: Grab, direction: PullDirection) => TileId[] | null;
+  lift: (grab: Grab, direction: PullDirection) => Lifted | null;
   /** Les combinaisons qui restent sur la table sans ces tuiles. */
   remaining: (tiles: TileId[]) => { id: string; tiles: TileId[] }[];
   /** La place des tuiles après un collage, ou null s'il est impossible. */
@@ -52,11 +62,15 @@ interface Session {
   grab: Grab;
   pull: null | {
     tiles: TileId[];
+    apart: boolean;
+    offsets: Point[];
     /** Du doigt au coin haut gauche des tuiles tenues. */
     offsetX: number;
     offsetY: number;
+    /** Une tuile, puis tout ce que l'on tient. */
     width: number;
-    height: number;
+    fullWidth: number;
+    fullHeight: number;
     boxes: Map<TileId, Box>;
     sets: { id: string; tiles: TileId[] }[];
     camera: Camera;
@@ -97,7 +111,7 @@ export function useDrag(options: DragOptions) {
       const pull = s.pull!;
       const left = s.x - pull.offsetX;
       const top = s.y - pull.offsetY;
-      return { left, top, right: left + (pull.width + GAP) * pull.tiles.length - GAP, bottom: top + pull.height };
+      return { left, top, right: left + pull.fullWidth, bottom: top + pull.fullHeight };
     };
 
     /** Les tuiles du plateau suivent la vue ; celles de la main ne bougent pas. */
@@ -154,7 +168,7 @@ export function useDrag(options: DragOptions) {
         board: boxOf(board.current!),
         rack: boxOf(rack.current!),
         tileWidth: s.pull.width,
-        canGlue: (id, at) => glued(s, id, at) !== null,
+        canGlue: (id, at) => !s.pull!.apart && glued(s, id, at) !== null,
       };
       const near = s.grab.tile === null ? WHOLE_SET_BACK : s.pull.width / 2;
       const isBack = s.pull.camera === latest.current.camera.get() && Math.hypot(s.x - s.startX, s.y - s.startY) < near;
@@ -191,8 +205,9 @@ export function useDrag(options: DragOptions) {
       const dy = s.y - s.startY;
       const direction: PullDirection = Math.abs(dy) >= Math.abs(dx) ? 'up' : dx > 0 ? 'right' : 'left';
       const { lift, remaining, board, camera } = latest.current;
-      const tiles = lift(s.grab, direction);
-      if (!tiles) return false;
+      const lifted = lift(s.grab, direction);
+      if (!lifted) return false;
+      const { tiles, apart = false } = lifted;
 
       // Des tuiles peuvent encore glisser vers leur place : mesurer l'arrivée.
       for (const animation of root.getAnimations({ subtree: true })) animation.finish();
@@ -201,20 +216,28 @@ export function useDrag(options: DragOptions) {
       const width = reference.right - reference.left;
       const height = reference.bottom - reference.top;
       const index = s.grab.tile === null ? 0 : tiles.indexOf(s.grab.tile);
+      const corner = { x: Math.min(...tiles.map((tile) => boxes.get(tile)!.left)), y: Math.min(...tiles.map((tile) => boxes.get(tile)!.top)) };
+      const offsets = tiles.map((tile, i): Point => {
+        const box = boxes.get(tile)!;
+        return apart ? { x: box.left - corner.x, y: box.top - corner.y } : { x: i * (width + GAP), y: 0 };
+      });
       s.pull = {
         tiles,
+        apart,
+        offsets,
         width,
-        height,
+        fullWidth: Math.max(...offsets.map(({ x }) => x)) + width,
+        fullHeight: Math.max(...offsets.map(({ y }) => y)) + height,
         boxes,
-        offsetX: s.startX - reference.left + index * (width + GAP),
-        offsetY: s.startY - reference.top + (s.touch ? height * TOUCH_LIFT : 0),
+        offsetX: s.startX - reference.left + offsets[index]!.x,
+        offsetY: s.startY - reference.top + offsets[index]!.y + (s.touch ? height * TOUCH_LIFT : 0),
         sets: remaining(tiles),
         camera: camera.get(),
         onBoard: new Set(measureTiles(board.current!).keys()),
         known: new Map(),
         target: null,
       };
-      setHeld({ tiles, width, target: null, marker: null });
+      setHeld({ tiles, offsets, width, target: null, marker: null });
       atEdgeSince = 0;
       frame = requestAnimationFrame(autoPan);
       return true;
@@ -230,7 +253,7 @@ export function useDrag(options: DragOptions) {
       if (event.isPrimary) latest.current.justDragged.current = false;
       // Un deuxième doigt : on zoome, on ne tire plus.
       if (session) return stop();
-      if (event.button !== 0 || !event.isPrimary) return;
+      if (event.button !== 0 || !event.isPrimary || latest.current.camera.isPanKeyDown) return;
       const grab = grabAt(root, event);
       if (!grab) return;
       session = {
@@ -265,8 +288,8 @@ export function useDrag(options: DragOptions) {
         const box = ghostBox(session);
         // Les tuiles lâchées partent de l'endroit où on les tenait.
         pull.tiles.forEach((tile, i) => {
-          const left = box.left + i * (pull.width + GAP);
-          boxes.set(tile, { left, top: box.top, right: left + pull.width, bottom: box.bottom });
+          const [left, top] = [box.left + pull.offsets[i]!.x, box.top + pull.offsets[i]!.y];
+          boxes.set(tile, { left, top, right: left + pull.width, bottom: top + pull.width * TILE_HEIGHT });
         });
         const { board, camera, drop } = latest.current;
         const { left, top } = boxOf(board.current!);
