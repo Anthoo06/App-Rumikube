@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc -p .",
+    "pretest": "npm run build:wasm -w @rumikube/bridge",
     "test": "vitest run",
     "e2e": "playwright test",
     "tauri": "tauri"
