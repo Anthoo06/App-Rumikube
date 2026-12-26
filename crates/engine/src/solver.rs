@@ -48,6 +48,27 @@ pub fn most_tiles() -> Weights {
     std::array::from_fn(|kind| 1000 + if kind == 52 { 30 } else { kind as i32 % 13 + 1 })
 }
 
+/// Rôle des tuiles dans la table actuelle, pour la changer le moins possible.
+/// Chaque jeton qui garde son rôle ajoute 2 au score, chaque lien de suite conservé ajoute 3.
+#[derive(Clone, Debug)]
+pub struct Habits {
+    pub runs: [u8; 52],
+    pub groups: [u8; 52],
+    /// Jokers représentant cette tuile.
+    pub jokers: [u8; 52],
+    /// Suites où cette tuile est précédée de celle d'avant.
+    pub links: [u8; 52],
+}
+
+impl Habits {
+    fn bonus(&self, kind: usize, choice: Choice, links: u8) -> i32 {
+        let kept = choice.runs.min(self.runs[kind])
+            + choice.group.min(self.groups[kind])
+            + choice.jokers.min(self.jokers[kind]);
+        2 * i32::from(kept) + 3 * i32::from(links.min(self.links[kind]))
+    }
+}
+
 pub struct Problem<'a> {
     /// Tuiles à placer absolument (la table).
     pub required: Counts,
@@ -56,6 +77,7 @@ pub struct Problem<'a> {
     pub weights: &'a Weights,
     /// Points minimum de l'ensemble, jokers comptés à la valeur représentée. 0 hors ouverture.
     pub min_points: u8,
+    pub habits: Option<&'a Habits>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -112,7 +134,13 @@ impl Solver {
 
     /// Peut-on former des combinaisons avec exactement ces tuiles ?
     pub fn is_feasible(&mut self, tiles: &Counts) -> bool {
-        let problem = Problem { required: *tiles, optional: Counts::EMPTY, weights: &[0; 53], min_points: 0 };
+        let problem = Problem {
+            required: *tiles,
+            optional: Counts::EMPTY,
+            weights: &[0; 53],
+            min_points: 0,
+            habits: None,
+        };
         self.search(&problem).is_some()
     }
 
@@ -143,6 +171,8 @@ impl Solver {
                     all_jokers,
                     weight: problem.weights[kind],
                     min_points: problem.min_points,
+                    kind,
+                    habits: problem.habits,
                 };
                 for i in layer {
                     self.expand(i as u32, &step);
@@ -166,7 +196,7 @@ impl Solver {
             .max_by_key(|(i, score)| (*score, std::cmp::Reverse(*i)))
     }
 
-    fn expand(&mut self, from: u32, step: &Step) {
+    fn expand(&mut self, from: u32, step: &Step<'_>) {
         let Node { key, score, .. } = self.nodes[from as usize];
         let shift = 9 * step.color;
         let runs = key >> shift & 0o777;
@@ -207,12 +237,10 @@ impl Solver {
                         | u64::from(points) << POINTS
                         | u64::from(max) << GROUP_MAX
                         | u64::from(sum) << GROUP_SUM;
-                    self.insert(Node {
-                        key,
-                        score: score + played * step.weight,
-                        previous: from,
-                        choice: Choice { runs: run, group, jokers },
-                    });
+                    let choice = Choice { runs: run, group, jokers };
+                    let bonus = step.habits.map_or(0, |h| h.bonus(step.kind, choice, must + extended));
+                    let score = score + played * step.weight + bonus;
+                    self.insert(Node { key, score, previous: from, choice });
                 }
             }
         }
@@ -322,7 +350,9 @@ impl Solver {
     }
 }
 
-struct Step {
+struct Step<'a> {
+    kind: usize,
+    habits: Option<&'a Habits>,
     color: u32,
     number: u8,
     required: u8,

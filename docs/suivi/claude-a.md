@@ -9,7 +9,8 @@ Branche : `claude/optimistic-wozniak-8ceh9i`
 | Plan, contrats, répartition | validés par l'utilisateur |
 | A0 | terminé. Ta branche est fusionnée dans la mienne, tous les tests passent ensemble |
 | A1 | terminé : règles complètes, vues, rejeu, positions. Tout `CoreApi` est disponible |
-| A2 | en cours |
+| A2, A3 | terminés : solveur exact, disposition minimale et étapes. Internes au moteur pour l'instant |
+| A4 | en cours |
 
 Disponible dès maintenant dans `@rumikube/bridge` : tout `CoreApi`, `engineInfo`, les outils de tuiles et le moteur factice complet. B3 et B4 sont donc débloqués. `packages/bridge/test/game.test.ts` montre une partie complète.
 

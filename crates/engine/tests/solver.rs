@@ -41,6 +41,7 @@ fn solve(table: &str, rack: &str, min_points: u8) -> Option<Solution> {
         optional: Counts::of(&tiles(rack)),
         weights: &most_tiles(),
         min_points,
+        habits: None,
     };
     let solution = Solver::new().solve(&problem);
     if let Some(solution) = &solution {
@@ -90,7 +91,7 @@ fn naive(all: &[TileId]) -> Vec<Option<u32>> {
     best[0] = Some(0);
     for mask in 1..size {
         // La première tuile est forcément dans une des combinaisons.
-        let first = mask & mask.wrapping_neg();
+        let first = mask.isolate_lowest_one();
         let rest = mask ^ first;
         let mut sub = rest;
         loop {
@@ -149,7 +150,8 @@ fn compare_with_naive(seeds: std::ops::Range<u64>, sizes: std::ops::Range<usize>
         let split =
             |wanted: usize| Counts::of((0..all.len()).filter(|i| table >> i & 1 == wanted).map(|i| &all[i]));
         let min_points = if table == 0 { rng.below(51) as u8 } else { 0 };
-        let problem = Problem { required: split(1), optional: split(0), weights: &weights, min_points };
+        let problem =
+            Problem { required: split(1), optional: split(0), weights: &weights, min_points, habits: None };
         let expected = (0..best.len())
             .filter(|m| m & table == table && best[*m].is_some_and(|p| p >= u32::from(min_points)))
             .map(|m| {
