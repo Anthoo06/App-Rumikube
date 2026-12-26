@@ -31,7 +31,7 @@ Vérifié : même empreinte du moteur en natif Linux, sous Node et dans Chromium
   Gestes précisés par l'utilisateur : **deux doigts** pour se promener et zoomer, **un doigt** pour les tuiles. Un doigt sur le fond trace un lasso qui sélectionne ; il n'est pas sûr que ce soit utile, donc simple et en dernier.
 - **Vu et essayé** (vraie partie, format téléphone) : plateau libre, deux doigts, lasso, mode daltonien désactivé. Très bien.
 - **À revoir en paysage sur téléphone** (844 × 390) : la main et les boutons prennent plus de la moitié de la hauteur, il reste deux rangées de table. Pistes : boutons sur le côté, tuiles de la main qui se resserrent.
-- **Niveaux recalibrés** : tous sont réels, donc `home.intro` est à changer. Seul le niveau 20 réfléchit vraiment (0,5 à 2 s sur PC, quelques secondes sur téléphone) : montrer que le bot réfléchit. Les niveaux 0 à 2 piochent très souvent, c'est voulu.
+- **Niveaux recalibrés** : tous sont réels, donc `home.intro` est à changer. Seul le niveau 20 réfléchit vraiment (la moitié des coups sont immédiats, 90 % sous 0,6 s, 2,5 s au pire sur un cœur de PC ; plus long sur téléphone, à mesurer) : montrer que le bot réfléchit. Les niveaux 0 à 2 piochent très souvent, c'est voulu.
 - **Exercices** : relire la fin de la section 3 de `docs/CONTRATS.md` (`win-endgame`, `memory`, tuiles hors jeu).
 - **B19, grosse refonte visuelle** : l'utilisateur trouve l'application peu jolie et en veut « vraiment beaucoup » plus. Après B2b et B3, avant les nouveaux écrans, pour ne pas les faire deux fois. Lui montrer plusieurs directions en captures. Détail en section 10 du plan, « Apparence ».
 

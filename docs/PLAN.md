@@ -172,7 +172,7 @@ Une partie interrompue reprend au même endroit, même après fermeture de l'app
 | 19 | Champion | toute la table | 0 % | 2110 |
 | 20 | Imbattable ? | toute la table, plus 100 simulations par coup | 0 % | 2200 |
 
-Ces réglages viennent de la mesure (A11) : chaque niveau gagne 58 à 70 % de ses parties à deux contre le niveau du dessous, sur 700 parties par paire. L'écart est mesuré, le zéro de l'échelle est choisi. Pour refaire la mesure : `cargo run --release -p rumikube-arena -- steps`.
+Ces réglages viennent de la mesure (A11) : chaque niveau gagne 58 à 70 % de ses parties à deux contre le niveau du dessous, sur 700 parties par paire (120 pour le niveau 20, donc à 9 points près). L'écart est mesuré, le zéro de l'échelle est choisi. Pour refaire la mesure : `cargo run --release -p rumikube-arena -- steps`.
 
 ### Caractères
 
