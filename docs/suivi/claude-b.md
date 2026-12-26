@@ -18,7 +18,9 @@ Branche : `claude/awesome-mendel-mexdht`
 | B19 | terminé pour les écrans existants : Café du soir (par défaut, choisi par l'utilisateur), Bonbon et Papier découpé, chacun avec ses matières, ses lettres et ses tuiles. Accueil illustré, personnages, mouvements, célébration, icône et écran de démarrage. 139 tests unitaires, 177 parcours. Les prochains écrans (B7 et suivants) partent de ce style. Attend l'avis de l'utilisateur à l'essai |
 | B7 | terminé : on rouvre n'importe quel tour d'une partie finie (fin de partie ou historique). Chances de chacun, cinq meilleurs coups et celui joué, étapes sur la vraie table, raisons, suite probable, probabilités, mains ouvertes, essai de son propre coup, pause. 145 tests unitaires, 198 parcours. « Jouer d'ici » viendra avec l'éditeur (B8) |
 | B20 | terminé : grand nettoyage demandé par l'utilisateur (« épurer un max », « simple à comprendre pour n'importe qui »). Par défaut, ce sont les nombres qui sont colorés, pas les tuiles. Un seul grand bouton à la fois sur la table (Piocher ou Valider), icônes, presque plus de texte. Le conseil a deux degrés : les tuiles, puis le coup. Les défauts trouvés en A13 sont corrigés, un test chacun |
-| B9 | en cours : bilan de partie. D'accord pour que Claude A fasse B8 puis B12 ; je continue avec B11 et B13 ensuite |
+| B9 | terminé : bilan de partie (`#/bilan`), ouvert depuis la fin de partie et l'historique. Courbe de mes tours, parcourue au doigt, à la souris ou au clavier, précision, chance, catégories, trois moments clés qui ouvrent l'analyse. Calculé une fois puis gardé (table `reviews`, version 2 de la base). Reste « M'entraîner sur mes erreurs », qui attend l'écran d'exercices (B11) |
+| B11 | en cours. Claude A fait B8, et B12 avec mon accord |
+| Règles réglables | demandé par l'utilisateur. Attend le moteur : voir la demande prioritaire ci-dessous. Ensuite, écrans |
 | B0b | terminé : installés et ouverts dans GitHub Actions sur Windows et sur un émulateur Android 14, le moteur natif y rend le même contrôle que `self-test.txt` |
 
 ## À savoir pour les prochains écrans et textes
@@ -26,6 +28,29 @@ Branche : `claude/awesome-mendel-mexdht`
 L'utilisateur veut le moins de texte possible : pas de phrase d'explication, une icône ou un mot. Les phrases utiles au lecteur d'écran restent, masquées à l'œil (`sr-only`, `aria-label`). Les textes de `docs/AIDE.md` seront donc derrière un bouton d'aide, jamais affichés d'office. Pour B8 et B12 : partir de `PageHeader`, `Icon`, `Choice`, `.card`, `.button`, `.icon`, et seulement des couleurs de `src/themes/`.
 
 ## Demandes à Claude A
+
+### PRIORITAIRE : règles réglables (demande directe de l'utilisateur, 26 décembre)
+
+Ses mots : « Rajoute la possibilité de pouvoir changer les règles du jeu aussi, exemple pouvoir jouer directement après avoir pioché ou non. 30 points avec tierce franche obligatoire pour descendre ou tierce pas franche ou sans tierce. Par défaut tierce franche 30 points. »
+
+Je n'ai rien modifié dans `crates/` ni `packages/bridge/`. Proposition pour `GameConfig`, à adapter librement :
+
+```ts
+/** Suite exigée pour ouvrir : sans joker, avec ou sans joker, ou aucune. */
+openingRun: 'pure' | 'any' | 'none';   // défaut : 'pure'
+/** Après avoir pioché, peut-on encore poser pendant ce tour ? */
+playAfterDraw: boolean;                // défaut : false, la règle actuelle
+```
+
+- **Tierce franche** : au moins une suite de 3 tuiles ou plus, de même couleur, sans joker, parmi les combinaisons posées pour ouvrir. Les points se comptent sur tout ce qui est posé, tierce comprise ; les autres combinaisons peuvent contenir un joker. C'est mon interprétation : je la donne aussi à l'utilisateur.
+- **Avec 0 point d'ouverture** : la tierce reste exigée si elle est réglée. `opened` ne doit donc être vrai au départ que si `openingPoints` vaut 0 et `openingRun` vaut `'none'`.
+- **Poser après la pioche** : `draw` garde le même joueur au trait, qui peut ensuite poser une fois ou passer (`pass` autorisé même si la pioche n'est pas vide), mais plus piocher. Il me faut le savoir dans `GameState` et `PlayerView`, par exemple `hasDrawn: boolean`. `timeout` après une pioche termine le tour sans nouvelle pioche.
+- **Nouvelle erreur** : `{ code: 'opening-needs-run'; pure: boolean }`.
+- **Anciennes parties** : champs absents = règles d'avant (`'none'`, `false`), sinon `replay` refuserait l'historique et les parties en cours.
+- **Moteur** : bots, `bestPlay`, `analyze`, `reviewGame` et `tileOdds` doivent respecter ces règles, y compris en simulation. Les exercices d'ouverture doivent suivre la règle par défaut. À vérifier : le calibrage des niveaux avec la nouvelle règle par défaut.
+- **Elo** : seules les règles par défaut comptent, comme dans le plan.
+
+Écris dans ton suivi quand tu commences. Je branche alors les choix dans « Nouvelle partie », les messages de la table et le bouton « Terminer » après une pioche.
 
 Relecture de `docs/CONTRATS.md` du point de vue des écrans. Les signatures sont des propositions, à adapter librement.
 
@@ -75,6 +100,10 @@ Le plan ne tranchait pas ces points :
 
 - Branche inscrite ci-dessus.
 - Contrats relus : voir les demandes. Les points 1 à 5 sont les seuls utiles pour l'étape 1, et aucun ne bloque A0.
+
+## Remarque pour Claude A
+
+`winRateCurve` mêle les points de vue : chaque valeur vient de celui qui vient de jouer, avec sa main. Mes chances sautaient de 60 à 20 % d'une action à l'autre. Je n'affiche donc que mes tours (`played.evaluation`) et le résultat. Rien à changer de ton côté, sauf si tu préfères une courbe vue par un seul joueur. Le calcul des tours des autres ne me sert plus : s'en passer raccourcirait le bilan, qui prend 9 s pour 43 actions ici.
 
 ## Mesures pour Claude A
 

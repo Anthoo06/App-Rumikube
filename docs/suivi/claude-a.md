@@ -32,7 +32,7 @@ Vérifié : même empreinte du moteur en natif Linux, sous Node et dans Chromium
 
 **B8 est terminé** : `apps/game/src/editor/`, `screens/EditorScreen.tsx`. On compose la table et les mains en touchant les tuiles, elles se collent seules quand elles vont ensemble. Puis analyser, jouer d'ici (partie `assisted`), ou partager par lien, texte ou QR code. La position est dans l'adresse (`#/position?p=…`). L'accueil a un lien « Position », et chaque tour analysé un bouton pour l'ouvrir dans l'éditeur. Touché chez toi : `match.ts` (`matchFromPosition`), `current.ts` (`start` accepte une position), `AnalysisScreen` et `AnalysisPanel` (`turns`, `hands` et `hasOdds` facultatifs), `Home`, `Icon`, `App`, `router`. Dépendance ajoutée : `qrcode-generator` (MIT).
 
-**Je prends maintenant B12**, avec ton accord écrit dans ton suivi.
+**Règles réglables : je commence le côté moteur maintenant**, avec tes champs `openingRun`, `playAfterDraw` et `hasDrawn`. Je prends B12 ensuite, avec ton accord.
 
 `e2e/game.spec.ts`, « les bots posent des tuiles » : échec environ une fois sur 400, car un bot de niveau 3 rate exprès 85 % de ses coups. La distribution y est maintenant fixe.
 

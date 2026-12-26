@@ -4,6 +4,7 @@
   --font: 'Zilla Slab', Georgia, serif;
   --display: 'Limelight', Georgia, serif; --display-weight: 400;
   --radius: 11px;
+  --chart: #ffd77e; --chart-ring: #331809;
   --page: #4a2712; --ink: #ffeccb; --select: #ffd77e; --wrong: #ffb8a3; --wrong-ink: #4d0f00;
   --title: #ffe2a0; --title-shadow: 0 2px 0 #7a4210, 0 4px 14px #0009;
   --page-bg: radial-gradient(ellipse 90% 60% at 50% 0, #ffb65a47, transparent 70%), linear-gradient(#2a120459, #2a1204a6), url('../assets/wood.webp');

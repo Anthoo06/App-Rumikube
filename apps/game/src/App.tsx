@@ -8,13 +8,14 @@ import { Home } from './screens/Home';
 import { NewGame } from './screens/NewGame';
 import { PracticeTable } from './screens/PracticeTable';
 import { Profiles } from './screens/Profiles';
+import { Review } from './screens/Review';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { useSettings } from './settings';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import { useLanguage, useText } from './useText';
 
 const SCREENS: Record<Route, () => React.JSX.Element | null> = {
-  home: Home, new: NewGame, game: GameScreen, table: PracticeTable, history: History, profiles: Profiles, settings: SettingsScreen, analysis: AnalysisScreen, position: EditorScreen,
+  home: Home, new: NewGame, game: GameScreen, table: PracticeTable, history: History, profiles: Profiles, settings: SettingsScreen, analysis: AnalysisScreen, position: EditorScreen, review: Review,
 };
 
 /** Reporte les réglages sur la page : le CSS s'appuie sur ces attributs. */

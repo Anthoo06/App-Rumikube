@@ -85,7 +85,7 @@ function RecordAnalysis({ core, id, record, index }: { core: CoreApi; id: string
     <MomentAnalysis
       core={core} moment={moment} input={input}
       turns={{ index, count: record.actions.length, onIndex }} hands={{ mode, onMode: setMode }}
-      back={{ href: hrefOf('history'), label: text('history.title') }}
+      back={{ href: hrefOf('review', { partie: id }), label: text('review.title') }}
       position={core.positionOf(moment.view)}
     />
   );

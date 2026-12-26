@@ -1,0 +1,53 @@
+.review > * { width: 100%; }
+.review > .button { justify-self: center; width: auto; min-width: min(100%, 230px); }
+.review .page-header .icon { margin-left: auto; font-size: 22px; }
+.review progress { height: 12px; appearance: none; border: 0; border-radius: 6px; overflow: hidden; background: var(--field-bg); }
+.review progress::-webkit-progress-bar { background: var(--field-bg); }
+.review progress::-webkit-progress-value { background: var(--chart); transition: width 0.3s; }
+.review progress::-moz-progress-bar { background: var(--chart); }
+
+.grade { flex: none; display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: #fff; font: 700 15px/1 Arial, sans-serif; letter-spacing: -0.5px; }
+.grade-brilliant { background: #0b7f8a; }
+.grade-best { background: #22762f; }
+.grade-good { background: #5a7a1c; }
+.grade-inaccuracy { background: #f2bd3a; color: #241500; }
+.grade-mistake { background: #ee8a3c; color: #241500; }
+.grade-blunder { background: #c62334; }
+.grade-missed-win { background: #7d3396; }
+
+.curve { display: grid; grid-template-columns: auto 1fr; gap: 12px; margin: 0; padding: 26px 26px 14px 14px; }
+.curve .scale { display: flex; flex-direction: column; justify-content: space-between; margin: -9px 0; font-size: 13px; line-height: 18px; text-align: end; font-variant-numeric: lining-nums tabular-nums; }
+.curve .plot { position: relative; height: clamp(130px, 26dvh, 220px); }
+.curve svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.curve svg * { vector-effect: non-scaling-stroke; }
+.curve .grid { stroke: color-mix(in srgb, var(--card-ink) 22%, transparent); stroke-width: 1; }
+.curve polygon { fill: var(--chart); opacity: 0.12; }
+.curve polyline { fill: none; stroke: var(--chart); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.curve .cursor { position: absolute; top: 0; bottom: 0; width: 1px; background: color-mix(in srgb, var(--card-ink) 60%, transparent); }
+.curve .dot { position: absolute; width: 14px; height: 14px; border: 2px solid var(--chart-ring); border-radius: 50%; background: var(--chart); translate: -50% -50%; }
+.curve .mark { position: absolute; translate: -50% calc(-100% - 9px); }
+.curve .mark .grade { width: 24px; height: 24px; font-size: 12px; box-shadow: 0 0 0 2px var(--chart-ring); }
+/* Le curseur invisible déborde d'un demi-pouce : son centre suit exactement la courbe. */
+.curve input { position: absolute; left: -14px; top: 0; width: calc(100% + 28px); height: 100%; margin: 0; opacity: 0; cursor: pointer; touch-action: pan-y; appearance: none; }
+.curve input::-webkit-slider-thumb { appearance: none; width: 28px; height: 100%; }
+.curve input::-moz-range-thumb { width: 28px; height: 100%; border: 0; }
+.curve:has(input:focus-visible) .dot { outline: 3px solid var(--select); outline-offset: 3px; }
+
+.moment { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px; color: inherit; text-decoration: none; --tile-width: 25px; --tile-scale: 1; }
+.moment > b { flex: none; font-size: 21px; font-variant-numeric: lining-nums tabular-nums; }
+.moment > span:not(.grade) { flex: 1; min-width: 0; }
+.moment .tiles { display: flex; flex-wrap: wrap; gap: 5px 3px; }
+.moment .line-icon { flex: none; }
+.curve + .moment { border-top: 1px solid color-mix(in srgb, var(--card-ink) 22%, transparent); }
+
+.figures { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 0; }
+.figures > div { padding: 14px 18px; }
+.figures dd { margin: 0; font-size: 40px; font-weight: 700; line-height: 1.1; }
+.grades { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 22px; margin: 0; padding: 0; list-style: none; }
+.grades li { display: flex; align-items: center; gap: 8px; font-size: 20px; }
+.moments { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+
+.legend { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
+.legend li { display: flex; align-items: center; gap: 12px; }
+.legend li > span:last-child:not(.grade, [aria-hidden]) { margin-left: auto; }
+.review .game-menu p { font-size: 16px; font-weight: 500; }

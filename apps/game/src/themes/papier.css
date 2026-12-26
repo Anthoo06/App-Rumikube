@@ -4,6 +4,7 @@
   --font: 'Outfit', Arial, sans-serif;
   --display: 'Dela Gothic One', Impact, sans-serif; --display-weight: 400;
   --radius: 5px;
+  --chart: #0f6f6a; --chart-ring: #fdf0d8;
   --page: #f5bd87; --ink: #0c3b3a; --select: #0c3b3a; --wrong: #8f1310; --wrong-ink: #fff6e4;
   --title: #b9281b; --title-shadow: 1px 3px 2px #46140a59;
   --page-bg: url('../assets/paper.webp');
