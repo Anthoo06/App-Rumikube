@@ -1,12 +1,40 @@
 #!/usr/bin/env python3
-"""Règle le projet Android que Tauri vient de créer : le vibreur, et plus de police d'emojis de Google.
+"""Règle le projet Android que Tauri vient de créer : le vibreur, le bouton retour, et plus de police d'emojis de Google.
 
 Le jeu ne se sert pas de cette police, et Android ferme toute application qui l'utilise si les services Google plantent.
 """
 import re
 from pathlib import Path
 
-MANIFEST = Path(__file__).parents[1] / "src-tauri/gen/android/app/src/main/AndroidManifest.xml"
+MAIN = Path(__file__).parents[1] / "src-tauri/gen/android/app/src/main"
+MANIFEST = MAIN / "AndroidManifest.xml"
+ACTIVITY = MAIN / "java/fr/rumikube/jeu/MainActivity.kt"
+# Android recrée parfois l'écran (taille du texte, zoom, thème du téléphone). Tauri n'écoute le bouton retour que
+# sur le premier écran : sur le suivant, un retour fermait le jeu. Ici, chaque nouvelle page a son écoute.
+BACK = """
+  private var back: androidx.activity.OnBackPressedCallback? = null
+
+  override fun onWebViewCreate(webView: android.webkit.WebView) {
+    super.onWebViewCreate(webView)
+    back?.remove()
+    back = object : androidx.activity.OnBackPressedCallback(true) {
+      override fun handleOnBackPressed() {
+        // Voir src/back.ts. Rien derrière, ou page pas encore prête : le jeu passe en arrière-plan.
+        webView.evaluateJavascript("window.rumikubeBack?.()") { if (it != "true") moveTaskToBack(true) }
+      }
+    }.also { onBackPressedDispatcher.addCallback(this, it) }
+  }
+
+  // Le dernier inscrit répond en premier, et Tauri inscrit le sien après la création de la page.
+  override fun onWebViewHistoryChanged(webView: android.webkit.WebView) {
+    super.onWebViewHistoryChanged(webView)
+    back?.let {
+      it.remove()
+      onBackPressedDispatcher.addCallback(this, it)
+    }
+  }
+}
+"""
 WITHOUT_EMOJIS = """
         <provider android:name="androidx.startup.InitializationProvider" android:authorities="${applicationId}.androidx-startup"
             android:exported="false" tools:node="merge">
@@ -21,3 +49,7 @@ if "xmlns:tools" not in text:
 # Le vibreur du téléphone, pour sentir les tuiles se poser.
 text = text.replace("<application", '<uses-permission android:name="android.permission.VIBRATE" />\n    <application', 1)
 MANIFEST.write_text(text.replace("</application>", WITHOUT_EMOJIS.strip()))
+
+code = ACTIVITY.read_text().rstrip()
+assert "class MainActivity : TauriActivity() {" in code and code.endswith("}") and "onWebViewCreate" not in code, "l'écran créé par Tauri a changé"
+ACTIVITY.write_text(code[:-1].rstrip() + "\n" + BACK)

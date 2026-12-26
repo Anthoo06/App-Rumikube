@@ -1,27 +1,26 @@
-// Le bouton retour d'Android. Laissé au système, il fermait parfois l'application au lieu de revenir en arrière.
-import { exit, onBackButtonPress } from '@tauri-apps/api/app';
+// Le bouton retour d'Android. scripts/prepare-android.py écrit la partie Android, qui appelle `rumikubeBack`.
 import { hrefOf, routeOf } from './router';
 
-/** Un deuxième retour aussi proche du premier est un doublon ou un accident : il ne doit pas quitter le jeu. */
-const TOO_SOON = 700;
+declare global {
+  interface Window {
+    /** Rend faux s'il n'y a plus rien derrière : Android met alors le jeu de côté. */
+    rumikubeBack?: () => boolean;
+  }
+}
 
-/** `sinceLast` : millisecondes depuis le retour précédent. */
-export function backAction(hash: string, hasDialog: boolean, historyLength: number, sinceLast: number): 'close-dialog' | 'back' | 'home' | 'exit' | 'ignore' {
-  if (sinceLast < TOO_SOON) return 'ignore';
+export function backAction(hash: string, hasDialog: boolean, historyLength: number): 'close-dialog' | 'back' | 'home' | 'exit' {
   if (hasDialog) return 'close-dialog';
   if (routeOf(hash) === 'home') return 'exit';
   return historyLength > 1 ? 'back' : 'home';
 }
 
 export function listenToBackButton(): void {
-  let last = -Infinity;
-  onBackButtonPress(() => {
+  window.rumikubeBack = () => {
     const dialog = document.querySelector<HTMLDialogElement>('dialog[open]');
-    const action = backAction(window.location.hash, dialog !== null, window.history.length, performance.now() - last);
-    last = performance.now();
+    const action = backAction(window.location.hash, dialog !== null, window.history.length);
     if (action === 'close-dialog') dialog!.close();
     else if (action === 'back') window.history.back();
     else if (action === 'home') window.location.replace(hrefOf('home'));
-    else if (action === 'exit') void exit(0);
-  }).catch(console.warn); // Windows n'a pas ce bouton
+    return action !== 'exit';
+  };
 }

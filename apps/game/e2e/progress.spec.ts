@@ -80,6 +80,15 @@ test('les succès : une première partie donne une médaille, montrée à la fin
 
 test('la série de jours se voit sur l’accueil', async ({ page }) => {
   await lose(page);
+  // Recharger la page coupe un enregistrement en cours : on attend que la partie soit rangée.
+  await expect.poll(() => page.evaluate(() => new Promise<number>((done, fail) => {
+    const open = indexedDB.open('rumikube');
+    open.onerror = () => fail(open.error);
+    open.onsuccess = () => {
+      const count = open.result.transaction('games').objectStore('games').count();
+      count.onsuccess = () => { open.result.close(); done(count.result); };
+    };
+  })), { intervals: [10] }).toBe(1);
   await page.goto('/');
   await expect(page.getByRole('link', { name: 'Progrès' })).toBeVisible();
   await expect(page.getByRole('img', { name: /jours de suite/ })).toHaveCount(0);
