@@ -9,6 +9,8 @@ export const SETTING_VALUES = {
   symbols: ['off', 'on'],
   botSpeed: ['normal', 'slow', 'fast', 'instant'],
   motion: ['auto', 'reduced'],
+  sound: ['on', 'off'],
+  vibration: ['on', 'off'],
   language: ['auto', 'fr', 'en'],
 } as const;
 

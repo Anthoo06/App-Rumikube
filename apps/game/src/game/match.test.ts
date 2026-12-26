@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { initCore, type GameState } from '@rumikube/bridge';
 import { readWasm } from '@rumikube/bridge/node';
-import { botSeats, isMatchOver, nextRound, startMatch, totals, winnersOf, type GameSetup, type Match } from './match';
+import { botSeats, isMatchOver, isSolo, nextRound, startMatch, totals, winnersOf, type GameSetup, type Match } from './match';
 
 const core = await initCore(await readWasm());
 const setup = (changes: Partial<GameSetup> = {}): GameSetup => ({
@@ -62,4 +62,23 @@ test('abandonner termine la rencontre, et on ne peut pas la gagner', () => {
   const left: Match = { ...withScores(three, [100, -40, -60], [-20, 15, 5]), record: { ...three.record, actions: [{ type: 'resign', player: 0 }] } };
   expect(isMatchOver(left)).toBe(true);
   expect(winnersOf(left)).toEqual([1]);
+});
+
+test('à plusieurs sur le même appareil, ou entre bots', () => {
+  const shared = startMatch(core, setup({ players: ['Ana', 'Tom', 'Zoé'] }), 'Moi', 'a');
+  expect(shared.record.initial.seats).toEqual(['Ana', 'Tom', 'Zoé'].map((name) => ({ kind: 'human', name })));
+  const watched = startMatch(core, setup({ watch: true }), 'Moi', 'a');
+  expect(watched.record.initial.seats).toMatchObject([{ kind: 'bot', name: 'Léo', level: 3 }, { kind: 'bot', name: 'Mia', level: 8 }]);
+  expect([shared, watched, startMatch(core, setup(), 'Moi', 'a')].map(({ record }) => isSolo(record))).toEqual([false, false, true]);
+});
+
+test('à plusieurs, celui qui abandonne ne peut pas gagner', () => {
+  const match = startMatch(core, setup({ players: ['Ana', 'Tom'] }), 'Moi', 'a');
+  const resigned: Match = { ...match, scores: [[0, 0]], record: { ...match.record, actions: [{ type: 'resign', player: 1 }] } };
+  expect(winnersOf(resigned)).toEqual([0]);
+});
+
+test('une partie guidée ne compte pas pour l’Elo', () => {
+  expect(startMatch(core, setup({ guided: true }), 'Moi', 'a').assisted).toBe(true);
+  expect(startMatch(core, setup({ guided: false }), 'Moi', 'a').assisted).toBe(false);
 });

@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { tileId, type Color, type TableSet, type TileId } from '@rumikube/bridge';
-import { GameTable } from '../table/GameTable';
+import { GameTable, type TablePlayer } from '../table/GameTable';
 import type { TurnStart } from '../table/turn';
 import { useCore } from '../useCore';
 import { useText } from '../useText';
@@ -16,17 +16,17 @@ const POOL = read("K3 R10 B12 O7 K12 R8 B5 O9' K5 R2");
 const LAST = read('K6 K7 K8');
 const NONE: TileId[] = [];
 
+const PLAYERS: TablePlayer[] = [{ name: 'Léo', face: 'fox', tiles: 12 }, { name: 'Mia', face: 'owl', tiles: 7 }];
+
 interface Practice { turn: number; start: TurnStart; pool: TileId[]; drawn: TileId[] }
 
-export function PracticeTable() {
+/** Une table où l'on joue seul, sans fin de partie. */
+export function FreeTable({ rack, table, pool: allPool, last = NONE, players = [], menu, clock }: {
+  rack: TileId[]; table: TableSet[]; pool: TileId[]; last?: TileId[]; players?: TablePlayer[]; menu?: ReactNode; clock?: ReactNode;
+}) {
   const text = useText();
   const core = useCore();
-  const [{ turn, start, pool, drawn }, setPractice] = useState<Practice>({
-    turn: 1,
-    start: { rack: RACK, table: TABLE, opened: true, openingPoints: 30 },
-    pool: POOL,
-    drawn: NONE,
-  });
+  const [{ turn, start, pool, drawn }, setPractice] = useState<Practice>({ turn: 1, start: { rack, table, opened: true, openingPoints: 30 }, pool: allPool, drawn: NONE });
 
   const next = (table: TableSet[], drawn: TileId[]) => {
     const onTable = new Set(table.flatMap((set) => set.tiles));
@@ -46,10 +46,12 @@ export function PracticeTable() {
           myTurn
           rules={core}
           start={start}
-          opponents={[{ name: 'Léo', face: 'fox', tiles: 12 }, { name: 'Mia', face: 'owl', tiles: 7 }]}
+          opponents={players}
           poolCount={pool.length}
-          lastTiles={turn === 1 ? LAST : NONE}
+          lastTiles={turn === 1 ? last : NONE}
           drawn={drawn}
+          menu={menu}
+          clock={clock}
           onPlay={(table) => { next(table, []); return true; }}
           onDraw={() => next(start.table, pool.slice(0, 1))}
         />
@@ -57,3 +59,5 @@ export function PracticeTable() {
     </main>
   );
 }
+
+export const PracticeTable = () => <FreeTable rack={RACK} table={TABLE} pool={POOL} last={LAST} players={PLAYERS} />;

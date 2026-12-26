@@ -1,8 +1,11 @@
-import type { CSSProperties } from 'react';
+import { useEffect, type CSSProperties } from 'react';
 import { kindOf } from '@rumikube/bridge';
+import { feel } from '../feedback';
 import { useCurrentGame } from '../game/current';
-import { ME, isMatchOver, totals, winnersOf } from '../game/match';
+import { ME, isMatchOver, isSolo, totals, winnersOf } from '../game/match';
 import type { SessionView } from '../game/session';
+import { isAscent } from '../modes/ascent';
+import { isTournament } from '../modes/tournament';
 import { isRanked, poolOf, type Pool } from '../progress/progress';
 import { earnedBetween } from '../progress/achievements';
 import { useAchievements, useElo } from '../progress/useElo';
@@ -31,24 +34,28 @@ export function GameOver({ view: { match, state } }: { view: SessionView }) {
 
   const winners = isFinished && hasTotal ? winnersOf(match) : result.ranks.flatMap((rank, i) => (rank === 1 ? [i] : []));
   const scope = isFinished ? 'match' : 'round';
+  const solo = isSolo(match.record);
   const title = winners.length > 1 ? text(`over.${scope}Tied`)
-    : winners[0] === ME ? text(`over.${scope}Won`)
+    : solo && winners[0] === ME ? text(`over.${scope}Won`)
     : text(`over.${scope}Lost`, { name: state.seats[winners[0]!]!.name });
+
+  const isHappy = solo ? winners.includes(ME) : !match.setup.watch;
+  useEffect(() => feel(isHappy ? 'win' : 'lose'), [isHappy]);
 
   const players = state.seats.map((seat, i) => ({ seat, i })).sort((a, b) => result.ranks[a.i]! - result.ranks[b.i]!);
 
   return (
     <main className="page game-over">
-      {winners.includes(ME) ? <div className="confetti" aria-hidden="true">{CONFETTI.map((style, i) => <i key={i} style={style} />)}</div> : null}
-      <div className="winners">{winners.map((i) => <Avatar key={i} face={faceOfPlayer(state.seats[i]!)} crowned />)}</div>
+      {isHappy ? <div className="confetti" aria-hidden="true">{CONFETTI.map((style, i) => <i key={i} style={style} />)}</div> : null}
+      <div className="winners">{winners.map((i) => <Avatar key={i} face={faceOfPlayer(state.seats[i]!, i)} crowned />)}</div>
       <h1 tabIndex={-1}>{title}</h1>
       {result.reason === 'blocked' ? <p>{text('over.blocked')}</p> : null}
-      <EloChange id={`${match.id}:${match.scores.length}`} isRanked={isRanked(match)} pool={poolOf(match)} />
-      {isRanked(match) ? <Earned /> : null}
+      {solo ? <EloChange id={`${match.id}:${match.scores.length}`} isRanked={isRanked(match)} pool={poolOf(match)} /> : null}
+      {solo && isRanked(match) ? <Earned /> : null}
       <ol>
         {players.map(({ seat, i }) => (
           <li key={i} className="card" value={result.ranks[i]}>
-            <Avatar face={faceOfPlayer(seat)} />
+            <Avatar face={faceOfPlayer(seat, i)} />
             <b>{seat.name}</b>
             <span className="points" aria-label={text('over.points', { points: signed(result.points[i]!) })}>{signed(result.points[i]!)}</span>
             {hasTotal ? <span>{text('over.total', { points: signed(total[i]!) })}</span> : null}
@@ -61,10 +68,11 @@ export function GameOver({ view: { match, state } }: { view: SessionView }) {
         ))}
       </ol>
       <nav>
-        {isFinished
-          ? <button type="button" className="button" onClick={() => void start(match.setup, state.seats[ME]!.name)}>{text('over.again')}</button>
+        {isAscent(match.id) ? <a className="button" href={hrefOf('ascent')}>{text('over.next')}</a>
+          : isTournament(match.id) ? <a className="button" href={hrefOf('tournament')}>{text('over.next')}</a>
+          : isFinished ? <button type="button" className="button" onClick={() => void start(match.setup, state.seats[ME]!.name)}>{text('over.again')}</button>
           : <button type="button" className="button" onClick={() => void startNextRound()}>{text('over.nextRound')}</button>}
-        <a className="button quiet" href={hrefOf('review', { partie: `${match.id}:${match.scores.length}` })}>{text('review.title')}</a>
+        {solo ? <a className="button quiet" href={hrefOf('review', { partie: `${match.id}:${match.scores.length}` })}>{text('review.title')}</a> : null}
         <a className="button quiet" href={hrefOf('home')}>{text('app.back')}</a>
       </nav>
     </main>

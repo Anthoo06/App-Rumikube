@@ -1,0 +1,5 @@
+.verdict { display: grid; place-items: center; flex: none; width: 48px; height: 48px; padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+.verdict-card p { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin: 0; }
+.verdict-card p b { font-size: 22px; }
+.verdict-card .better { display: grid; justify-items: center; }
+.verdict-card .tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; --tile-width: 34px; --tile-scale: 1; }

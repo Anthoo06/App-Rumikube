@@ -1,0 +1,32 @@
+.modes nav { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 14px; width: 100%; }
+.modes nav .card { display: grid; justify-items: center; align-content: center; gap: 8px; min-width: 0; min-height: 138px; padding: 14px 8px; border: 0; color: var(--card-ink); font: inherit; line-height: 1.2; text-align: center; text-decoration: none; cursor: pointer; }
+.modes nav svg { width: 44px; height: 44px; }
+.modes nav b { font-size: 19px; }
+.modes nav small { font-size: 15px; }
+
+.ascent { justify-items: center; text-align: center; }
+.ascent .page-header { justify-self: stretch; }
+.ascent .target { display: grid; justify-items: center; gap: 6px; }
+.ascent .target b { font: var(--display-weight) clamp(90px, 30vw, 150px)/1 var(--display); }
+.ascent .target span { font-size: 24px; font-weight: 700; }
+.pips { display: flex; gap: 12px; }
+.pips i { display: grid; place-items: center; width: 40px; height: 40px; border: 2px solid currentColor; border-radius: 50%; opacity: 0.45; }
+.pips i svg { width: 24px; height: 24px; stroke-width: 3; }
+.pips i[data-result] { opacity: 1; }
+.pips i[data-result='won'] { border-color: transparent; background: var(--go-bg); color: var(--go-ink); }
+.ladder { display: flex; align-items: end; gap: 3px; width: 100%; height: 72px; }
+.ladder i { flex: 1; height: calc(16% + var(--step) * 4.2%); border-radius: 3px 3px 0 0; background: color-mix(in srgb, currentColor 25%, transparent); }
+.ladder i[data-done] { background: var(--chart); }
+.ladder i[data-now] { outline: 2px solid currentColor; outline-offset: 1px; }
+.ascent > .button, .tournament > .button { min-width: min(100%, 260px); min-height: 64px; font-size: 22px; }
+
+.tournament { justify-items: center; }
+.tournament .page-header { justify-self: stretch; }
+.bracket { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; width: min(100%, 560px); margin: 0; padding: 14px 8px; list-style: none; }
+.bracket > li { display: grid; }
+.bracket ol { display: flex; flex-direction: column; justify-content: space-around; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.bracket li li { display: grid; justify-items: center; gap: 2px; font-size: 14px; font-weight: 700; line-height: 1.2; }
+.bracket li li .avatar { width: 40px; height: 40px; }
+.bracket li li[data-out] { opacity: 0.45; }
+.bracket li:last-child li .avatar { width: 60px; height: 60px; }
+.bracket .empty { width: 40px; height: 40px; border: 2px dashed currentColor; border-radius: 50%; opacity: 0.35; }

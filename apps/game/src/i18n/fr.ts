@@ -462,6 +462,37 @@ export const fr = {
 
   'daily.title': 'Défi du jour',
   'review.repeat': 'Rejouer cette donne',
+
+  'modes.title': 'Modes',
+  'modes.shared': 'À plusieurs',
+  'modes.watch': 'Regarder',
+  'modes.sandbox': 'Bac à sable',
+  'sandbox.again': 'Autres tuiles',
+  'ascent.title': 'Ascension',
+  'ascent.series': 'Gagnées : {won}, perdues : {lost}, en deux victoires',
+  'tournament.title': 'Tournoi',
+  'tournament.new': 'Nouveau tournoi',
+  'tournament.round.0': 'Quarts de finale',
+  'tournament.round.1': 'Demi-finales',
+  'tournament.round.2': 'Finale',
+  'tournament.round.3': 'Vainqueur',
+  'new.players': 'Joueurs',
+  'new.player': 'Joueur {index}',
+  'new.guided': 'Partie guidée',
+  'shared.show': 'C’est moi',
+  'shared.pass': 'Passer à {name}',
+  'watch.pause': 'Pause',
+  'watch.play': 'Lecture',
+  'watch.hide': 'Cacher les mains',
+  'watch.show': 'Montrer les mains',
+  'over.next': 'Continuer',
+
+  'settings.sound': 'Sons',
+  'settings.sound.on': 'Oui',
+  'settings.sound.off': 'Non',
+  'settings.vibration': 'Vibrations',
+  'settings.vibration.on': 'Oui',
+  'settings.vibration.off': 'Non',
 } as const;
 
 export type TextKey = keyof typeof fr;

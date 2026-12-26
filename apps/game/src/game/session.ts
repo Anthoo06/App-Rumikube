@@ -2,7 +2,7 @@
 // Ne connaît pas l'affichage : il s'abonne et lit `view()`.
 import type { Action, CoreApi, EngineApi, EngineMove, GameResult, GameState, PlayerIndex, PublicEvent, RuleError, TableSet, TileId } from '@rumikube/bridge';
 import type { Places } from '../table/places';
-import { ME, type Match } from './match';
+import { ME, isSolo, type Match } from './match';
 import { applyStep } from './steps';
 
 export interface SessionView {
@@ -16,6 +16,8 @@ export interface SessionView {
   lastTiles: TileId[];
   /** Tuiles que je viens de piocher. */
   drawn: TileId[];
+  /** Mon dernier coup, et la position où je l'ai joué. */
+  lastMove: { state: GameState; action: Action } | null;
 }
 
 export interface SessionOptions {
@@ -27,6 +29,9 @@ export interface SessionOptions {
   /** Appelé après chaque action, pour la sauvegarde. */
   onChange: (match: Match, result: GameResult | null) => void;
 }
+
+/** Celui qui tient l'appareil : moi, ou chacun à son tour quand on joue à plusieurs. */
+const viewerOf = ({ seats, current }: GameState): PlayerIndex => (seats.every((seat) => seat.kind === 'human') ? current : ME);
 
 function lastIndexOf(history: readonly PublicEvent[], player: PlayerIndex): number {
   for (let i = history.length - 1; i >= 0; i--) if (history[i]!.player === player) return i;
@@ -50,7 +55,7 @@ export class GameSession {
     this.#options = options;
     this.#places = options.match.places ?? {};
     const { state, history } = options.core.replay(options.match.record);
-    this.#view = this.#viewOf(options.match, state, history, []);
+    this.#view = this.#viewOf(options.match, state, history, [], null);
   }
 
   view = (): SessionView => this.#view;
@@ -70,6 +75,13 @@ export class GameSession {
     this.#running = null;
   }
 
+  /** Arrête les bots, même au milieu d'un coup : ils le rejoueront. `start` les relance. */
+  pause(): void {
+    this.dispose();
+    const { match, state, history, drawn, lastMove } = this.#view;
+    this.#show(this.#viewOf(match, state, history, drawn, lastMove));
+  }
+
   play = (table: TableSet[]): RuleError | null => this.#human({ type: 'play', table });
   /** Pioche ; passe s'il n'y a plus de tuiles, ou finit le tour si l'on a déjà pioché. */
   draw = (): RuleError | null => this.#human(drawOrPass(this.#view.state));
@@ -78,11 +90,12 @@ export class GameSession {
   resign(): void {
     if (this.#view.phase === 'over') return;
     this.dispose();
-    this.#apply({ type: 'resign', player: ME });
+    this.#apply({ type: 'resign', player: viewerOf(this.#view.state) });
   }
 
   canTakeBack(): boolean {
-    return this.#view.phase === 'human' && this.#myLastTurn() >= 0;
+    const { match, phase } = this.#view;
+    return phase === 'human' && match.setup.undo !== false && isSolo(match.record) && this.#myLastTurn() >= 0;
   }
 
   /** Revient au début de mon dernier tour. */
@@ -91,7 +104,7 @@ export class GameSession {
     const { match } = this.#view;
     const record = { ...match.record, actions: match.record.actions.slice(0, this.#myLastTurn()) };
     const { state, history } = this.#options.core.replay(record);
-    this.#show(this.#viewOf({ ...match, record, assisted: true }, state, history, []));
+    this.#show(this.#viewOf({ ...match, record, assisted: true }, state, history, [], null));
     this.#save();
   }
 
@@ -99,7 +112,7 @@ export class GameSession {
   hint = (): Promise<EngineMove | null> => {
     const { match, state, history } = this.#view;
     if (this.#hint?.state === state) return this.#hint.move;
-    const move = this.#options.engine.bestPlay(this.#options.core.viewFor(state, ME, history));
+    const move = this.#options.engine.bestPlay(this.#options.core.viewFor(state, viewerOf(state), history));
     this.#hint = { state, move };
     move.catch(() => { if (this.#hint?.move === move) this.#hint = null; });
     if (!match.assisted) {
@@ -144,18 +157,20 @@ export class GameSession {
     if (!applied.ok) return applied.error;
 
     const next = applied.state;
-    const mine = applied.events.some((event) => event.player === ME);
-    const had = new Set(state.racks[ME]);
-    const drawn = mine ? next.racks[ME]!.filter((tile) => !had.has(tile)) : this.#view.drawn;
+    const viewer = viewerOf(state);
+    const mine = applied.events.some((event) => event.player === viewer);
+    const had = new Set(state.racks[viewer]);
+    const drawn = mine ? next.racks[viewer]!.filter((tile) => !had.has(tile)) : this.#view.drawn;
+    const lastMove = mine ? { state, action } : this.#view.lastMove;
     const record = { ...match.record, actions: [...match.record.actions, action] };
     const scores = next.result ? [...match.scores, next.result.points] : match.scores;
-    this.#show(this.#viewOf({ ...match, record, scores }, next, [...history, ...applied.events], drawn));
+    this.#show(this.#viewOf({ ...match, record, scores }, next, [...history, ...applied.events], drawn, lastMove));
     this.#save();
     return null;
   }
 
-  #viewOf(match: Match, state: GameState, history: PublicEvent[], drawn: TileId[]): SessionView {
-    const since = history.slice(lastIndexOf(history, ME) + 1);
+  #viewOf(match: Match, state: GameState, history: PublicEvent[], drawn: TileId[], lastMove: SessionView['lastMove']): SessionView {
+    const since = history.slice(lastIndexOf(history, viewerOf(state)) + 1);
     return {
       match,
       state,
@@ -164,6 +179,7 @@ export class GameSession {
       phase: state.result ? 'over' : state.seats[state.current]!.kind === 'human' ? 'human' : 'thinking',
       lastTiles: since.flatMap((event) => (event.type === 'played' ? event.tiles : [])),
       drawn,
+      lastMove,
     };
   }
 

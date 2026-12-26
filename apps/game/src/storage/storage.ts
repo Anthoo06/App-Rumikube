@@ -2,7 +2,7 @@
 import { Dexie, type Table } from 'dexie';
 import type { CoreApi, GameRecord, GameResult, GameReview, Puzzle } from '@rumikube/bridge';
 import { INITIAL_RATING, type RatingState } from '@rumikube/rating';
-import { ME, isMatchOver, type Match, type MatchFormat } from '../game/match';
+import { ME, isMatchOver, isSolo, type Match, type MatchFormat } from '../game/match';
 import type { Past } from '../training/adapt';
 import type { LessonId } from '../training/lessons';
 
@@ -217,7 +217,7 @@ export class Storage {
   /** À appeler après chaque action. `result` : résultat de la manche si elle est finie. */
   saveMatch(profileId: string, match: Match, result: GameResult | null): Promise<void> {
     return this.#db.transaction('rw', this.#games, this.#current, async () => {
-      if (result) await this.#addGame(profileId, match, result);
+      if (result && isSolo(match.record)) await this.#addGame(profileId, match, result);
       if (result && isMatchOver(match)) await this.#current.delete(profileId);
       else await this.#current.put({ profileId, match, savedAt: this.#now() });
     });
@@ -226,7 +226,7 @@ export class Storage {
   /** Avant une nouvelle partie. Celle où l'on a déjà joué compte comme un abandon. */
   async abandonCurrent(core: CoreApi, profileId: string): Promise<void> {
     const match = await this.currentMatch(profileId);
-    if (match) {
+    if (match && isSolo(match.record)) {
       const { state, history } = core.replay(match.record);
       const resigned = core.applyAction(state, { type: 'resign', player: ME });
       if (resigned.ok && history.some((event) => event.player === ME)) {

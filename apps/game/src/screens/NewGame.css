@@ -1,4 +1,4 @@
-.new-game { display: grid; gap: 28px; width: 100%; }
+.new-game { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; width: 100%; }
 .new-game .bots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; }
 .new-game .bot { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 18px; border: 0; }
 .new-game .bot legend { float: left; display: flex; align-items: center; gap: 16px; width: 100%; padding: 2px 4px 8px; font: var(--display-weight) 26px/1.1 var(--display); }
@@ -15,7 +15,6 @@
 .new-game select { min-height: 48px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--field-bg); color: var(--field-ink); font: inherit; }
 .new-game details .choice { margin-top: 24px; }
 .new-game > .button { width: min(100%, 420px); justify-self: center; min-height: 64px; font-size: 22px; }
-
-.daily-game { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 20px; border: 0; color: var(--card-ink); font: inherit; text-align: start; text-decoration: none; cursor: pointer; }
-.daily-game b { flex: 1; font-size: 21px; }
-.daily-game svg { flex: none; width: 28px; height: 28px; }
+.new-game .person { display: flex; min-width: 0; align-items: center; gap: 14px; padding: 12px 16px; }
+.new-game .person .avatar { width: 54px; height: 54px; }
+.new-game .person input { flex: 1; min-width: 0; min-height: 48px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--field-bg); color: var(--field-ink); font: inherit; }

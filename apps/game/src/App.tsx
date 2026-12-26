@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { hrefOf, useRoute, type Route } from './router';
 import { Achievements } from './screens/Achievements';
 import { AnalysisScreen } from './screens/AnalysisScreen';
+import { AscentScreen } from './screens/AscentScreen';
 import { EditorScreen } from './screens/EditorScreen';
 import { Exercise } from './screens/Exercise';
 import { GameScreen } from './screens/GameScreen';
@@ -9,19 +10,22 @@ import { History } from './screens/History';
 import { Home } from './screens/Home';
 import { Lesson } from './screens/Lesson';
 import { Lessons } from './screens/Lessons';
+import { Modes } from './screens/Modes';
 import { NewGame } from './screens/NewGame';
 import { PracticeTable } from './screens/PracticeTable';
 import { Profiles } from './screens/Profiles';
 import { ProgressScreen } from './screens/ProgressScreen';
 import { Review } from './screens/Review';
+import { Sandbox } from './screens/Sandbox';
 import { SettingsScreen } from './screens/SettingsScreen';
+import { TournamentScreen } from './screens/TournamentScreen';
 import { Training } from './screens/Training';
 import { useSettings } from './settings';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import { useLanguage, useText } from './useText';
 
 const SCREENS: Record<Route, () => React.JSX.Element | null> = {
-  home: Home, new: NewGame, game: GameScreen, table: PracticeTable, history: History, profiles: Profiles, settings: SettingsScreen, analysis: AnalysisScreen, position: EditorScreen, review: Review, training: Training, exercise: Exercise, lessons: Lessons, lesson: Lesson, progress: ProgressScreen, achievements: Achievements,
+  home: Home, new: NewGame, game: GameScreen, table: PracticeTable, history: History, profiles: Profiles, settings: SettingsScreen, analysis: AnalysisScreen, position: EditorScreen, review: Review, training: Training, exercise: Exercise, lessons: Lessons, lesson: Lesson, progress: ProgressScreen, achievements: Achievements, modes: Modes, ascent: AscentScreen, tournament: TournamentScreen, sandbox: Sandbox,
 };
 
 /** Reporte les réglages sur la page : le CSS s'appuie sur ces attributs. */

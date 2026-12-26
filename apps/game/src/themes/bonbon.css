@@ -25,6 +25,8 @@
 :root[data-theme='bonbon'] .avatar-owl { --coin-bg: #cfb0ff; }
 :root[data-theme='bonbon'] .avatar-bear { --coin-bg: #ffaec6; }
 :root[data-theme='bonbon'] .avatar-cat { --coin-bg: #7be0ff; }
+:root[data-theme='bonbon'] :is(.avatar-rabbit, .avatar-pig) { --coin-bg: #a9e88f; }
+:root[data-theme='bonbon'] :is(.avatar-frog, .avatar-panda) { --coin-bg: #ffc46b; }
 
 :root[data-theme='bonbon'] .tile {
   --tile-font: 'Fredoka', Arial, sans-serif;

@@ -1,18 +1,17 @@
 import { useRef, useState } from 'react';
-import { kindOf, type EngineMove, type GameRecord, type GameReview } from '@rumikube/bridge';
+import type { GameRecord, GameReview } from '@rumikube/bridge';
 import { useCurrentGame } from '../game/current';
 import { ME, repeatGame } from '../game/match';
 import { Curve } from '../review/Curve';
 import { GradeSign } from '../review/Grade';
+import { Played } from '../review/Played';
 import { GRADES, curveOf, gradeCounts, hasMistakes, keyMoments } from '../review/review';
 import { useReview } from '../review/useReview';
 import { hrefOf, useParams } from '../router';
 import { useSavedGame } from '../storage/hooks';
-import { sortRack } from '../table/turn';
 import { Icon } from '../ui/Icon';
 import { PageHeader } from '../ui/PageHeader';
 import { signed } from '../ui/signed';
-import { Tile } from '../ui/Tile';
 import { useText } from '../useText';
 import './Review.css';
 
@@ -97,12 +96,6 @@ function Report({ id, review }: { id: string; review: GameReview }) {
       ) : null}
     </>
   );
-}
-
-function Played({ move }: { move: EngineMove }) {
-  const text = useText();
-  if (move.type !== 'play') return <span>{text(move.type === 'draw' ? 'table.draw' : 'table.pass')}</span>;
-  return <span className="tiles">{sortRack(move.tiles, 'color').map((tile) => <Tile key={tile} kind={kindOf(tile)} />)}</span>;
 }
 
 function Help() {

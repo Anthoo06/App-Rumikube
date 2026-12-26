@@ -1,41 +1,30 @@
 import { useState, type FormEvent } from 'react';
 import type { TextKey } from '../i18n';
 import { useCurrentGame } from '../game/current';
-import { dailyOf } from '../game/daily';
 import { BOT_NAMES, isDefaultRules, rulesOf, type BotSetup, type GameSetup } from '../game/match';
 import { DEFAULT_SETUP, MAX_LEVEL, PERSONAS, RULE_VALUES, loadSetup, saveSetup } from '../game/setup';
-import { hrefOf } from '../router';
-import { useActiveProfile, useSavedGame, useSavedMatch } from '../storage/hooks';
+import { hrefOf, useParams } from '../router';
+import { useActiveProfile, useSavedMatch } from '../storage/hooks';
 import { Avatar, faceOfPlayer } from '../ui/Avatar';
 import { Choice } from '../ui/Choice';
-import { Icon } from '../ui/Icon';
 import { PageHeader } from '../ui/PageHeader';
 import { useText } from '../useText';
-import { outcomeOf } from './History';
 import './NewGame.css';
 
-/** Le défi du jour : à jouer, à reprendre, ou son résultat. */
-function DailyGame() {
-  const text = useText();
-  const profile = useActiveProfile();
-  const daily = dailyOf(new Date(), profile?.id ?? '');
-  const done = useSavedGame(`${daily.id}:1`);
-  const match = useSavedMatch();
-  const label = <><Icon name="calendar" /><b>{text('daily.title')}</b></>;
-  if (profile === undefined || done === undefined || match === undefined) return null;
-  if (done) return <a className="card daily-game" href={hrefOf('review', { partie: done.id })}>{label}<span>{text(`history.${outcomeOf(done.result)}`)}</span></a>;
-  if (match?.id === daily.id) return <a className="card daily-game" href={hrefOf('game')}>{label}<span>{text('home.resume')}</span></a>;
-  const onPlay = async () => {
-    await useCurrentGame.getState().play(daily.start, text('game.me'));
-    window.location.hash = hrefOf('game');
-  };
-  return <button type="button" className="card daily-game" onClick={() => void onPlay()}>{label}<span>{text(`level.${daily.level}` as TextKey)}</span></button>;
-}
-
+/** `mode` : regarder les bots, ou jouer à plusieurs sur le même appareil. Sinon, moi contre des bots. */
 export function NewGame() {
   const text = useText();
+  const mode = useParams().get('mode');
+  const isWatching = mode === 'regarder';
+  const isShared = mode === 'plusieurs';
   const start = useCurrentGame((game) => game.start);
-  const [setup, setSetup] = useState<GameSetup>(loadSetup);
+  const profile = useActiveProfile();
+  const [setup, setSetup] = useState<GameSetup>(() => {
+    const saved = loadSetup();
+    return isWatching && saved.bots.length < 2 ? { ...saved, bots: [saved.bots[0]!, saved.bots[0]!] } : saved;
+  });
+  const [names, setNames] = useState<string[]>(['', '']);
+  const nameOf = (index: number) => names[index]!.trim() || (index === 0 && profile?.name) || text('new.player', { index: index + 1 });
   const current = useSavedMatch();
   const [starting, setStarting] = useState(false);
 
@@ -57,26 +46,35 @@ export function NewGame() {
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setStarting(true);
-    saveSetup(setup);
-    await start(setup, text('game.me'));
+    if (isWatching) await start({ ...setup, watch: true }, '');
+    else if (isShared) await start({ ...setup, players: names.map((_, i) => nameOf(i)) }, '');
+    else {
+      saveSetup(setup);
+      await start(setup, text('game.me'));
+    }
     window.location.hash = hrefOf('game');
   };
 
   return (
     <main className="page">
-      <PageHeader title={text('new.title')} />
+      <PageHeader title={text(isWatching ? 'modes.watch' : isShared ? 'modes.shared' : 'new.title')} back={isWatching || isShared ? 'modes' : 'home'} />
       {current ? <p>{text('new.replaces')}</p> : null}
-      <DailyGame />
       <form className="new-game" onSubmit={onSubmit}>
         <Choice
           name="count"
-          title={text('new.opponents')}
-          value={String(setup.bots.length)}
-          options={['1', '2', '3'].map((value) => ({ value, label: value }))}
-          onChange={(value) => setCount(Number(value))}
+          title={text(isWatching || isShared ? 'new.players' : 'new.opponents')}
+          value={String(isShared ? names.length : setup.bots.length)}
+          options={(isShared ? ['2', '3', '4'] : isWatching ? ['2', '3'] : ['1', '2', '3']).map((value) => ({ value, label: value }))}
+          onChange={(value) => (isShared ? setNames(Array.from({ length: Number(value) }, (_, i) => names[i] ?? '')) : setCount(Number(value)))}
         />
         <div className="bots">
-          {setup.bots.map((bot, i) => (
+          {isShared ? names.map((name, i) => (
+            <label key={i} className="person card">
+              <Avatar face={faceOfPlayer({ kind: 'human', name }, i)} />
+              <input type="text" value={name} placeholder={nameOf(i)} aria-label={text('new.player', { index: i + 1 })} maxLength={20} autoComplete="off"
+                onChange={(e) => setNames(names.map((other, j) => (j === i ? e.target.value : other)))} />
+            </label>
+          )) : setup.bots.map((bot, i) => (
             <fieldset key={i} className="bot card">
               <legend><Avatar face={faceOfPlayer({ kind: 'bot', name: BOT_NAMES[i]! })} /> {BOT_NAMES[i]}</legend>
               <label htmlFor={`level-${i}`}>{text(`level.${bot.level}` as TextKey)}</label>
@@ -86,7 +84,7 @@ export function NewGame() {
         </div>
         <details>
           <summary>{text('new.options')}</summary>
-          {setup.bots.map((bot, i) => (
+          {isShared ? null : setup.bots.map((bot, i) => (
             <p key={i} className="persona">
               <label htmlFor={`persona-${i}`}>{BOT_NAMES[i]}</label>
               <select id={`persona-${i}`} value={bot.persona} onChange={(e) => setBot(i, { persona: PERSONAS[e.target.selectedIndex]! })}>
@@ -100,9 +98,10 @@ export function NewGame() {
           {rule('playAfterDraw', 'new.afterDraw', (value) => text(`new.afterDraw.${value ?? false}`))}
           {rule('turnSeconds', 'new.time', (seconds) => (seconds === null ? text('new.time.none') : text('new.time.seconds', { seconds })))}
           {setup.turnSeconds === null ? null : rule('timeoutDraw', 'new.penalty', String)}
-          {rule('hints', 'new.hints', (value) => text(`new.hints.${value ?? true}`))}
+          {isWatching ? null : rule('hints', 'new.hints', (value) => text(`new.hints.${value ?? true}`))}
+          {isWatching || isShared ? null : rule('guided', 'new.guided', (value) => text(`new.hints.${value ?? false}`))}
         </details>
-        {isDefaultRules(rulesOf(setup)) ? null : <p>{text('over.unranked')}</p>}
+        {isWatching || isShared || (isDefaultRules(rulesOf(setup)) && !setup.guided) ? null : <p>{text('over.unranked')}</p>}
         <button type="submit" className="button" disabled={starting}>{text('new.start')}</button>
       </form>
     </main>

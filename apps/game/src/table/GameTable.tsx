@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type MouseEvent, type ReactNode } from 'react';
 import { kindOf, type EngineMove, type MoveStep, type TableSet, type TileId } from '@rumikube/bridge';
+import { feel } from '../feedback';
 import { applyStep } from '../game/steps';
 import type { TextKey } from '../i18n';
 import { Avatar, type Face } from '../ui/Avatar';
@@ -51,6 +52,8 @@ interface GameTableProps {
   onDraw?: () => void;
   playLabel?: string;
   drawLabel?: string | undefined;
+  /** À qui est la main, si ce n'est pas la mienne. */
+  rackLabel?: string | undefined;
   /** À la place des boutons : une question ou un résultat. */
   footer?: ReactNode;
   /** À côté de la table, ou dessous sur un petit écran. Laisse la place aux boutons pendant un essai. */
@@ -92,7 +95,7 @@ const RACK_WIDTHS = [54, 51, 48, 45, 42, 39, 36, 33];
 const isAnimated = () =>
   document.documentElement.dataset.motion !== 'reduced' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poolCount, lastTiles, drawn, places: savedPlaces, onPlaces, goal, menu, clock, onPlay, onDraw, playLabel, drawLabel, footer, panel, onHint, coach }: GameTableProps) {
+export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poolCount, lastTiles, drawn, places: savedPlaces, onPlaces, goal, menu, clock, onPlay, onDraw, playLabel, drawLabel, rackLabel, footer, panel, onHint, coach }: GameTableProps) {
   const text = useText();
   const root = useRef<HTMLElement>(null);
   const board = useRef<HTMLDivElement>(null);
@@ -352,6 +355,19 @@ export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poo
     return () => clearTimeout(timer);
   }, [notice]);
 
+  // Ce qui se passe à la table s'entend et se sent, que ce soit moi ou un bot.
+  const isLifting = held !== null;
+  const layout = turn.table.map(({ id, tiles }) => `${id}:${tiles.join()}@${turn.places[id]?.x},${turn.places[id]?.y}`).join(';');
+  const felt = useRef({ layout, handSize: start.rack.length, isMyTurn });
+  useEffect(() => {
+    const last = felt.current;
+    felt.current = { layout, handSize: start.rack.length, isMyTurn };
+    if (layout !== last.layout) feel('place');
+    else if (start.rack.length > last.handSize) feel('draw');
+    if (isMyTurn && !last.isMyTurn) feel('turn');
+  }, [layout, start, isMyTurn]);
+  useEffect(() => { if (isLifting) feel('lift'); }, [isLifting]);
+
   const draw = () => {
     if (!myTurn || !onDraw) return;
     if (placedSome) setNotice('table.notice.draw-after-reset');
@@ -449,8 +465,8 @@ export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poo
       <header className="players">
         {menu}
         {goal ? <div className="goal">{goal}</div> : <><div className="seats">
-          {opponents.map((player) => (
-            <span key={player.name} className="player" data-active={player.active || undefined}>
+          {opponents.map((player, i) => (
+            <span key={i} className="player" data-active={player.active || undefined}>
               <span className="coin">
                 <Avatar face={player.face} />
                 <b className="count">{player.tiles}</b>
@@ -488,7 +504,7 @@ export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poo
         <p role="status" className={shownText ? 'toast' : 'sr-only'}>{shownText ?? spoken}</p>
       </div>
 
-      <div ref={rackArea} className="rack" data-unused={start.rack.length === 0 || undefined} role="group" aria-label={text('table.rack')} onClick={onClick}>
+      <div ref={rackArea} className="rack" data-unused={start.rack.length === 0 || undefined} role="group" aria-label={rackLabel ?? text('table.rack')} onClick={onClick}>
         {rack.map((tile) => <Tile key={tile} id={tile} kind={kindOf(tile)} selected={selected.includes(tile)} held={isHeld(tile)} mark={isHinted(tile) ? 'hint' : drawn.includes(tile) ? 'drawn' : undefined} />)}
       </div>
 

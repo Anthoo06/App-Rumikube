@@ -4,13 +4,22 @@ import type { Places } from '../table/places';
 
 export type MatchFormat = 'one' | 'three' | 'five' | 'points200';
 
-export interface BotSetup { level: number; persona: Persona }
+/** `name` : absent, il prend le nom de sa place. */
+export interface BotSetup { level: number; persona: Persona; name?: string }
 
 export interface GameSetup extends GameConfig {
   bots: BotSetup[];
   format: MatchFormat;
   /** Absent des parties commencées avant les conseils : permis. */
   hints?: boolean;
+  /** Absent : on peut annuler son dernier tour. */
+  undo?: boolean;
+  /** Chacun de mes coups est commenté. */
+  guided?: boolean;
+  /** Des personnes qui se passent l'appareil, à la place des bots. */
+  players?: string[];
+  /** Je regarde les bots jouer. */
+  watch?: boolean;
 }
 
 export interface Match {
@@ -51,6 +60,12 @@ export const botSeats = (playerName: string, bots: readonly BotSetup[]): Seat[] 
   ...bots.map((bot, i): Seat => ({ kind: 'bot', name: BOT_NAMES[i]!, ...bot })),
 ];
 
+const seatsOf = (playerName: string, { players, watch, bots }: GameSetup): Seat[] =>
+  players ? players.map((name): Seat => ({ kind: 'human', name })) : botSeats(playerName, bots).slice(watch ? 1 : 0);
+
+/** Moi contre des bots : seules ces parties entrent dans l'historique et les statistiques. */
+export const isSolo = ({ initial: { seats = [] } }: GameRecord): boolean => seats.every((seat, i) => (seat.kind === 'human') === (i === ME));
+
 function newRound(core: CoreApi, seed: string, seats: Seat[], setup: GameSetup, first?: PlayerIndex): GameRecord {
   return { version: 1, initial: core.createGame(seed, seats, rulesOf(setup), first), actions: [] };
 }
@@ -61,8 +76,8 @@ export const startMatch = (core: CoreApi, setup: GameSetup, playerName: string, 
   id,
   setup,
   scores: [],
-  record: newRound(core, `${seed}:1`, botSeats(playerName, setup.bots), setup),
-  assisted: false,
+  record: newRound(core, `${seed}:1`, seatsOf(playerName, setup), setup),
+  assisted: setup.guided === true,
 });
 
 /** Une manche depuis une position composée. Elle ne compte pas pour l'Elo. */
@@ -87,19 +102,24 @@ export function nextRound(core: CoreApi, { places: _, ...match }: Match): Match 
 export const totals = ({ scores, record }: Match): number[] =>
   record.initial.seats.map((_, player) => scores.reduce((sum, round) => sum + round[player]!, 0));
 
-const hasResigned = ({ record }: Match): boolean => record.actions.at(-1)?.type === 'resign';
+/** Celui qui vient d'abandonner. */
+function resignedOf({ record }: Match): PlayerIndex | null {
+  const last = record.actions.at(-1);
+  return last?.type === 'resign' ? last.player : null;
+}
 
 /** Les meilleurs totaux. Un joueur qui abandonne ne peut pas gagner. */
 export function winnersOf(match: Match): number[] {
   const total = totals(match);
-  if (hasResigned(match)) total[ME] = -Infinity;
+  const resigned = resignedOf(match);
+  if (resigned !== null) total[resigned] = -Infinity;
   const best = Math.max(...total);
   return total.flatMap((points, player) => (points === best ? [player] : []));
 }
 
 /** Un abandon termine toute la rencontre, pas seulement la manche. */
 export function isMatchOver(match: Match): boolean {
-  if (hasResigned(match)) return true;
+  if (resignedOf(match) !== null) return true;
   const { format } = match.setup;
   return format === 'points200' ? Math.max(...totals(match)) >= POINTS_TO_WIN : match.scores.length >= ROUNDS[format];
 }

@@ -1,0 +1,7 @@
+.curtain { min-height: 90dvh; align-content: center; justify-items: center; gap: 24px; text-align: center; }
+.curtain .avatar { width: 150px; height: 150px; }
+.curtain h1 { font-size: clamp(36px, 11vw, 64px); overflow-wrap: anywhere; }
+.curtain .button { min-width: min(100%, 260px); min-height: 68px; font-size: 24px; }
+.watch { display: flex; justify-content: center; gap: 14px; }
+.watch .button { display: grid; place-items: center; min-width: 88px; }
+.watch svg { width: 28px; height: 28px; }

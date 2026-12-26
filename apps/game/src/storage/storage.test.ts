@@ -150,6 +150,21 @@ test('une partie où je n’ai pas encore joué disparaît sans défaite', async
   expect(await storage.games(id, 'all', 10)).toEqual([]);
 });
 
+test('une partie à plusieurs ou entre bots se reprend, mais n’entre pas dans mes parties', async () => {
+  const { id } = await storage.ensureProfile();
+  for (const changes of [{ players: ['Ana', 'Tom'] }, { watch: true, bots: [{ level: 1, persona: 'balanced' as const }, { level: 1, persona: 'balanced' as const }] }]) {
+    const match = start(changes);
+    await save(id, match);
+    expect(await storage.currentMatch(id)).toEqual(match);
+    await save(id, finish(match));
+    expect(await storage.currentMatch(id)).toBeUndefined();
+    await save(id, act(match, { type: 'draw' }));
+    await storage.abandonCurrent(core, id);
+    expect(await storage.currentMatch(id)).toBeUndefined();
+  }
+  expect(await storage.games(id, 'all', 10)).toEqual([]);
+});
+
 test('entre deux manches, abandonner n’ajoute pas de manche', async () => {
   const { id } = await storage.ensureProfile();
   await save(id, finish(start({ format: 'three' })));

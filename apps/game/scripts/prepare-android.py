@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Coupe, dans le projet Android que Tauri vient de créer, le lien avec la police d'emojis de Google.
+"""Règle le projet Android que Tauri vient de créer : le vibreur, et plus de police d'emojis de Google.
 
-Le jeu ne s'en sert pas, et Android ferme toute application qui l'utilise si les services Google plantent.
+Le jeu ne se sert pas de cette police, et Android ferme toute application qui l'utilise si les services Google plantent.
 """
 import re
 from pathlib import Path
@@ -18,4 +18,6 @@ text = MANIFEST.read_text()
 assert text.count("</application>") == 1 and "androidx.startup" not in text, "le projet créé par Tauri a changé"
 if "xmlns:tools" not in text:
     text = re.sub(r"<manifest\b", '<manifest xmlns:tools="http://schemas.android.com/tools"', text, count=1)
+# Le vibreur du téléphone, pour sentir les tuiles se poser.
+text = text.replace("<application", '<uses-permission android:name="android.permission.VIBRATE" />\n    <application', 1)
 MANIFEST.write_text(text.replace("</application>", WITHOUT_EMOJIS.strip()))

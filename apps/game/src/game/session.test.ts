@@ -257,3 +257,72 @@ test('jouer après avoir pioché : le tour continue, puis se termine', async () 
   expect(session.view()).toMatchObject({ phase: 'human', state: { hasDrawn: false } });
   expect(session.view().state.racks[0]).toHaveLength(14);
 });
+
+// Sans moi au centre
+
+const openWith = (changes: Partial<GameSetup>, options: Partial<SessionOptions> = {}) => {
+  const session = new GameSession({ core, engine: passive, match: startMatch(core, setup(2, changes), 'Moi', 'a'), pause: async () => {}, onChange: () => {}, ...options });
+  sessions.push(session);
+  return session;
+};
+
+test('à plusieurs, chacun joue à son tour et voit sa pioche', () => {
+  const session = openWith({ players: ['Ana', 'Tom', 'Zoé'] });
+  session.start();
+  for (let turn = 0; turn < 4; turn++) {
+    const { state, phase } = session.view();
+    expect(phase).toBe('human');
+    const player = state.current;
+    expect(session.draw()).toBeNull();
+    const after = session.view();
+    expect(after.drawn).toHaveLength(1);
+    expect(after.state.racks[player]).toContain(after.drawn[0]);
+    expect(after.state.current).toBe((player + 1) % 3);
+  }
+  expect(session.canTakeBack()).toBe(false);
+});
+
+test('à plusieurs, le conseil et l’abandon sont pour celui qui joue', async () => {
+  const seen: number[] = [];
+  const session = openWith({ players: ['Ana', 'Tom'] }, { engine: engine(async () => ({ type: 'draw' }), async (view) => { seen.push(view.me); return null; }) });
+  const first = session.view().state.current;
+  await session.hint();
+  session.draw();
+  await session.hint();
+  expect(seen).toEqual([first, 1 - first]);
+  session.resign();
+  expect(session.view().state.result!.ranks[first]).toBe(1);
+});
+
+test('les bots jouent entre eux, et la pause remet la table en ordre', async () => {
+  let release = () => {};
+  const session = openWith({ watch: true }, { pause: (_moment, signal) => new Promise((resolve, reject) => { release = resolve; signal.addEventListener('abort', () => reject(signal.reason)); }) });
+  session.start();
+  await vi.waitFor(() => { release(); if (session.view().history.length < 3) throw new Error('trop tôt'); });
+  session.pause();
+  const { state, table, phase, history } = session.view();
+  expect(phase).toBe('thinking');
+  expect(table).toEqual(state.table);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(session.view().history).toBe(history);
+  session.start();
+  await vi.waitFor(() => { release(); if (session.view().history.length <= history.length) throw new Error('arrêté'); });
+});
+
+test('retient mon dernier coup avec la position d’avant, pour le commenter', async () => {
+  const session = open(0);
+  const before = session.view().state;
+  session.draw();
+  expect(session.view().lastMove).toEqual({ state: before, action: { type: 'draw' } });
+  await until(session, (s) => s.phase === 'human');
+  expect(session.view().lastMove!.state).toBe(before);
+});
+
+test('un mode peut interdire d’annuler', async () => {
+  const session = openWith({ undo: false, bots: [{ level: 3, persona: 'balanced' }] });
+  session.start();
+  await until(session, (s) => s.phase === 'human');
+  session.draw();
+  await until(session, (s) => s.phase === 'human');
+  expect(session.canTakeBack()).toBe(false);
+});

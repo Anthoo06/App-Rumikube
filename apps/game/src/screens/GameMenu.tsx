@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { useCurrentGame } from '../game/current';
+import { isSolo } from '../game/match';
 import type { GameSession } from '../game/session';
 import { hrefOf } from '../router';
 import { Icon } from '../ui/Icon';
@@ -11,6 +12,7 @@ export function GameMenu({ session }: { session: GameSession }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [isResigning, setResigning] = useState(false);
   const saveFailed = useCurrentGame((game) => game.saveFailed);
+  const { setup, record } = session.view().match;
   const close = () => dialog.current!.close();
 
   return (
@@ -29,10 +31,12 @@ export function GameMenu({ session }: { session: GameSession }) {
         ) : (
           <>
             <button type="button" className="button" onClick={close}>{text('game.menu.resume')}</button>
-            <button type="button" className="button quiet" disabled={!session.canTakeBack()} onClick={() => { close(); session.takeBack(); }}>
-              {text('game.menu.takeBack')}
-            </button>
-            <button type="button" className="button quiet" onClick={() => setResigning(true)}>{text('game.menu.resign')}</button>
+            {setup.undo === false || !isSolo(record) ? null : (
+              <button type="button" className="button quiet" disabled={!session.canTakeBack()} onClick={() => { close(); session.takeBack(); }}>
+                {text('game.menu.takeBack')}
+              </button>
+            )}
+            {setup.watch ? null : <button type="button" className="button quiet" onClick={() => setResigning(true)}>{text('game.menu.resign')}</button>}
             <a className="button quiet" href={hrefOf('home')}>{text('game.menu.leave')}</a>
             {saveFailed ? <p role="alert">{text('game.menu.notSaved')}</p> : null}
           </>
