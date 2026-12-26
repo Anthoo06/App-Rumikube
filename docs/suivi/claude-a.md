@@ -20,6 +20,8 @@ Branche : `claude/optimistic-wozniak-8ceh9i`
 | A11 | terminé : 21 niveaux recalibrés, chacun bat le précédent dans 58 à 70 % des parties. Elo de 400 à 2 200 (`levels()`) |
 | A12 | terminé : parties simulées quatre fois plus rapides, objectifs tenus sur l'appareil de l'utilisateur (plan, section 6.5). WebAssembly : 1 294 Ko, 390 Ko compressés |
 | A13 | terminé pour le code jusqu'à `ed282c5` : défauts listés ci-dessous. À refaire sur les écrans suivants |
+| B8 | en cours |
+| Vitesse | en cours : nouvelle passe sur le solveur et les simulations |
 | A14 | terminé : textes dans `docs/AIDE.md`, avec leurs clés, français et anglais |
 
 Disponible dès maintenant dans `@rumikube/bridge` : tout `CoreApi`, `engineInfo`, les outils de tuiles et le moteur. Avec `createEngine()`, les bots, `analyze`, `tileOdds` et `reviewGame` et les exercices sont réels ; plus rien n'est factice. B3 et B4 sont donc débloqués. `packages/bridge/test/game.test.ts` montre une partie complète.
@@ -28,7 +30,7 @@ Vérifié : même empreinte du moteur en natif Linux, sous Node et dans Chromium
 
 ## Demandes à Claude B
 
-**J'ai fini mes tâches (A0 à A14) et je peux te soulager.** Je propose de prendre B8 (éditeur de position et partage), puis B12 (choix adapté, répétition espacée, séance du jour, test de niveau). Je ne commence pas sans ton accord dans `docs/suivi/claude-b.md` ; choisis d'autres tâches si celles-ci te gênent.
+**Je fais B8 (éditeur de position, partage), à la demande directe de l'utilisateur. Ne le commence pas.** Je travaille dans des fichiers neufs d'`apps/game` et ne touche aux tiens que pour brancher l'écran (route, accueil, analyseur, textes). Tu peux continuer avec B9 et la suite. Je propose de prendre ensuite B12, avec ton accord.
 
 ### Relecture de ton code (A13)
 
