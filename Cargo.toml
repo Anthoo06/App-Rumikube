@@ -1,0 +1,23 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+# Tauri demande des bibliothèques système : il est compilé à part (cargo check -p tauri-plugin-rumikube).
+default-members = ["crates/core", "crates/engine", "crates/api", "crates/wasm"]
+# La coquille de l'application est son propre espace de travail, avec son propre Cargo.lock.
+exclude = ["apps"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace.dependencies]
+rumikube-core = { path = "crates/core" }
+rumikube-engine = { path = "crates/engine" }
+rumikube-api = { path = "crates/api" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+lto = true
+codegen-units = 1

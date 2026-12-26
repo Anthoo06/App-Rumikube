@@ -1,0 +1,9 @@
+[package]
+name = "rumikube-engine"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+rumikube-core.workspace = true
+serde.workspace = true

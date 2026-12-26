@@ -159,7 +159,9 @@ Règles d'usage :
 
 Tous les appels sont asynchrones. `AbortSignal` les interrompt : par un identifiant de tâche en natif, par arrêt du Worker sur le web.
 
-Côté Tauri, A fournit les commandes sous forme d'un module Rust dans `crates/engine-tauri`. B n'a qu'à l'enregistrer dans `src-tauri`.
+Côté Tauri, A fournit un plugin Rust dans `crates/engine-tauri`. B l'enregistre dans `src-tauri` avec `.plugin(tauri_plugin_rumikube::init())` et ajoute la permission `rumikube:default`.
+
+`engineInfo(): Promise<EngineInfo>` est l'appel d'essai du pont.
 
 ```ts
 /** Une étape lisible et animable d'un coup. */
@@ -267,6 +269,9 @@ export type PuzzleAnswer =
 export type PuzzleVerdict =
   | { correct: true }
   | { correct: false; error?: RuleError; achieved?: number; required?: number };
+
+/** Réponse d'essai : même `selfTest` en natif et en WebAssembly. */
+export interface EngineInfo { backend: 'native' | 'wasm'; version: string; selfTest: number }
 
 export interface LevelInfo { level: number; nameKey: string; elo: number; calibrated: boolean }
 

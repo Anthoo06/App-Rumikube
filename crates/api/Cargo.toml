@@ -1,0 +1,13 @@
+[package]
+name = "rumikube-api"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+rumikube-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+rumikube-engine.workspace = true

@@ -1,0 +1,13 @@
+[package]
+name = "rumikube-wasm"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+[dependencies]
+rumikube-api.workspace = true

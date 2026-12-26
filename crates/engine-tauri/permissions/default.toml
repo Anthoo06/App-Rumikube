@@ -1,0 +1,3 @@
+[default]
+description = "Autorise l'application à appeler le moteur Rumikube."
+permissions = ["allow-call"]
