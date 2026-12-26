@@ -1,6 +1,7 @@
 // Brouillon du tour en cours. La partie ne change que lorsque la table est validée.
 import { JOKER_KIND, kindOf, type TableSet, type TileId } from '@rumikube/bridge';
 import type { Rules } from './gestures';
+import { isSameTable, settle, type Draft, type Places, type Rect } from './places';
 
 export interface TurnStart {
   rack: TileId[];
@@ -9,11 +10,12 @@ export interface TurnStart {
   openingPoints: number;
 }
 
-export interface Turn {
+export interface Turn extends Draft {
   start: TurnStart;
-  table: TableSet[];
-  past: TableSet[][];
-  future: TableSet[][];
+  /** Les places au début du tour. */
+  startPlaces: Places;
+  past: Draft[];
+  future: Draft[];
 }
 
 export type TurnProblem =
@@ -25,23 +27,33 @@ export type SortMode = 'color' | 'number';
 
 const tilesOf = (table: readonly TableSet[]): Set<TileId> => new Set(table.flatMap((set) => set.tiles));
 
-export const beginTurn = (start: TurnStart): Turn => ({ start, table: start.table, past: [], future: [] });
+export const beginTurn = (start: TurnStart, places: Places = {}): Turn =>
+  ({ start, startPlaces: places, table: start.table, places, past: [], future: [] });
 
-export const change = (turn: Turn, table: TableSet[]): Turn =>
-  ({ ...turn, table, past: [...turn.past, turn.table], future: [] });
+/** Le tour suivant. Une combinaison que personne n'a touchée reste où elle est. */
+export function nextTurn(turn: Turn, start: TurnStart, view: Rect): Turn {
+  const isKept = turn.table === turn.start.table || isSameTable(turn.table, start.table);
+  const before = isKept ? turn : { table: turn.start.table, places: turn.startPlaces };
+  return beginTurn(start, settle({ before, table: start.table, view }));
+}
+
+const draftOf = ({ table, places }: Draft): Draft => ({ table, places });
+
+export const change = (turn: Turn, table: TableSet[], places: Places = turn.places): Turn =>
+  ({ ...turn, table, places, past: [...turn.past, draftOf(turn)], future: [] });
 
 export function undo(turn: Turn): Turn {
-  const table = turn.past.at(-1);
-  return table ? { ...turn, table, past: turn.past.slice(0, -1), future: [turn.table, ...turn.future] } : turn;
+  const last = turn.past.at(-1);
+  return last ? { ...turn, ...last, past: turn.past.slice(0, -1), future: [draftOf(turn), ...turn.future] } : turn;
 }
 
 export function redo(turn: Turn): Turn {
-  const [table, ...future] = turn.future;
-  return table ? { ...turn, table, past: [...turn.past, turn.table], future } : turn;
+  const [next, ...future] = turn.future;
+  return next ? { ...turn, ...next, past: [...turn.past, draftOf(turn)], future } : turn;
 }
 
 /** Remet la table du début du tour. S'annule comme un autre geste. */
-export const reset = (turn: Turn): Turn => (turn.table === turn.start.table ? turn : change(turn, turn.start.table));
+export const reset = (turn: Turn): Turn => (turn.table === turn.start.table ? turn : change(turn, turn.start.table, turn.startPlaces));
 
 export function rackOf(turn: Turn): TileId[] {
   const onTable = tilesOf(turn.table);

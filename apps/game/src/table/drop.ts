@@ -1,7 +1,9 @@
 // Où vont les tuiles tenues, d'après leur position à l'écran.
 import type { Target } from './gestures';
+import type { Rect } from './places';
 
-export interface Box { left: number; top: number; right: number; bottom: number }
+/** Un rectangle à l'écran, en pixels. */
+export type Box = Rect;
 
 export interface DropScene {
   /** Les tuiles tenues. */
@@ -34,15 +36,6 @@ function countBefore(boxes: Box[], x: number, y: number): number {
   return boxes.filter((box) => box.bottom < y || (box.top <= y && centerX(box) < x)).length;
 }
 
-function around(boxes: Box[]): Box {
-  return {
-    left: Math.min(...boxes.map((b) => b.left)),
-    top: Math.min(...boxes.map((b) => b.top)),
-    right: Math.max(...boxes.map((b) => b.right)),
-    bottom: Math.max(...boxes.map((b) => b.bottom)),
-  };
-}
-
 export function findTarget({ ghost, sets, board, rack, tileWidth, canGlue }: DropScene): Target | null {
   const x = centerX(ghost);
   const y = centerY(ghost);
@@ -61,5 +54,5 @@ export function findTarget({ ghost, sets, board, rack, tileWidth, canGlue }: Dro
   const magnet = near.find(({ id, at }) => canGlue(id, at));
   if (magnet) return { to: 'set', id: magnet.id, at: magnet.at };
 
-  return { to: 'new', index: countBefore(sets.map((set) => around(set.tiles)), x, y) };
+  return { to: 'new' };
 }

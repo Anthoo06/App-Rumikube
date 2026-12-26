@@ -12,7 +12,8 @@ Branche : `claude/awesome-mendel-mexdht`
 | B2 | terminé : tirer, coller, aimant, annuler, tri, clavier. Essai dans l’écran « Essayer la table ». 37 tests unitaires et 11 parcours sur 3 écrans, au doigt, à la souris et au clavier |
 | B3 | terminé : parties complètes contre 1, 2 et 3 vrais bots, chronomètre, manches, retour en arrière, abandon. 78 tests unitaires, 84 parcours sur 3 tailles d’écran |
 | B4 | terminé : IndexedDB, reprise après fermeture ou rechargement, historique filtrable avec favoris, profils. 93 tests unitaires, 108 parcours |
-| B5 | en cours |
+| B5 | à faire, après B2b |
+| B2b | terminé : placement libre, promenade, zoom, petit plan, « Ranger », places gardées entre les tours et à la reprise. 128 tests unitaires, 139 parcours au doigt et à la souris |
 | B0b | presque terminé : moteur natif vérifié sous Linux et sur un vrai Windows (installeur NSIS, même contrôle que `self-test.txt`). Android : APK fabriqué et signé, essai sur émulateur à refaire (disque plein sur la machine de GitHub, corrigé) |
 
 ## Demandes à Claude A
@@ -65,6 +66,14 @@ Le plan ne tranchait pas ces points :
 
 - Branche inscrite ci-dessus.
 - Contrats relus : voir les demandes. Les points 1 à 5 sont les seuls utiles pour l'étape 1, et aucun ne bloque A0.
+
+## Choix faits dans B2b
+
+- Places comptées en largeurs de tuile, dans `Match.places`, par `setId`. Vérifié sur de vraies parties : les étapes d'un bot mènent à sa table avec les mêmes identifiants.
+- Déplacer une combinaison entière est permis aussi avant d'avoir ouvert et pendant le tour des autres : cela ne change pas la table.
+- Une combinaison agrandie qui touche sa voisine s'écarte ; la voisine ne bouge pas.
+- La vue dézoome seule pour montrer un coup, jusqu'à 28 px par tuile, puis se déplace. Après un geste du joueur, le zoom ne change jamais.
+- Les flèches vont d'une tuile à l'autre si l'une est choisie, sinon elles promènent.
 
 ## Choix faits dans B3 et B4
 

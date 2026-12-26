@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { initCore } from '@rumikube/bridge';
 import { readWasm } from '@rumikube/bridge/node';
-import { beginTurn, canMove, change, isPlaced, problemOf, rackOf, redo, reset, sortRack, undo, type TurnStart } from './turn';
+import { beginTurn, canMove, change, isPlaced, nextTurn, problemOf, rackOf, redo, reset, sortRack, undo, type TurnStart } from './turn';
 import { show, showTable, table, tile, tiles } from './tiles.testkit';
 
 const rules = await initCore(await readWasm());
@@ -82,4 +82,49 @@ test('le brouillon de départ ne change jamais', () => {
   reset(change(beginTurn(given), table('K10')));
   expect(given).toEqual(copy);
   expect(showTable(given.table)).toEqual(['R5 R6 R7']);
+});
+
+describe('places des combinaisons', () => {
+  const [here, there] = [{ s0: { x: 0, y: 0 } }, { s0: { x: 5, y: 2 } }];
+
+  test('elles s’annulent et se rétablissent avec les tuiles', () => {
+    const zero = beginTurn(start(), here);
+    const moved = change(zero, zero.table, there);
+    expect(moved.places).toEqual(there);
+    expect(undo(moved).places).toEqual(here);
+    expect(redo(undo(moved)).places).toEqual(there);
+  });
+
+  test('réinitialiser remet aussi les places du début du tour', () => {
+    const played = change(beginTurn(start(), here), table('R5 R6 R7', 'K10'), { ...there, s1: { x: 9, y: 9 } });
+    expect(reset(played).places).toEqual(here);
+  });
+
+  test('déplacer sans rien jouer n’est pas jouer', () => {
+    const zero = beginTurn(start(), here);
+    expect(problemOf(rules, change(zero, zero.table, there))).toEqual({ code: 'nothing-played' });
+  });
+
+  describe('au tour suivant', () => {
+    const view = { left: 0, top: 0, right: 20, bottom: 10 };
+
+    test('un coup validé garde les places choisies', () => {
+      const played = change(beginTurn(start(), here), table('R5 R6 R7', 'K10 R10 B10'), { ...there, s1: { x: 9, y: 6 } });
+      const next = nextTurn(played, start({ table: table('R5 R6 R7', 'K10 R10 B10') }), view);
+      expect(next.places).toEqual({ ...there, s1: { x: 9, y: 6 } });
+      expect(next.past).toEqual([]);
+    });
+
+    test('déplacer pendant le tour d’un autre reste vrai après son coup', () => {
+      const zero = beginTurn(start(), here);
+      const next = nextTurn(change(zero, zero.table, there), start({ table: table('R5 R6 R7', 'K1 K2 K3') }), view);
+      expect(next.places.s0).toEqual(there.s0);
+      expect(next.places.s1).toBeDefined();
+    });
+
+    test('un brouillon abandonné rend les places du début', () => {
+      const messy = change(beginTurn(start(), here), table('R5 R6', 'R7'), { s0: { x: 9, y: 9 }, s1: { x: 1, y: 1 } });
+      expect(nextTurn(messy, start(), view).places).toEqual(here);
+    });
+  });
 });

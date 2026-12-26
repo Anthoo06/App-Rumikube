@@ -8,7 +8,7 @@ export type PullDirection = 'up' | 'left' | 'right';
 export type Target =
   /** `at` : nombre de tuiles de la combinaison à gauche de l'endroit visé. */
   | { to: 'set'; id: string; at: number }
-  | { to: 'new'; index: number }
+  | { to: 'new' }
   | { to: 'rack' };
 
 function numberOf(tile: TileId): number | null {
@@ -119,12 +119,14 @@ export function glue(rules: Rules, target: readonly TileId[], piece: readonly Ti
 }
 
 /** La table après avoir déplacé `tiles`, de la main ou de la table, vers `target`. Null si c'est impossible. */
-export function place(rules: Rules, table: readonly TableSet[], tiles: readonly TileId[], target: Target): TableSet[] | null {
+export function place(rules: Rules, table: TableSet[], tiles: readonly TileId[], target: Target): TableSet[] | null {
   const rest = take(rules, table, tiles);
   if (target.to === 'rack') return rest;
   if (target.to === 'new') {
+    // Toute une combinaison change seulement de place : elle garde son identifiant.
+    if (table.some((set) => set.tiles.length === tiles.length && set.tiles.every((tile) => tiles.includes(tile)))) return table;
     const id = freshId([...table, ...rest].map((set) => set.id));
-    return spliced(rest, target.index, 0, [{ id, tiles: arrange(rules, tiles) }]);
+    return [...rest, { id, tiles: arrange(rules, tiles) }];
   }
   const index = rest.findIndex((set) => set.id === target.id);
   const glued = index < 0 ? null : glue(rules, rest[index]!.tiles, tiles, target.at);

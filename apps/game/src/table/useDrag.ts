@@ -1,20 +1,33 @@
 // Suit le doigt ou la souris : appuyer, tirer, lâcher. Ne décide jamais du résultat, il le demande.
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { TileId } from '@rumikube/bridge';
+import { toScreen, toWorld, type Camera } from './camera';
 import { findTarget, type Box, type DropScene } from './drop';
 import type { PullDirection, Target } from './gestures';
+import type { Point } from './places';
+import { grabAt, type Grab } from './grab';
+import type { CameraControl } from './useCamera';
 
 /** Distance avant de considérer que l'on tire et que l'on ne touche pas seulement. */
 const THRESHOLD = 6;
 /** Au doigt, les tuiles tenues montent un peu pour rester visibles. */
 const TOUCH_LIFT = 0.7;
-const EDGE = 36;
-
-export interface Grab { tile: TileId | null; setId: string | null }
+/** Près d'un bord du plateau, il défile, après un court instant. */
+const EDGE = 32;
+const EDGE_DELAY = 250;
+const EDGE_SPEED = 7;
+/** Revenir aussi près du départ annule le déplacement de toute une combinaison. */
+const WHOLE_SET_BACK = 10;
 
 export interface Held { tiles: TileId[]; width: number; target: Target | null; marker: Box | null }
 
+/** Où étaient les tuiles, et sous quelle vue. */
+export interface Snapshot { boxes: Map<TileId, Box>; camera: Camera }
+
 interface DragOptions {
+  camera: CameraControl;
+  /** Un geste se termine par un « click » du navigateur, à ignorer. */
+  justDragged: RefObject<boolean>;
   root: RefObject<HTMLElement | null>;
   board: RefObject<HTMLElement | null>;
   rack: RefObject<HTMLElement | null>;
@@ -25,7 +38,8 @@ interface DragOptions {
   remaining: (tiles: TileId[]) => { id: string; tiles: TileId[] }[];
   /** La place des tuiles après un collage, ou null s'il est impossible. */
   preview: (tiles: TileId[], target: Target & { to: 'set' }) => TileId[][] | null;
-  drop: (tiles: TileId[], target: Target, boxes: Map<TileId, Box>) => void;
+  /** `at` : centre des tuiles lâchées, sur le plateau. */
+  drop: (tiles: TileId[], target: Target, from: Snapshot, at: Point) => void;
 }
 
 interface Session {
@@ -45,13 +59,14 @@ interface Session {
     height: number;
     boxes: Map<TileId, Box>;
     sets: { id: string; tiles: TileId[] }[];
-    scrollTop: number;
+    camera: Camera;
+    onBoard: ReadonlySet<TileId>;
     known: Map<string, TileId[][] | null>;
     target: Target | null;
   };
 }
 
-const boxOf = (element: Element): Box => {
+export const boxOf = (element: Element): Box => {
   const { left, top, right, bottom } = element.getBoundingClientRect();
   return { left, top, right, bottom };
 };
@@ -66,8 +81,6 @@ export function useDrag(options: DragOptions) {
   const latest = useRef(options);
   latest.current = options;
   const [held, setHeld] = useState<Held | null>(null);
-  /** Un geste se termine par un « click » du navigateur, à ignorer. */
-  const justDragged = useRef(false);
   const position = useRef('');
   /** Le calque des tuiles tenues apparaît après le début du geste : le placer dès qu'il existe. */
   const placeGhost = useRef((element: HTMLElement | null) => {
@@ -87,10 +100,21 @@ export function useDrag(options: DragOptions) {
       return { left, top, right: left + (pull.width + GAP) * pull.tiles.length - GAP, bottom: top + pull.height };
     };
 
+    /** Les tuiles du plateau suivent la vue ; celles de la main ne bougent pas. */
     const shifted = (s: Session): Map<TileId, Box> => {
-      const scrolled = latest.current.board.current!.scrollTop - s.pull!.scrollTop;
-      if (scrolled === 0) return s.pull!.boxes;
-      return new Map([...s.pull!.boxes].map(([tile, b]) => [tile, { ...b, top: b.top - scrolled, bottom: b.bottom - scrolled }]));
+      const { boxes, camera, onBoard } = s.pull!;
+      const now = latest.current.camera.get();
+      if (now === camera) return boxes;
+      const { left, top } = boxOf(latest.current.board.current!);
+      const follow = (x: number, y: number) => {
+        const point = toScreen(now, toWorld(camera, { x: x - left, y: y - top }));
+        return { x: point.x + left, y: point.y + top };
+      };
+      return new Map([...boxes].map(([tile, b]) => {
+        if (!onBoard.has(tile)) return [tile, b];
+        const [start, end] = [follow(b.left, b.top), follow(b.right, b.bottom)];
+        return [tile, { left: start.x, top: start.y, right: end.x, bottom: end.y }];
+      }));
     };
 
     const glued = (s: Session, id: string, at: number) => {
@@ -132,7 +156,8 @@ export function useDrag(options: DragOptions) {
         tileWidth: s.pull.width,
         canGlue: (id, at) => glued(s, id, at) !== null,
       };
-      const isBack = Math.hypot(s.x - s.startX, s.y - s.startY) < s.pull.width / 2;
+      const near = s.grab.tile === null ? WHOLE_SET_BACK : s.pull.width / 2;
+      const isBack = s.pull.camera === latest.current.camera.get() && Math.hypot(s.x - s.startX, s.y - s.startY) < near;
       const target = isBack ? null : findTarget(scene);
       if (JSON.stringify(target) !== JSON.stringify(s.pull.target)) {
         s.pull.target = target;
@@ -141,26 +166,31 @@ export function useDrag(options: DragOptions) {
       }
     };
 
-    /** Près du haut ou du bas d'une table qui défile, elle avance toute seule. */
-    const autoScroll = () => {
+    let atEdgeSince = 0;
+    const autoPan = (time: number) => {
       if (!session?.pull) return;
-      const board = latest.current.board.current!;
-      const { top, bottom } = boxOf(board);
-      const before = board.scrollTop;
-      if (session.y > top - EDGE && session.y < top + EDGE) board.scrollTop -= 6;
-      else if (session.y < bottom && session.y > bottom - EDGE) board.scrollTop += 6;
-      if (board.scrollTop !== before) {
-        session.pull.target = null;
-        refresh();
+      const { left, top, right, bottom } = boxOf(latest.current.board.current!);
+      const { x, y } = session;
+      const isInside = y > top - EDGE && y < bottom;
+      const dx = !isInside ? 0 : x < left + EDGE ? -1 : x > right - EDGE ? 1 : 0;
+      const dy = !isInside ? 0 : y < top + EDGE ? -1 : y > bottom - EDGE ? 1 : 0;
+      if (dx === 0 && dy === 0) atEdgeSince = 0;
+      else {
+        atEdgeSince ||= time;
+        if (time - atEdgeSince > EDGE_DELAY) {
+          latest.current.camera.panBy(dx * EDGE_SPEED, dy * EDGE_SPEED);
+          session.pull.target = null;
+          refresh();
+        }
       }
-      frame = requestAnimationFrame(autoScroll);
+      frame = requestAnimationFrame(autoPan);
     };
 
     const begin = (s: Session): boolean => {
       const dx = s.x - s.startX;
       const dy = s.y - s.startY;
       const direction: PullDirection = Math.abs(dy) >= Math.abs(dx) ? 'up' : dx > 0 ? 'right' : 'left';
-      const { lift, remaining, board } = latest.current;
+      const { lift, remaining, board, camera } = latest.current;
       const tiles = lift(s.grab, direction);
       if (!tiles) return false;
 
@@ -179,12 +209,14 @@ export function useDrag(options: DragOptions) {
         offsetX: s.startX - reference.left + index * (width + GAP),
         offsetY: s.startY - reference.top + (s.touch ? height * TOUCH_LIFT : 0),
         sets: remaining(tiles),
-        scrollTop: board.current!.scrollTop,
+        camera: camera.get(),
+        onBoard: new Set(measureTiles(board.current!).keys()),
         known: new Map(),
         target: null,
       };
       setHeld({ tiles, width, target: null, marker: null });
-      frame = requestAnimationFrame(autoScroll);
+      atEdgeSince = 0;
+      frame = requestAnimationFrame(autoPan);
       return true;
     };
 
@@ -195,12 +227,12 @@ export function useDrag(options: DragOptions) {
     };
 
     const onDown = (event: PointerEvent) => {
-      justDragged.current = false;
-      if (session || event.button !== 0 || !event.isPrimary) return;
-      const element = event.target as Element;
-      const tile = element.closest<HTMLElement>('[data-tile]');
-      const set = element.closest<HTMLElement>('[data-set]');
-      if (!tile && !set) return;
+      if (event.isPrimary) latest.current.justDragged.current = false;
+      // Un deuxième doigt : on zoome, on ne tire plus.
+      if (session) return stop();
+      if (event.button !== 0 || !event.isPrimary) return;
+      const grab = grabAt(root, event);
+      if (!grab) return;
       session = {
         pointerId: event.pointerId,
         touch: event.pointerType === 'touch',
@@ -208,7 +240,7 @@ export function useDrag(options: DragOptions) {
         startY: event.clientY,
         x: event.clientX,
         y: event.clientY,
-        grab: { tile: tile ? Number(tile.dataset.tile) : null, setId: set?.dataset.set ?? null },
+        grab,
         pull: null,
       };
     };
@@ -219,7 +251,7 @@ export function useDrag(options: DragOptions) {
       session.y = event.clientY;
       if (!session.pull) {
         if (Math.hypot(session.x - session.startX, session.y - session.startY) < THRESHOLD) return;
-        justDragged.current = true;
+        latest.current.justDragged.current = true;
         if (!begin(session)) return stop();
       }
       refresh();
@@ -236,7 +268,10 @@ export function useDrag(options: DragOptions) {
           const left = box.left + i * (pull.width + GAP);
           boxes.set(tile, { left, top: box.top, right: left + pull.width, bottom: box.bottom });
         });
-        latest.current.drop(pull.tiles, pull.target, boxes);
+        const { board, camera, drop } = latest.current;
+        const { left, top } = boxOf(board.current!);
+        const at = toWorld(camera.get(), { x: (box.left + box.right) / 2 - left, y: (box.top + box.bottom) / 2 - top });
+        drop(pull.tiles, pull.target, { boxes, camera: camera.get() }, at);
       }
       stop();
     };
@@ -248,14 +283,15 @@ export function useDrag(options: DragOptions) {
       stop();
     };
 
-    root.addEventListener('pointerdown', onDown);
+    // En premier : la vue réagit au même appui juste après.
+    root.addEventListener('pointerdown', onDown, true);
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onCancel);
     window.addEventListener('keydown', onKey, true);
     return () => {
       cancelAnimationFrame(frame);
-      root.removeEventListener('pointerdown', onDown);
+      root.removeEventListener('pointerdown', onDown, true);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onCancel);
@@ -263,5 +299,5 @@ export function useDrag(options: DragOptions) {
     };
   }, []);
 
-  return { held, justDragged, placeGhost: placeGhost.current };
+  return { held, placeGhost: placeGhost.current };
 }

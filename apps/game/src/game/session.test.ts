@@ -1,8 +1,9 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { initCore, type Action, type CoreApi, type EngineApi, type EngineMove, type GameState, type PlayerView } from '@rumikube/bridge';
+import { initCore, type Action, type CoreApi, type EngineApi, type EngineMove, type GameState, type PlayerView, type TableSet } from '@rumikube/bridge';
 import { readWasm } from '@rumikube/bridge/node';
-import { startMatch, type GameSetup } from './match';
+import { nextRound, startMatch, type GameSetup, type Match } from './match';
 import { GameSession, type SessionOptions } from './session';
+import { applyStep } from './steps';
 
 const core = await initCore(await readWasm());
 
@@ -161,3 +162,41 @@ test('une partie fermée ne joue plus', async () => {
   await new Promise((resolve) => setTimeout(resolve, 20));
   expect(session.view().history).toEqual([]);
 });
+
+test('les places du plateau sont sauvegardées avec la partie, et gardées après un coup', async () => {
+  const saved: Match[] = [];
+  const session = open(0, { onChange: (match) => saved.push(match) });
+  const places = { a: { x: 1, y: 2 } };
+  session.keepPlaces(places);
+  expect(session.places()).toEqual(places);
+  expect(saved.at(-1)!.places).toEqual(places);
+  session.draw();
+  expect(saved.at(-1)!.places).toEqual(places);
+  await until(session, (s) => s.phase === 'human');
+
+  const again = new GameSession({ core, engine: passive, match: saved.at(-1)!, pause: async () => {}, onChange: () => {} });
+  expect(again.places()).toEqual(places);
+  expect(nextRound(core, saved.at(-1)!).places).toBeUndefined();
+});
+
+test('les étapes d’un vrai bot mènent exactement à sa table, avec les mêmes identifiants', async () => {
+  const { createEngine } = await import('@rumikube/bridge');
+  const bots = await createEngine({ wasmBytes: await readWasm() });
+  let played = 0;
+  for (const seed of ['a', 'b', 'c']) {
+    let { state } = core.replay(startMatch(core, setup(3), 'Moi', seed).record);
+    for (let i = 0; i < 80 && !state.result; i++) {
+      const move = await bots.botMove(core.viewFor(state, state.current, []), 12, 'balanced', `${seed}${i}`);
+      if (move.type === 'play') {
+        played++;
+        const byId = (table: TableSet[]) => Object.fromEntries(table.map((set) => [set.id, set.tiles]));
+        expect(byId(move.steps.reduce<TableSet[]>(applyStep, state.table))).toEqual(byId(move.table));
+      }
+      const applied = core.applyAction(state, move.type === 'play' ? { type: 'play', table: move.table } : move);
+      if (!applied.ok) throw new Error(applied.error.code);
+      expect(applied.state.table.map((set) => set.id).sort()).toEqual((move.type === 'play' ? move.table : state.table).map((set) => set.id).sort());
+      state = applied.state;
+    }
+  }
+  expect(played).toBeGreaterThan(20);
+}, 20_000);

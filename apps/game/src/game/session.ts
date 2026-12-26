@@ -1,6 +1,7 @@
 // Fait avancer une manche : applique les actions, fait jouer les bots et montre leurs coups.
 // Ne connaît pas l'affichage : il s'abonne et lit `view()`.
 import type { Action, CoreApi, EngineApi, EngineMove, GameResult, GameState, PlayerIndex, PublicEvent, RuleError, TableSet, TileId } from '@rumikube/bridge';
+import type { Places } from '../table/places';
 import { ME, type Match } from './match';
 import { applyStep } from './steps';
 
@@ -39,9 +40,11 @@ export class GameSession {
   readonly #listeners = new Set<() => void>();
   #view: SessionView;
   #running: AbortController | null = null;
+  #places: Places;
 
   constructor(options: SessionOptions) {
     this.#options = options;
+    this.#places = options.match.places ?? {};
     const { state, history } = options.core.replay(options.match.record);
     this.#view = this.#viewOf(options.match, state, history, []);
   }
@@ -84,7 +87,21 @@ export class GameSession {
     const record = { ...match.record, actions: match.record.actions.slice(0, this.#myLastAction()) };
     const { state, history } = this.#options.core.replay(record);
     this.#show(this.#viewOf({ ...match, record, assisted: true }, state, history, []));
-    this.#options.onChange(this.#view.match, state.result);
+    this.#save();
+  }
+
+  places = (): Places => this.#places;
+
+  /** Hors de `view` : une combinaison déplacée ne change rien à la partie. */
+  keepPlaces(places: Places): void {
+    if (places === this.#places) return;
+    this.#places = places;
+    if (this.#view.phase !== 'over') this.#save();
+  }
+
+  #save(): void {
+    const { match, state } = this.#view;
+    this.#options.onChange({ ...match, places: this.#places }, state.result);
   }
 
   #myLastAction(): number {
@@ -111,7 +128,7 @@ export class GameSession {
     const record = { ...match.record, actions: [...match.record.actions, action] };
     const scores = next.result ? [...match.scores, next.result.points] : match.scores;
     this.#show(this.#viewOf({ ...match, record, scores }, next, [...history, ...applied.events], drawn));
-    this.#options.onChange(this.#view.match, next.result);
+    this.#save();
     return null;
   }
 

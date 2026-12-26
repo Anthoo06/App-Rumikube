@@ -22,6 +22,8 @@ export const fr = {
   'table.undo': 'Annuler',
   'table.redo': 'Rétablir',
   'table.reset': 'Réinitialiser',
+  'table.tidy': 'Ranger le plateau',
+  'table.showAll': 'Tout voir',
   'table.draw': 'Piocher',
   'table.pass': 'Passer',
   'table.play': 'Valider',

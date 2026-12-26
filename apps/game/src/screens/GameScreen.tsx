@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import type { PublicEvent } from '@rumikube/bridge';
 import { useCurrentGame } from '../game/current';
 import { ME } from '../game/match';
@@ -6,6 +6,7 @@ import type { GameSession, SessionView } from '../game/session';
 import { useCountdown } from '../game/useCountdown';
 import { hrefOf } from '../router';
 import { GameTable } from '../table/GameTable';
+import type { Places } from '../table/places';
 import type { TurnStart } from '../table/turn';
 import { useCore } from '../useCore';
 import { useText } from '../useText';
@@ -53,6 +54,7 @@ function OpenGame({ session }: { session: GameSession }) {
   const view = useSyncExternalStore(session.subscribe, session.view);
   const { state, table, phase, lastTiles, drawn, history } = view;
   const news = useNews(view);
+  const keepPlaces = useCallback((places: Places) => session.keepPlaces(places), [session]);
   const isMyTurn = phase === 'human';
   const over = useRef<HTMLDivElement>(null);
 
@@ -83,6 +85,8 @@ function OpenGame({ session }: { session: GameSession }) {
         poolCount={state.pool.length}
         lastTiles={lastTiles}
         drawn={drawn}
+        places={session.places()}
+        onPlaces={keepPlaces}
         menu={<GameMenu session={session} />}
         clock={left === null ? null : (
           <span className="clock" role="timer" aria-label={text('game.time')} data-short={left <= 10 || undefined}>

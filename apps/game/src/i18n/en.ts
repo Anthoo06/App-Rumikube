@@ -24,6 +24,8 @@ export const en: Record<TextKey, string> = {
   'table.undo': 'Undo',
   'table.redo': 'Redo',
   'table.reset': 'Reset',
+  'table.tidy': 'Tidy the board',
+  'table.showAll': 'Show all',
   'table.draw': 'Draw',
   'table.pass': 'Pass',
   'table.play': 'Play',

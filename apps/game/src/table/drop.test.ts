@@ -35,22 +35,16 @@ describe('aimant', () => {
   });
 
   test('trop loin, il ne se déclenche pas', () => {
-    expect(findTarget(scene({ ghost: box(60, 250) }))).toEqual({ to: 'new', index: 3 });
+    expect(findTarget(scene({ ghost: box(60, 250) }))).toEqual({ to: 'new' });
   });
 });
 
-describe('espace vide', () => {
-  const alone = { canGlue: () => false };
-  test('la nouvelle combinaison suit l’ordre de lecture', () => {
-    expect(findTarget(scene({ ...alone, ghost: box(2, 22) }))).toEqual({ to: 'new', index: 0 });
-    expect(findTarget(scene({ ...alone, ghost: box(140, 22) }))).toEqual({ to: 'new', index: 1 });
-    expect(findTarget(scene({ ...alone, ghost: box(300, 22) }))).toEqual({ to: 'new', index: 2 });
-    expect(findTarget(scene({ ...alone, ghost: box(300, 102) }))).toEqual({ to: 'new', index: 3 });
-  });
+test('sur un espace vide, les tuiles restent là', () => {
+  expect(findTarget(scene({ canGlue: () => false, ghost: box(140, 22) }))).toEqual({ to: 'new' });
 });
 
 test('un long morceau qui dépasse sur le côté reste sur la table', () => {
-  expect(findTarget(scene({ ghost: box(330, 250, 90) }))).toEqual({ to: 'new', index: 3 });
+  expect(findTarget(scene({ ghost: box(330, 250, 90) }))).toEqual({ to: 'new' });
   expect(findTarget(scene({ ghost: box(330, 450, 90) }))).toEqual({ to: 'rack' });
 });
 

@@ -1,5 +1,6 @@
 // Une rencontre : une ou plusieurs manches entre les mêmes joueurs.
 import type { CoreApi, GameConfig, GameRecord, Persona, PlayerIndex, Seat } from '@rumikube/bridge';
+import type { Places } from '../table/places';
 
 export type MatchFormat = 'one' | 'three' | 'five' | 'points200';
 
@@ -20,6 +21,8 @@ export interface Match {
   record: GameRecord;
   /** Vrai dès que le joueur a annulé un tour ou demandé un conseil : la partie ne compte pas pour l'Elo. */
   assisted: boolean;
+  /** Où le joueur a mis les combinaisons sur le plateau. */
+  places?: Places;
 }
 
 const BOT_NAMES = ['Léo', 'Mia', 'Noé'];
@@ -49,7 +52,7 @@ export const startMatch = (core: CoreApi, setup: GameSetup, playerName: string, 
   assisted: false,
 });
 
-export function nextRound(core: CoreApi, match: Match): Match {
+export function nextRound(core: CoreApi, { places: _, ...match }: Match): Match {
   const { seats, current } = match.record.initial;
   const first = ((current + 1) % seats.length) as PlayerIndex;
   return { ...match, record: newRound(core, `${match.id}:${match.scores.length + 1}`, seats, match.setup, first) };

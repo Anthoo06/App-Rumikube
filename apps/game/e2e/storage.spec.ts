@@ -41,6 +41,28 @@ test('une partie se reprend après fermeture de l’application', async ({ page,
   await expect(draw(again)).toBeEnabled();
 });
 
+test('les combinaisons retrouvent leur place après un rechargement', async ({ page }) => {
+  await startGame(page);
+  const sets = page.locator('.board [data-set]');
+  await expect(async () => {
+    await page.locator('.draw:enabled').click({ timeout: 500 });
+    expect(await sets.count()).toBeGreaterThan(0);
+  }).toPass({ intervals: [50], timeout: 15_000 });
+  await expect(draw(page)).toBeEnabled();
+  const spots = () => sets.evaluateAll((all) => all.map((set) => [set.getAttribute('data-set'), (set as HTMLElement).style.cssText]));
+
+  const box = (await sets.first().boundingBox())!;
+  await page.mouse.move(box.x + 4, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 60, box.y + box.height / 2 + 70, { steps: 5 });
+  await page.mouse.up();
+  const before = await spots();
+  await page.waitForTimeout(200);
+  await page.reload();
+  await expect(sets.first()).toBeVisible();
+  expect(await spots()).toEqual(before);
+});
+
 test('recharger la page pendant une partie la garde ouverte', async ({ page }) => {
   await startGame(page);
   const mine = await tiles(page);
