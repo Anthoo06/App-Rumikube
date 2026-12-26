@@ -237,13 +237,14 @@ La réflexion est progressive : une première réponse vite, puis plus précise 
 
 À mesurer sur un téléphone de milieu de gamme :
 
-| Opération | Objectif |
-|---|---|
-| Meilleure pose | moins de 20 ms |
-| Conseil en partie | moins de 300 ms |
-| Première évaluation affichée | moins de 500 ms |
-| Coup d'un bot de niveau 20 | moins de 5 s |
-| Analyse rapide d'une partie | moins de 60 s |
+| Opération | Objectif | Mesuré : médiane | Mesuré : pire cas |
+|---|---|---|---|
+| Meilleure pose, donc aussi le conseil en partie | moins de 20 ms | 0,2 ms | 2,2 ms |
+| Première évaluation affichée | moins de 500 ms | 43 ms | 336 ms |
+| Coup d'un bot de niveau 20 | moins de 5 s | 204 ms | 708 ms |
+| Analyse rapide d'une partie de 71 tours | moins de 60 s | 17,3 s | |
+
+Mesures du 26 décembre 2026 : une seule partie, version web, un seul cœur, sur l'appareil de l'utilisateur (8 cœurs). Sa gamme n'est pas connue : un téléphone plus modeste sera plus lent. La version native d'Android n'a pas été mesurée. Mémoire du moteur : 11 Mo. Avec plusieurs Workers, le web irait 2,9 fois plus vite sur 4 cœurs ; ce n'est pas fait, les objectifs sont tenus sans.
 
 Ces objectifs valent pour la version native. La version web utilise le même code, avec moins de parallélisme, et sera donc plus lente.
 

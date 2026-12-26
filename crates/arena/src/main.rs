@@ -76,7 +76,7 @@ fn duel(a: Skill, b: Skill, deals: u64) -> Duel {
     }
 }
 
-/// Parties à 2, 3 et 4, tous niveaux jusqu'au 14, tous caractères, ouvertures à 0, 30 et 50 points.
+/// Parties à 2, 3 et 4, tous niveaux, tous caractères, ouvertures à 0, 30 et 50 points.
 fn soak(games: u64) {
     const PERSONAS: [Persona; 5] =
         [Persona::Balanced, Persona::Rusher, Persona::Hoarder, Persona::Architect, Persona::Careful];
@@ -96,7 +96,7 @@ fn soak(games: u64) {
                     let seats: Vec<Seat> = (0..2 + rng.below(3))
                         .map(|i| Seat::Bot {
                             name: i.to_string(),
-                            level: rng.below(15) as u8,
+                            level: rng.below(21) as u8,
                             persona: PERSONAS[rng.below(5)],
                         })
                         .collect();

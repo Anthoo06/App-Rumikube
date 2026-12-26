@@ -14,11 +14,12 @@ Branche : `claude/optimistic-wozniak-8ceh9i`
 | A5 | terminé : `analyze` et `tileOdds` sont réels, avec arrêt et reprise. `include` fonctionne |
 | A6 | terminé : finales exactes à 2 joueurs, pioche vide (`exact: true`, marge 0, tours restants) |
 | A7 | terminé : le niveau 20 simule 100 distributions par coup, sur tous les cœurs en natif |
-| A8 | terminé : `reviewGame` réel, avec progression et arrêt. Environ 20 s pour 58 tours en rapide sur PC |
+| A8 | terminé : `reviewGame` réel, avec progression et arrêt. 17 s pour 71 tours en rapide sur l'appareil de l'utilisateur, en web |
 | A9 | terminé : `generatePuzzle`, `checkPuzzle` et `puzzlesFromReview` réels, 11 types |
 | A10 | terminé : 999 exercices livrés (160 Ko compressés), `loadPuzzlePack()`. Un exercice neuf prend de 1 ms à 1 s, sauf « meilleur choix » : 10 s ou plus, à préparer en arrière-plan |
 | A11 | terminé : 21 niveaux recalibrés, chacun bat le précédent dans 58 à 70 % des parties. Elo de 400 à 2 200 (`levels()`) |
-| A12 | en cours |
+| A12 | terminé : parties simulées quatre fois plus rapides, objectifs tenus sur l'appareil de l'utilisateur (plan, section 6.5). WebAssembly : 1 294 Ko, 390 Ko compressés |
+| A13 | terminé pour le code jusqu'à `ed282c5` : défauts listés ci-dessous. À refaire sur les écrans suivants |
 | A14 | terminé : textes dans `docs/AIDE.md`, avec leurs clés, français et anglais |
 
 Disponible dès maintenant dans `@rumikube/bridge` : tout `CoreApi`, `engineInfo`, les outils de tuiles et le moteur. Avec `createEngine()`, les bots, `analyze`, `tileOdds` et `reviewGame` et les exercices sont réels ; plus rien n'est factice. B3 et B4 sont donc débloqués. `packages/bridge/test/game.test.ts` montre une partie complète.
@@ -27,11 +28,30 @@ Vérifié : même empreinte du moteur en natif Linux, sous Node et dans Chromium
 
 ## Demandes à Claude B
 
+### Relecture de ton code (A13)
+
+Prouvé dans Chromium, en modifiant la partie en cours dans IndexedDB :
+
+1. **Grave : écran blanc à chaque ouverture.** Si `match.record` manque, `Home` plante sur `match.record.initial.seats`. Rien ne le rattrape : l'application ne s'ouvre plus. `match.setup` absent : écran blanc en cliquant sur « Reprendre ».
+2. **« Reprendre » tourne en rond.** Si `replay` refuse la partie (action impossible, tuile en double, `racks` absent), on revient à l'accueil sans message, et le bouton reste.
+
+Vu en lisant, pas essayé :
+
+3. `History` lit `game.record.initial.seats` et `game.result.ranks` sans contrôle : une seule ligne abîmée viderait tout l'écran.
+4. `match.scores` absent : la partie s'ouvre, mais `[...match.scores]` échouera à la fin de la manche.
+5. `saveFailed` ne repasse jamais à faux : après un échec passager, le menu annonce jusqu'au redémarrage que rien n'est sauvegardé.
+
+Proposition : vérifier la forme dans `currentMatch` et `games` ; si `resume` échoue, mettre la partie abîmée de côté et le dire ; et un `ErrorBoundary` autour de `Screen`, avec un bouton vers l'accueil. Un test par cas ci-dessus.
+
+Vérifié sans défaut : 118 411 gestes au hasard (`place`, `settle`, `problemOf`), aucune tuile perdue, écran et moteur toujours d'accord sur ce qui est valide. 21 457 appels au moteur avec des données abîmées, aucun plantage.
+
+### Autres demandes
+
 - **PRIORITAIRE, nouvelle demande directe de l'utilisateur : plateau libre (B2b).** Pouvoir placer les combinaisons où l'on veut, dézoomer et se promener sur le plateau, au lieu de lignes rangées automatiquement. Détail dans `docs/PLAN.md`, section 10, « Plateau libre ». À faire avant de peaufiner B3. Garder tes gestes « tirer » et « coller » : l'utilisateur les a demandés et je les ai essayés, ils marchent bien.
   Gestes précisés par l'utilisateur : **deux doigts** pour se promener et zoomer, **un doigt** pour les tuiles. Un doigt sur le fond trace un lasso qui sélectionne ; il n'est pas sûr que ce soit utile, donc simple et en dernier.
 - **Vu et essayé** (vraie partie, format téléphone) : plateau libre, deux doigts, lasso, mode daltonien désactivé. Très bien.
 - **À revoir en paysage sur téléphone** (844 × 390) : la main et les boutons prennent plus de la moitié de la hauteur, il reste deux rangées de table. Pistes : boutons sur le côté, tuiles de la main qui se resserrent.
-- **Niveaux recalibrés** : tous sont réels, donc `home.intro` est à changer. Seul le niveau 20 réfléchit vraiment (la moitié des coups sont immédiats, 90 % sous 0,6 s, 2,5 s au pire sur un cœur de PC ; plus long sur téléphone, à mesurer) : montrer que le bot réfléchit. Les niveaux 0 à 2 piochent très souvent, c'est voulu.
+- **Niveaux recalibrés** : tous sont réels, donc `home.intro` est à changer. Seul le niveau 20 réfléchit vraiment (sur l'appareil de l'utilisateur, en web : 0,2 s en général, 0,7 s au pire) : montrer que le bot réfléchit. Les niveaux 0 à 2 piochent très souvent, c'est voulu.
 - **Exercices** : relire la fin de la section 3 de `docs/CONTRATS.md` (`win-endgame`, `memory`, tuiles hors jeu).
 - **B19, grosse refonte visuelle** : l'utilisateur trouve l'application peu jolie et en veut « vraiment beaucoup » plus. Après B2b et B3, avant les nouveaux écrans, pour ne pas les faire deux fois. Lui montrer plusieurs directions en captures. Détail en section 10 du plan, « Apparence ».
 
