@@ -4,7 +4,7 @@ import { readWasm } from '@rumikube/bridge/node';
 import { updateGame } from '@rumikube/rating';
 import { DEFAULT_RULES, startMatch } from '../game/match';
 import type { SavedGame } from '../storage/storage';
-import { eloOf, isRanked, playStats, reviewStats, themeStats, winStats } from './progress';
+import { eloOf, isRanked, playOf, playStats, reviewStats, themeStats, winStats } from './progress';
 
 const core = await initCore(await readWasm());
 const eloOfLevel = (level: number) => 400 + 90 * level;
@@ -74,6 +74,8 @@ test('le tour d’ouverture et les tuiles posées par tour', async () => {
   expect(playStats(core, [played('1', { playAfterDraw: true }, () => ['draw', 'pass'])])).toEqual({ opening: null, tiles: 0 });
   expect(playStats(core, [])).toEqual({ opening: null, tiles: null });
 
+  expect(playOf(core, game('9', [3], [1, 2]))).toEqual({ openedAt: null, tiles: [] });
+
   // Une vraie pose : ma main contient une suite, et tout se pose sans condition.
   const free = { openingPoints: 0, openingRun: 'none' } as const;
   const saved = game('7', [3], [1, 2], {}, free);
@@ -81,6 +83,7 @@ test('le tour d’ouverture et les tuiles posées par tour', async () => {
   saved.record.initial = core.gameFromPosition(position, saved.record.initial.seats, { ...DEFAULT_RULES, ...free }, 'x');
   const table = [{ id: 'a', tiles: saved.record.initial.racks[0]!.slice(0, 3) }];
   saved.record.actions = [{ type: 'draw' }, { type: 'draw' }, { type: 'play', table }];
+  expect(playOf(core, saved)).toEqual({ openedAt: 2, tiles: [0, 3] });
   expect(playStats(core, [saved])).toEqual({ opening: 2, tiles: 1.5 });
 });
 

@@ -5,3 +5,6 @@
 .choice span { display: grid; place-items: center; min-width: 48px; min-height: 46px; padding: 6px 16px; border-radius: var(--radius); background: var(--btn-bg); color: var(--btn-ink); box-shadow: var(--btn-shadow); }
 .choice input:checked + span { background: var(--go-bg); color: var(--go-ink); box-shadow: var(--go-shadow); font-weight: 700; }
 .choice input:focus-visible + span { outline: 3px solid var(--select); outline-offset: 3px; }
+.choice input:disabled { cursor: default; }
+.choice input:disabled + span { display: inline-flex; align-items: center; gap: 6px; opacity: 0.6; }
+.choice span svg { width: 20px; height: 20px; }

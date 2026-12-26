@@ -56,11 +56,17 @@ test('rien ne dépasse en largeur et tout se touche au doigt', async ({ page }) 
   expect(small).toBe(0);
 });
 
-for (const theme of ['Café du soir', 'Bonbon', 'Papier découpé']) for (const colored of ['Nombres', 'Tuiles']) {
+for (const theme of ['Café du soir', 'Bonbon', 'Papier découpé']) for (const colored of ['Nombres', 'Tuiles', 'Nacre', 'Ébène']) {
   test(`${theme}, ${colored.toLowerCase()} en couleur : chiffres lisibles et couleurs bien distinctes sans symbole`, async ({ page }) => {
     await openSettings(page);
     await page.getByRole('group', { name: 'Thème' }).getByRole('radio', { name: theme }).check();
-    await page.getByRole('group', { name: 'Couleur' }).getByRole('radio', { name: colored }).check();
+    const reward = { Nacre: 'pearl', Ébène: 'ebony' }[colored];
+    if (reward) {
+      // Pas encore gagnées : on les suppose déjà choisies.
+      await page.evaluate((tiles) => localStorage.setItem('rumikube.settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('rumikube.settings')!), tiles })), reward);
+      await page.reload();
+      await expect(page.getByRole('group', { name: 'Couleur' }).getByRole('radio', { name: colored })).toBeChecked();
+    } else await page.getByRole('group', { name: 'Couleur' }).getByRole('radio', { name: colored }).check();
     const shown = page.locator('.preview .tile');
     const contrasts = await shown.evaluateAll((tiles) => {
       const light = (rgb: string) => {

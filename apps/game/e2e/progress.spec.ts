@@ -62,3 +62,40 @@ test('avec d’autres règles ou une aide, la partie n’est pas classée', asyn
   await expect(page.locator('.rating b')).toHaveText('1000');
   await expect(page.getByLabel('0 sur 1').filter({ visible: true })).toHaveCount(1); // mais elle compte dans les victoires
 });
+
+test('les succès : une première partie donne une médaille, montrée à la fin', async ({ page }) => {
+  await lose(page);
+  await expect(page.getByRole('list', { name: 'Succès' }).getByRole('listitem')).toHaveText(['Parties 1']);
+  await page.goto('/#/progres');
+  await page.getByRole('link', { name: 'Succès' }).click();
+  await expect(page.getByLabel('1 sur 42')).toBeVisible();
+  await expect(page.locator('.families li').filter({ hasText: 'Parties' })).toContainText('1/10');
+  await expect(page.getByRole('list', { name: 'Tuiles à gagner' }).getByRole('listitem')).toHaveCount(2);
+  expect(await isTooWide(page)).toBe(false);
+  // Les tuiles à gagner sont fermées dans les réglages, sauf assez de médailles.
+  await page.goto('/#/reglages');
+  await expect(page.getByRole('radio', { name: /Nacre/ })).toBeDisabled();
+  await expect(page.getByRole('radio', { name: 'Tuiles', exact: true })).toBeEnabled();
+});
+
+test('la série de jours se voit sur l’accueil', async ({ page }) => {
+  await lose(page);
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: 'Progrès' })).toBeVisible();
+  await expect(page.getByRole('img', { name: /jours de suite/ })).toHaveCount(0);
+  // La même partie, finie hier.
+  await page.evaluate(() => new Promise<void>((done, fail) => {
+    const open = indexedDB.open('rumikube');
+    open.onerror = () => fail(open.error);
+    open.onsuccess = () => {
+      const store = open.result.transaction('games', 'readwrite').objectStore('games');
+      const all = store.getAll();
+      all.onsuccess = () => {
+        store.put({ ...all.result[0], id: 'hier:1', matchId: 'hier', finishedAt: Date.now() - 86_400_000 });
+        store.transaction.oncomplete = () => { open.result.close(); done(); };
+      };
+    };
+  }));
+  await page.reload();
+  await expect(page.getByRole('img', { name: '2 jours de suite' })).toBeVisible();
+});

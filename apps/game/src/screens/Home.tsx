@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import { JOKER_KIND, kindOf, tileId } from '@rumikube/bridge';
 import { useCurrentGame } from '../game/current';
 import { hrefOf } from '../router';
-import { useActiveProfile, useSavedMatch } from '../storage/hooks';
+import { useActiveProfile, useSavedMatch, useStreak } from '../storage/hooks';
 import { Icon } from '../ui/Icon';
 import { Scene } from '../ui/Scene';
 import { Tile } from '../ui/Tile';
@@ -15,10 +15,12 @@ export function Home() {
   const text = useText();
   const match = useSavedMatch();
   const profile = useActiveProfile();
+  const streak = useStreak() ?? 0;
   const isUnreadable = useCurrentGame((game) => game.isUnreadable);
   return (
     <main className="home">
       <Scene />
+      {streak >= 2 ? <span className="streak" role="img" aria-label={text('home.streak', { days: streak })}><Icon name="flame" />{streak}</span> : null}
       <a className="button quiet trophy" href={hrefOf('progress')} aria-label={text('progress.title')}><Icon name="trophy" /></a>
       <div className="stage">
         <h1 tabIndex={-1}>{text('app.name')}</h1>

@@ -44,7 +44,7 @@ export interface PastAttempt extends Past {
 }
 
 /** De quoi recalculer l'Elo et les statistiques. Du plus ancien au plus récent. */
-export interface Progress { games: SavedGame[]; reviews: SavedReview[]; attempts: PastAttempt[]; puzzles: RatingState }
+export interface Progress { games: SavedGame[]; reviews: SavedReview[]; attempts: PastAttempt[]; puzzles: RatingState; lessons: LessonId[] }
 
 export type GameFilter = 'all' | 'won' | 'lost' | 'favorite';
 
@@ -266,10 +266,17 @@ export class Storage {
 
   async progress(profileId: string): Promise<Progress> {
     const games = (await this.games(profileId, 'all', Infinity)).reverse();
-    const [reviews, attempts, { rating }] = await Promise.all([
-      this.#reviews.bulkGet(games.map(({ id }) => id)), this.#attemptsOf(profileId).toArray(), this.training(profileId),
+    const [reviews, attempts, { rating }, lessons] = await Promise.all([
+      this.#reviews.bulkGet(games.map(({ id }) => id)), this.#attemptsOf(profileId).toArray(), this.training(profileId), this.lessons(profileId),
     ]);
-    return { games, reviews: reviews.filter((row) => row !== undefined && isReview(row.review)) as SavedReview[], attempts, puzzles: rating };
+    return { games, reviews: reviews.filter((row) => row !== undefined && isReview(row.review)) as SavedReview[], attempts, puzzles: rating, lessons };
+  }
+
+  /** Quand ce profil a fini une partie ou un exercice. Lu dans l'index, sans ouvrir les parties. */
+  async activeAt(profileId: string): Promise<number[]> {
+    const games = this.#games.where('[profileId+finishedAt]').between([profileId, Dexie.minKey], [profileId, Dexie.maxKey]);
+    const keys = await Promise.all([games.keys(), this.#attemptsOf(profileId).keys()]);
+    return keys.flat().map((key) => (key as unknown as [string, number])[1]);
   }
 
   // Exercices

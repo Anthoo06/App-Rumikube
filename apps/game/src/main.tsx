@@ -12,6 +12,7 @@ import './theme.css';
 import './themes/cafe.css';
 import './themes/bonbon.css';
 import './themes/papier.css';
+import './themes/rewards.css';
 import { isTauri } from '@tauri-apps/api/core';
 import { App } from './App';
 import { listenToBackButton } from './back';

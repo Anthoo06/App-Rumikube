@@ -440,6 +440,25 @@ export const fr = {
   'backup.imported': 'Parties ajoutées.',
   'backup.unreadable': 'Ce fichier n’est pas une sauvegarde.',
   'backup.failed': 'Ça n’a pas marché.',
+
+  'settings.tiles.pearl': 'Nacre',
+  'settings.tiles.ebony': 'Ébène',
+  'home.streak': '{days} jours de suite',
+  'achievements.title': 'Succès',
+  'achievements.rewards': 'Tuiles à gagner',
+  'achievements.games': 'Parties',
+  'achievements.wins': 'Victoires',
+  'achievements.level': 'Niveau battu',
+  'achievements.row': 'Victoires de suite',
+  'achievements.four': 'Victoires à 4',
+  'achievements.elo': 'Elo',
+  'achievements.puzzles': 'Exercices réussis',
+  'achievements.lessons': 'Leçons',
+  'achievements.days': 'Jours de suite',
+  'achievements.accuracy': 'Précision',
+  'achievements.brilliant': 'Coups brillants',
+  'achievements.turn': 'Tuiles en un tour',
+  'achievements.opening': 'Ouvrir au 1er tour',
 } as const;
 
 export type TextKey = keyof typeof fr;

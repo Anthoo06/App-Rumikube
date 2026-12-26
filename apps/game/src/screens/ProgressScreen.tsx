@@ -4,6 +4,8 @@ import { isRanked, playStats, poolOf, reviewStats, themeStats, winStats, type Po
 import { useElo } from '../progress/useElo';
 import { GradeSign } from '../review/Grade';
 import type { Progress } from '../storage/storage';
+import { hrefOf } from '../router';
+import { Icon } from '../ui/Icon';
 import { Choice } from '../ui/Choice';
 import { LineChart } from '../ui/LineChart';
 import { PageHeader } from '../ui/PageHeader';
@@ -34,7 +36,7 @@ export function ProgressScreen() {
   const points: Point[] = board === 'puzzles' ? progress.attempts.flatMap(({ at, after }) => (after === undefined ? [] : [{ at, rating: after }])) : elo[board].points;
   return (
     <main className="page progress">
-      <PageHeader title={text('progress.title')} />
+      <PageHeader title={text('progress.title')}><a className="icon" href={hrefOf('achievements')} aria-label={text('achievements.title')} title={text('achievements.title')}><Icon name="medal" /></a></PageHeader>
       <Choice name="board" title={text('progress.board')} isTitleHidden value={board} options={BOARDS.map((value) => ({ value, label: text(`progress.board.${value}`) }))} onChange={setChosen} />
       <Rating key={board} now={board === 'puzzles' ? progress.puzzles : elo[board].now} points={points} />
       {board === 'puzzles' ? <PuzzleStats attempts={progress.attempts} /> : <GameStats progress={progress} pool={board} />}

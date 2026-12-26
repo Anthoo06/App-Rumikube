@@ -4,7 +4,8 @@ import { useCurrentGame } from '../game/current';
 import { ME, isMatchOver, totals, winnersOf } from '../game/match';
 import type { SessionView } from '../game/session';
 import { isRanked, poolOf, type Pool } from '../progress/progress';
-import { useElo } from '../progress/useElo';
+import { earnedBetween } from '../progress/achievements';
+import { useAchievements, useElo } from '../progress/useElo';
 import { hrefOf } from '../router';
 import { sortRack } from '../table/turn';
 import { Avatar, faceOfPlayer } from '../ui/Avatar';
@@ -12,6 +13,7 @@ import { Icon } from '../ui/Icon';
 import { signed } from '../ui/signed';
 import { Tile } from '../ui/Tile';
 import { useText } from '../useText';
+import './Achievements.css';
 import './GameOver.css';
 import './ProgressScreen.css';
 
@@ -42,6 +44,7 @@ export function GameOver({ view: { match, state } }: { view: SessionView }) {
       <h1 tabIndex={-1}>{title}</h1>
       {result.reason === 'blocked' ? <p>{text('over.blocked')}</p> : null}
       <EloChange id={`${match.id}:${match.scores.length}`} isRanked={isRanked(match)} pool={poolOf(match)} />
+      {isRanked(match) ? <Earned /> : null}
       <ol>
         {players.map(({ seat, i }) => (
           <li key={i} className="card" value={result.ranks[i]}>
@@ -77,4 +80,13 @@ function EloChange({ id, isRanked, pool }: { id: string; isRanked: boolean; pool
   const rating = Math.round(point.rating);
   const change = signed(rating - Math.round(point.rating - point.change));
   return <a className="elo card" href={hrefOf('progress')} aria-label={text('over.elo', { rating, change })}><Icon name="trophy" />{rating} <span>{change}</span></a>;
+}
+
+/** Les médailles que cette manche vient de donner. */
+function Earned() {
+  const text = useText();
+  const found = useAchievements();
+  const medals = found ? earnedBetween(found.before, found.now) : [];
+  if (medals.length === 0) return null;
+  return <ul className="earned" aria-label={text('achievements.title')}>{medals.map(({ id, goal }) => <li key={id}><Icon name="medal" />{text(`achievements.${id}`)} {goal}</li>)}</ul>;
 }

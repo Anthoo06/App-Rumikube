@@ -1,4 +1,5 @@
 .progress > * { width: 100%; }
+.progress .page-header .icon { margin-left: auto; }
 .rating > p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin: 0; padding: 18px 22px 10px; font-size: 21px; font-weight: 700; }
 .rating > p b { font-size: 56px; line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
 .rating > p small { margin-left: auto; font-size: 15px; font-weight: 500; }

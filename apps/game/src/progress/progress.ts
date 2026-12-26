@@ -3,7 +3,9 @@ import type { CoreApi, GameReview, MoveGrade } from '@rumikube/bridge';
 import { INITIAL_RATING, updateGame, type RatingState } from '@rumikube/rating';
 import { ME, isDefaultRules } from '../game/match';
 import { FAULTS, gradeCounts } from '../review/review';
-import type { SavedGame } from '../storage/storage';
+import type { Progress, SavedGame } from '../storage/storage';
+import type { Facts } from './achievements';
+import { dayOf, streakOf } from './streak';
 
 /** À deux, ou à trois et quatre : ce n'est pas le même jeu. */
 export type Pool = 'duo' | 'group';
@@ -51,26 +53,26 @@ export function winStats(games: readonly SavedGame[]): { players: Score<number>[
 
 const averageOf = (values: readonly number[]): number | null => (values.length === 0 ? null : values.reduce((sum, value) => sum + value, 0) / values.length);
 
-/** `opening` : mon tour d'ouverture en moyenne ; `tiles` : mes tuiles posées par tour. */
+/** `openedAt` : mon tour d'ouverture, à partir de 1 ; `tiles` : mes tuiles posées à chacun de mes tours. */
+export interface Play { openedAt: number | null; tiles: number[] }
+
+export function playOf(core: Pick<CoreApi, 'replay'>, { record }: SavedGame): Play {
+  const { history } = core.replay(record);
+  const tiles: number[] = [];
+  let openedAt: number | null = null;
+  history.forEach((event, i) => {
+    if (event.player !== ME || event.type === 'resigned') return;
+    if (history[i - 1]?.player !== ME) tiles.push(0); // piocher puis poser : un seul tour
+    if (event.type !== 'played') return;
+    tiles[tiles.length - 1]! += event.tiles.length;
+    openedAt ??= tiles.length;
+  });
+  return { openedAt, tiles };
+}
+
 export function playStats(core: Pick<CoreApi, 'replay'>, games: readonly SavedGame[]): { opening: number | null; tiles: number | null } {
-  const openings: number[] = [];
-  let turns = 0;
-  let tiles = 0;
-  for (const { record } of games) {
-    const { history } = core.replay(record);
-    let mine = 0;
-    let hasOpened = false;
-    history.forEach((event, i) => {
-      if (event.player !== ME || event.type === 'resigned') return;
-      if (history[i - 1]?.player !== ME) mine++; // piocher puis poser : un seul tour
-      if (event.type !== 'played') return;
-      tiles += event.tiles.length;
-      if (!hasOpened) openings.push(mine);
-      hasOpened = true;
-    });
-    turns += mine;
-  }
-  return { opening: averageOf(openings), tiles: turns === 0 ? null : tiles / turns };
+  const all = games.map((game) => playOf(core, game));
+  return { opening: averageOf(all.flatMap(({ openedAt }) => (openedAt === null ? [] : [openedAt]))), tiles: averageOf(all.flatMap(({ tiles }) => tiles)) };
 }
 
 /** Seules les parties dont le bilan a été ouvert ont une précision. */
@@ -83,3 +85,18 @@ export function reviewStats(reviews: readonly GameReview[]): { accuracy: number 
 /** Du thème le moins réussi au mieux réussi. */
 export const themeStats = <Theme>(attempts: readonly { themes: readonly Theme[]; correct: boolean }[]): Score<Theme>[] =>
   scores(attempts, ({ themes }) => themes, ({ correct }) => correct).sort((a, b) => a.won / a.played - b.won / b.played || b.played - a.played);
+
+const bestOf = ({ points }: Elo): number => Math.max(INITIAL_RATING, ...points.map(({ rating }) => rating));
+
+/** Ce que les succès regardent. */
+export function factsOf(core: Pick<CoreApi, 'replay'>, { games, reviews, attempts, lessons }: Progress, elo: Record<Pool, Elo>): Facts {
+  return {
+    games: games.map(({ won, assisted, record }) => ({ won: won === 1, assisted, levels: record.initial.seats.flatMap((seat) => (seat.kind === 'bot' ? [seat.level] : [])) })),
+    elo: Math.max(bestOf(elo.duo), bestOf(elo.group)),
+    plays: games.map((game) => playOf(core, game)),
+    reviews: reviews.map(({ review: { accuracy, turns } }) => ({ accuracy: accuracy[ME]!, brilliants: turns.filter(({ grade }) => grade === 'brilliant').length })),
+    solved: attempts.filter(({ correct }) => correct).length,
+    lessons: lessons.length,
+    bestStreak: streakOf([...games.map(({ finishedAt }) => finishedAt), ...attempts.map(({ at }) => at)].map(dayOf), dayOf(Date.now())).best,
+  };
+}

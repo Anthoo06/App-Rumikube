@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { hrefOf, useRoute, type Route } from './router';
+import { Achievements } from './screens/Achievements';
 import { AnalysisScreen } from './screens/AnalysisScreen';
 import { EditorScreen } from './screens/EditorScreen';
 import { Exercise } from './screens/Exercise';
@@ -20,7 +21,7 @@ import { ErrorBoundary } from './ui/ErrorBoundary';
 import { useLanguage, useText } from './useText';
 
 const SCREENS: Record<Route, () => React.JSX.Element | null> = {
-  home: Home, new: NewGame, game: GameScreen, table: PracticeTable, history: History, profiles: Profiles, settings: SettingsScreen, analysis: AnalysisScreen, position: EditorScreen, review: Review, training: Training, exercise: Exercise, lessons: Lessons, lesson: Lesson, progress: ProgressScreen,
+  home: Home, new: NewGame, game: GameScreen, table: PracticeTable, history: History, profiles: Profiles, settings: SettingsScreen, analysis: AnalysisScreen, position: EditorScreen, review: Review, training: Training, exercise: Exercise, lessons: Lessons, lesson: Lesson, progress: ProgressScreen, achievements: Achievements,
 };
 
 /** Reporte les réglages sur la page : le CSS s'appuie sur ces attributs. */

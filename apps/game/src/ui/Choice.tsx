@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+import { Icon } from './Icon';
 import './Choice.css';
 
 interface ChoiceProps<Value extends string> {
@@ -6,7 +8,8 @@ interface ChoiceProps<Value extends string> {
   isTitleHidden?: boolean;
   name: string;
   value: Value;
-  options: readonly { value: Value; label: string }[];
+  /** `locked` : pas encore gagné, avec ce qu'il manque. */
+  options: readonly { value: Value; label: string; locked?: ReactNode }[];
   onChange: (value: Value) => void;
 }
 
@@ -17,8 +20,8 @@ export function Choice<Value extends string>({ title, isTitleHidden = false, nam
       <legend className={isTitleHidden ? 'sr-only' : undefined}>{title}</legend>
       {options.map((option) => (
         <label key={option.value}>
-          <input type="radio" name={name} checked={option.value === value} onChange={() => onChange(option.value)} />
-          <span>{option.label}</span>
+          <input type="radio" name={name} checked={option.value === value} disabled={option.locked !== undefined} onChange={() => onChange(option.value)} />
+          <span>{option.locked === undefined ? option.label : <><Icon name="lock" />{option.label} {option.locked}</>}</span>
         </label>
       ))}
     </fieldset>

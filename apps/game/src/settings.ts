@@ -3,7 +3,7 @@ import { create } from 'zustand';
 /** Valeurs possibles de chaque réglage. La première est la valeur par défaut. */
 export const SETTING_VALUES = {
   theme: ['cafe', 'bonbon', 'papier'],
-  tiles: ['numbers', 'full'],
+  tiles: ['numbers', 'full', 'pearl', 'ebony'],
   tileSize: ['normal', 'large'],
   /** Mode daltonien : un symbole par couleur. */
   symbols: ['off', 'on'],

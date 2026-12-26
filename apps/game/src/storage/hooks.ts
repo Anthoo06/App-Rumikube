@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { LessonId } from '../training/lessons';
+import { dayOf, streakOf } from '../progress/streak';
 import type { Match } from '../game/match';
 import { storage, type GameFilter, type Profile, type Progress, type SavedGame, type Training } from './storage';
 
@@ -42,6 +43,13 @@ export const useTraining = (): Training | null | undefined =>
 
 export const useProgress = (): Progress | null | undefined =>
   useLiveQuery(() => orElse<Progress | null>((async () => storage.progress((await storage.activeProfile())?.id ?? ''))(), null), []);
+
+/** Le nombre de jours de suite où l'on a joué. */
+export const useStreak = (): number | undefined =>
+  useLiveQuery(() => orElse((async () => {
+    const profile = await storage.activeProfile();
+    return profile ? streakOf((await storage.activeAt(profile.id)).map(dayOf), dayOf(Date.now())).now : 0;
+  })(), 0), []);
 
 export const useDoneLessons = (): LessonId[] | undefined =>
   useLiveQuery(() => orElse((async () => {
