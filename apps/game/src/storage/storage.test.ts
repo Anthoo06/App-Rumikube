@@ -182,3 +182,31 @@ test('filtres : gagnées, perdues, favorites', async () => {
   await storage.setFavorite(all[3]!.id, false);
   expect(await storage.games(id, 'favorite', 100)).toEqual([]);
 });
+
+// Données abîmées
+
+for (const part of ['record', 'setup', 'scores'] as const) {
+  test(`une partie sans « ${part} » n’est pas proposée`, async () => {
+    const { id } = await storage.ensureProfile();
+    const { [part]: _, ...broken } = start();
+    await storage.saveMatch(id, broken as Match, null);
+    expect(await storage.currentMatch(id)).toBeUndefined();
+  });
+}
+
+test('une manche abîmée ne cache pas les autres', async () => {
+  const { id } = await storage.ensureProfile();
+  const [good, bad] = [finish(start()), finish(start())];
+  await save(id, good);
+  await storage.saveMatch(id, { ...bad, record: { ...bad.record, initial: {} as never } }, core.replay(bad.record).state.result);
+  expect((await storage.games(id, 'all', 10)).map((game) => game.matchId)).toEqual([good.id]);
+  expect(await storage.game(`${bad.id}:1`)).toBeUndefined();
+  expect(await storage.game(`${good.id}:1`)).toMatchObject({ matchId: good.id });
+});
+
+test('une partie que le moteur refuse se met de côté', async () => {
+  const { id } = await storage.ensureProfile();
+  await save(id, start());
+  await storage.setAside(id);
+  expect(await storage.currentMatch(id)).toBeUndefined();
+});

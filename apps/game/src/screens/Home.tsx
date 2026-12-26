@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import { JOKER_KIND, kindOf, tileId } from '@rumikube/bridge';
+import { useCurrentGame } from '../game/current';
 import { hrefOf } from '../router';
 import { useActiveProfile, useSavedMatch } from '../storage/hooks';
 import { EngineStatus } from '../ui/EngineStatus';
@@ -14,6 +15,7 @@ export function Home() {
   const text = useText();
   const match = useSavedMatch();
   const profile = useActiveProfile();
+  const isUnreadable = useCurrentGame((game) => game.isUnreadable);
   return (
     <main className="home">
       <Scene />
@@ -22,6 +24,7 @@ export function Home() {
         <div className="fan" aria-hidden="true">{FAN.map((kind, i) => <span key={kind} style={{ '--i': i } as CSSProperties}><Tile kind={kind} /></span>)}</div>
       </div>
       <div className="menu">
+        {isUnreadable ? <p role="alert">{text('home.unreadable')}</p> : null}
         <nav>
           {match ? (
             <a className="button main" href={hrefOf('game')}>

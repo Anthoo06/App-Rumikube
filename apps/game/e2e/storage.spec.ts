@@ -170,3 +170,65 @@ test('nouveaux écrans : rien ne dépasse et tout se touche au doigt', async ({ 
     expect(small).toEqual([]);
   }
 });
+
+/** Modifie directement une ligne de la base. */
+const damage = (page: Page, table: string, change: string) => page.evaluate(([name, body]) => new Promise<void>((resolve, reject) => {
+  const open = indexedDB.open('rumikube');
+  open.onerror = () => reject(open.error);
+  open.onsuccess = () => {
+    const transaction = open.result.transaction(name!, 'readwrite');
+    const cursor = transaction.objectStore(name!).openCursor();
+    cursor.onsuccess = () => {
+      if (!cursor.result) return;
+      const row = cursor.result.value;
+      new Function('row', body!)(row);
+      cursor.result.update(row);
+    };
+    transaction.oncomplete = () => { open.result.close(); resolve(); };
+  };
+}), [table, change]);
+
+test('une partie illisible est mise de côté, et l’application le dit', async ({ page }) => {
+  await startGame(page);
+  await page.goto('/#/');
+  await damage(page, 'currentGame', "row.match.record.actions = [{ type: 'pass' }]");
+  await page.reload();
+  await page.getByRole('link', { name: /Reprendre/ }).click();
+  await expect(page.getByRole('alert')).toContainText('illisible');
+  await expect(page.getByRole('link', { name: /Reprendre/ })).toHaveCount(0);
+  await startGame(page);
+  await page.goto('/#/');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('un écran qui plante laisse revenir à l’accueil', async ({ page }) => {
+  page.removeAllListeners('pageerror');
+  await startGame(page);
+  await resign(page);
+  await damage(page, 'games', 'row.record.initial.seats = [null, null]');
+  await page.goto('/#/historique');
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Quelque chose n’a pas marché' })).toBeVisible();
+  await page.getByRole('link', { name: 'Accueil' }).click();
+  await expect(page.getByRole('heading', { name: 'Rumikube' })).toBeVisible();
+});
+
+test('l’avis « pas enregistré » disparaît quand l’enregistrement remarche', async ({ page }) => {
+  await startGame(page);
+  const notice = page.getByRole('dialog').getByRole('alert');
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = () => { throw new DOMException('plein', 'QuotaExceededError'); };
+    Object.assign(window, { repair: () => { IDBObjectStore.prototype.put = put; } });
+  });
+  await draw(page).click();
+  await expect(draw(page)).toBeEnabled();
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await expect(notice).toBeVisible();
+  await page.getByRole('button', { name: 'Reprendre' }).click();
+  await page.evaluate(() => (window as unknown as { repair: () => void }).repair());
+  await draw(page).click();
+  await expect(draw(page)).toBeEnabled();
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await expect(notice).toHaveCount(0);
+});

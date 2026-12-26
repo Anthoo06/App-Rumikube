@@ -46,7 +46,7 @@ export function PracticeTable() {
           myTurn
           rules={core}
           start={start}
-          opponents={[{ name: 'Léo', level: 8, tiles: 12 }, { name: 'Mia', level: 10, tiles: 7 }]}
+          opponents={[{ name: 'Léo', face: 'fox', level: 8, tiles: 12 }, { name: 'Mia', face: 'owl', level: 10, tiles: 7 }]}
           poolCount={pool.length}
           lastTiles={turn === 1 ? LAST : NONE}
           drawn={drawn}

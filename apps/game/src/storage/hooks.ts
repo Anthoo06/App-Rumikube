@@ -29,3 +29,6 @@ export const useSavedGames = (filter: GameFilter, limit: number): SavedGame[] | 
     const profile = await storage.activeProfile();
     return profile ? storage.games(profile.id, filter, limit) : [];
   })(), []), [filter, limit]);
+
+export const useSavedGame = (id: string): SavedGame | null | undefined =>
+  useLiveQuery(async () => await orElse(storage.game(id), undefined) ?? null, [id]);

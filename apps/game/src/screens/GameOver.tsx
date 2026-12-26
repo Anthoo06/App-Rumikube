@@ -56,6 +56,7 @@ export function GameOver({ view: { match, state } }: { view: SessionView }) {
         {isFinished
           ? <button type="button" className="button" onClick={() => void start(match.setup, state.seats[ME]!.name)}>{text('over.again')}</button>
           : <button type="button" className="button" onClick={() => void startNextRound()}>{text('over.nextRound')}</button>}
+        <a className="button quiet" href={hrefOf('analysis', { partie: `${match.id}:${match.scores.length}` })}>{text('analysis.open')}</a>
         {isFinished ? <a className="button quiet" href={hrefOf('new')}>{text('new.title')}</a> : null}
         <a className="button quiet" href={hrefOf('home')}>{text('app.back')}</a>
       </nav>

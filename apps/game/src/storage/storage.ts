@@ -29,6 +29,14 @@ export interface SavedGame {
 
 export type GameFilter = 'all' | 'won' | 'lost' | 'favorite';
 
+// Une donnée abîmée ne doit jamais empêcher l'application de s'ouvrir.
+const isRecord = (record: GameRecord | undefined): boolean =>
+  record?.version === 1 && Array.isArray(record.actions) && Array.isArray(record.initial?.seats) && Array.isArray(record.initial.racks);
+const isMatch = (match: Match | undefined): match is Match =>
+  match?.version === 1 && Array.isArray(match.setup?.bots) && Array.isArray(match.scores) && isRecord(match.record);
+const isGame = (game: SavedGame | undefined): game is SavedGame =>
+  isRecord(game?.record) && Array.isArray(game?.result?.ranks) && Array.isArray(game.result.points);
+
 interface CurrentGame { profileId: string; match: Match; savedAt: number }
 interface Setting { key: 'activeProfile'; value: string }
 
@@ -103,7 +111,16 @@ export class Storage {
 
   async currentMatch(profileId: string): Promise<Match | undefined> {
     const match = (await this.#current.get(profileId))?.match;
-    return match?.version === 1 ? match : undefined;
+    return isMatch(match) ? match : undefined;
+  }
+
+  /** Garde la partie que l'on n'arrive pas à rouvrir, sans la proposer encore. */
+  setAside(profileId: string): Promise<void> {
+    return this.#db.transaction('rw', this.#current, async () => {
+      const row = await this.#current.get(profileId);
+      if (row) await this.#current.put({ ...row, profileId: `${profileId}:illisible` });
+      await this.#current.delete(profileId);
+    });
   }
 
   /** À appeler après chaque action. `result` : résultat de la manche si elle est finie. */
@@ -134,7 +151,12 @@ export class Storage {
     const [index, prefix] = filter === 'all' ? ['[profileId+finishedAt]', [profileId]]
       : filter === 'favorite' ? ['[profileId+favorite+finishedAt]', [profileId, 1]]
       : ['[profileId+won+finishedAt]', [profileId, filter === 'won' ? 1 : 0]];
-    return this.#games.where(index).between([...prefix, Dexie.minKey], [...prefix, Dexie.maxKey]).reverse().limit(limit).toArray();
+    return this.#games.where(index).between([...prefix, Dexie.minKey], [...prefix, Dexie.maxKey]).reverse().filter(isGame).limit(limit).toArray();
+  }
+
+  async game(id: string): Promise<SavedGame | undefined> {
+    const game = await this.#games.get(id);
+    return isGame(game) ? game : undefined;
   }
 
   async setFavorite(gameId: string, favorite: boolean): Promise<void> {

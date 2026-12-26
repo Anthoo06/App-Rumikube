@@ -60,6 +60,7 @@ export function History() {
                 ].join(' · ')}
               </small>
             </div>
+            <a className="button quiet" href={hrefOf('analysis', { partie: game.id })}>{text('analysis.open')}</a>
             <button type="button" className="favorite" aria-label={text('history.favorite')} aria-pressed={game.favorite === 1} onClick={() => void storage.setFavorite(game.id, game.favorite === 0)}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.9 6.3.7-4.7 4.3 1.3 6.3L12 17l-5.6 3.2 1.3-6.3L3 9.6l6.3-.7z" /></svg>
             </button>
