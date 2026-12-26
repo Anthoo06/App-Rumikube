@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { initCore, type Action } from '@rumikube/bridge';
+import { initCore, type Action, type GameReview } from '@rumikube/bridge';
 import { readWasm } from '@rumikube/bridge/node';
 import { nextRound, startMatch, type GameSetup, type Match } from '../game/match';
 import { Storage } from './storage';
@@ -209,4 +209,24 @@ test('une partie que le moteur refuse se met de côté', async () => {
   await save(id, start());
   await storage.setAside(id);
   expect(await storage.currentMatch(id)).toBeUndefined();
+});
+
+// Bilans
+
+const review: GameReview = { turns: [], accuracy: [90, 100], winRateCurve: [[0.5, 0.5]], luck: [0, 0] };
+
+test('un bilan se garde, et disparaît avec le profil', async () => {
+  await storage.ensureProfile();
+  const other = await storage.addProfile('Zoé');
+  const match = finish(start());
+  await save(other.id, match);
+  await storage.saveReview(`${match.id}:1`, review);
+  expect(await storage.review(`${match.id}:1`)).toEqual(review);
+  await storage.deleteProfile(other.id);
+  expect(await storage.review(`${match.id}:1`)).toBeUndefined();
+});
+
+test('un bilan abîmé se recalcule', async () => {
+  await storage.saveReview('a:1', { accuracy: [90] } as GameReview);
+  expect(await storage.review('a:1')).toBeUndefined();
 });

@@ -15,7 +15,8 @@ test.beforeEach(async ({ page }) => {
   await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('button', { name: 'Abandonner' }).click();
   await page.getByRole('button', { name: 'Oui' }).click();
-  await page.getByRole('link', { name: 'Analyser' }).click();
+  await page.getByRole('link', { name: 'Bilan' }).click();
+  await page.getByRole('link', { name: 'Analyser', exact: true }).click();
   await expect(lines(page).first()).toBeVisible();
 });
 
@@ -122,6 +123,7 @@ test('mains ouvertes : les mains des autres se montrent', async ({ page }) => {
 test('l’historique ouvre aussi l’analyse ; une partie inconnue se dit', async ({ page }) => {
   await page.goto('/#/historique');
   await page.getByRole('listitem').getByRole('link').click();
+  await page.getByRole('link', { name: 'Analyser', exact: true }).click();
   await expect(lines(page).first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   await page.goto('/#/analyse?partie=rien');

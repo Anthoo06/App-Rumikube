@@ -98,7 +98,7 @@ function RecordAnalysis({ core, id, record, index }: { core: CoreApi; id: string
         lastTiles={lastTiles}
         drawn={NOTHING}
         menu={(
-          <a className="round" href={hrefOf('history')} aria-label={text('history.title')} title={text('history.title')}>
+          <a className="round" href={hrefOf('review', { partie: id })} aria-label={text('review.title')} title={text('review.title')}>
             <Icon name="back" />
           </a>
         )}

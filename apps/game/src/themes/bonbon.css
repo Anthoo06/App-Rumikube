@@ -4,6 +4,7 @@
   --font: 'Fredoka', Arial, sans-serif;
   --display: 'Fredoka', Arial, sans-serif; --display-weight: 700;
   --radius: 18px;
+  --chart: #0b63c4; --chart-ring: #fff;
   --page: #23b4f1; --ink: #06304d; --select: #06304d; --wrong: #a3002c; --wrong-ink: #fff;
   --title: #fff; --title-shadow: 0 2px 0 #0b4f86, 0 -2px 0 #0b4f86, 2px 0 0 #0b4f86, -2px 0 0 #0b4f86, 2px 2px 0 #0b4f86, -2px 2px 0 #0b4f86, 2px -2px 0 #0b4f86, -2px -2px 0 #0b4f86, 0 6px 0 #0b4f86;
   --page-bg: radial-gradient(circle at 18px 18px, #ffffff2e 5px, transparent 6px) 0 0 / 44px 44px, linear-gradient(#22b5f2, #7be3fa);

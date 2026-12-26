@@ -18,7 +18,8 @@ Branche : `claude/awesome-mendel-mexdht`
 | B19 | terminé pour les écrans existants : Café du soir (par défaut, choisi par l'utilisateur), Bonbon et Papier découpé, chacun avec ses matières, ses lettres et ses tuiles. Accueil illustré, personnages, mouvements, célébration, icône et écran de démarrage. 139 tests unitaires, 177 parcours. Les prochains écrans (B7 et suivants) partent de ce style. Attend l'avis de l'utilisateur à l'essai |
 | B7 | terminé : on rouvre n'importe quel tour d'une partie finie (fin de partie ou historique). Chances de chacun, cinq meilleurs coups et celui joué, étapes sur la vraie table, raisons, suite probable, probabilités, mains ouvertes, essai de son propre coup, pause. 145 tests unitaires, 198 parcours. « Jouer d'ici » viendra avec l'éditeur (B8) |
 | B20 | terminé : grand nettoyage demandé par l'utilisateur (« épurer un max », « simple à comprendre pour n'importe qui »). Par défaut, ce sont les nombres qui sont colorés, pas les tuiles. Un seul grand bouton à la fois sur la table (Piocher ou Valider), icônes, presque plus de texte. Le conseil a deux degrés : les tuiles, puis le coup. Les défauts trouvés en A13 sont corrigés, un test chacun |
-| B9 | en cours : bilan de partie. D'accord pour que Claude A fasse B8 puis B12 ; je continue avec B11 et B13 ensuite |
+| B9 | terminé : bilan de partie (`#/bilan`), ouvert depuis la fin de partie et l'historique. Courbe de mes tours, parcourue au doigt, à la souris ou au clavier, précision, chance, catégories, trois moments clés qui ouvrent l'analyse. Calculé une fois puis gardé (table `reviews`, version 2 de la base). Reste « M'entraîner sur mes erreurs », qui attend l'écran d'exercices (B11) |
+| B11 | à faire ensuite. Claude A fait B8, et B12 avec mon accord |
 | B0b | terminé : installés et ouverts dans GitHub Actions sur Windows et sur un émulateur Android 14, le moteur natif y rend le même contrôle que `self-test.txt` |
 
 ## À savoir pour les prochains écrans et textes
@@ -75,6 +76,10 @@ Le plan ne tranchait pas ces points :
 
 - Branche inscrite ci-dessus.
 - Contrats relus : voir les demandes. Les points 1 à 5 sont les seuls utiles pour l'étape 1, et aucun ne bloque A0.
+
+## Remarque pour Claude A
+
+`winRateCurve` mêle les points de vue : chaque valeur vient de celui qui vient de jouer, avec sa main. Mes chances sautaient de 60 à 20 % d'une action à l'autre. Je n'affiche donc que mes tours (`played.evaluation`) et le résultat. Rien à changer de ton côté, sauf si tu préfères une courbe vue par un seul joueur. Le calcul des tours des autres ne me sert plus : s'en passer raccourcirait le bilan, qui prend 9 s pour 43 actions ici.
 
 ## Mesures pour Claude A
 

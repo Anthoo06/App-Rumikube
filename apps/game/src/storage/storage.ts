@@ -1,6 +1,6 @@
 // Ce que l'application garde sur l'appareil. Les réglages sont dans localStorage : voir settings.ts.
 import { Dexie, type Table } from 'dexie';
-import type { CoreApi, GameRecord, GameResult } from '@rumikube/bridge';
+import type { CoreApi, GameRecord, GameResult, GameReview } from '@rumikube/bridge';
 import { ME, isMatchOver, type Match, type MatchFormat } from '../game/match';
 
 export interface Profile {
@@ -37,7 +37,11 @@ const isMatch = (match: Match | undefined): match is Match =>
 const isGame = (game: SavedGame | undefined): game is SavedGame =>
   isRecord(game?.record) && Array.isArray(game?.result?.ranks) && Array.isArray(game.result.points);
 
+/** Où attend une partie illisible. */
+const asideOf = (profileId: string): string => `${profileId}:illisible`;
+
 interface CurrentGame { profileId: string; match: Match; savedAt: number }
+interface SavedReview { id: string; review: GameReview }
 interface Setting { key: 'activeProfile'; value: string }
 
 export class Storage {
@@ -46,6 +50,7 @@ export class Storage {
   readonly #profiles: Table<Profile, string>;
   readonly #games: Table<SavedGame, string>;
   readonly #current: Table<CurrentGame, string>;
+  readonly #reviews: Table<SavedReview, string>;
   readonly #settings: Table<Setting, string>;
 
   constructor(name = 'rumikube', now: () => number = Date.now) {
@@ -58,9 +63,11 @@ export class Storage {
       currentGame: 'profileId',
       settings: 'key',
     });
+    this.#db.version(2).stores({ reviews: 'id' });
     this.#profiles = this.#db.table('profiles');
     this.#games = this.#db.table('games');
     this.#current = this.#db.table('currentGame');
+    this.#reviews = this.#db.table('reviews');
     this.#settings = this.#db.table('settings');
   }
 
@@ -99,11 +106,13 @@ export class Storage {
 
   /** Efface aussi ses parties. Le dernier profil reste. */
   deleteProfile(id: string): Promise<void> {
-    return this.#db.transaction('rw', this.#profiles, this.#games, this.#current, async () => {
+    return this.#db.transaction('rw', this.#profiles, this.#games, this.#current, this.#reviews, async () => {
       if (await this.#profiles.count() <= 1) return;
       await this.#profiles.delete(id);
-      await this.#current.delete(id);
-      await this.#games.where('[profileId+finishedAt]').between([id, Dexie.minKey], [id, Dexie.maxKey]).delete();
+      await this.#current.bulkDelete([id, asideOf(id)]);
+      const games = this.#games.where('[profileId+finishedAt]').between([id, Dexie.minKey], [id, Dexie.maxKey]);
+      await this.#reviews.bulkDelete(await games.primaryKeys());
+      await games.delete();
     });
   }
 
@@ -118,7 +127,7 @@ export class Storage {
   setAside(profileId: string): Promise<void> {
     return this.#db.transaction('rw', this.#current, async () => {
       const row = await this.#current.get(profileId);
-      if (row) await this.#current.put({ ...row, profileId: `${profileId}:illisible` });
+      if (row) await this.#current.put({ ...row, profileId: asideOf(profileId) });
       await this.#current.delete(profileId);
     });
   }
@@ -157,6 +166,16 @@ export class Storage {
   async game(id: string): Promise<SavedGame | undefined> {
     const game = await this.#games.get(id);
     return isGame(game) ? game : undefined;
+  }
+
+  /** Le bilan d'une manche, long à calculer. */
+  async review(gameId: string): Promise<GameReview | undefined> {
+    const review = (await this.#reviews.get(gameId))?.review;
+    return Array.isArray(review?.turns) && Array.isArray(review.winRateCurve) ? review : undefined;
+  }
+
+  async saveReview(gameId: string, review: GameReview): Promise<void> {
+    await this.#reviews.put({ id: gameId, review });
   }
 
   async setFavorite(gameId: string, favorite: boolean): Promise<void> {

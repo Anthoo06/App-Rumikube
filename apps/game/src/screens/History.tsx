@@ -50,7 +50,7 @@ export function History() {
         {games?.slice(0, limit).map((game) => (
           <li key={game.id} className="card">
             <Avatar {...winnerOf(game)} />
-            <a className="outcome" href={hrefOf('analysis', { partie: game.id })}>
+            <a className="outcome" href={hrefOf('review', { partie: game.id })}>
               <b>{text(`history.${outcomeOf(game.result)}`)}</b> <span className="points">{signed(game.result.points[ME]!)}</span>
               <small>{date.format(game.finishedAt)}</small>
               <span className="sr-only">{game.record.initial.seats.filter((_, i) => i !== ME).map((seat) => seat.name).join(', ')}</span>
