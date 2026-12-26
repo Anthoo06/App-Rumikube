@@ -5,6 +5,7 @@ import { useCurrentGame } from '../game/current';
 import { ME, isMatchOver, isSolo, totals, winnersOf } from '../game/match';
 import type { SessionView } from '../game/session';
 import { isAscent } from '../modes/ascent';
+import { starsWon } from '../modes/stars';
 import { isTournament } from '../modes/tournament';
 import { useOnline } from '../online/store';
 import { isRanked, poolOf, type Pool } from '../progress/progress';
@@ -15,6 +16,7 @@ import { sortRack } from '../table/turn';
 import { Avatar, faceOfPlayer } from '../ui/Avatar';
 import { Icon } from '../ui/Icon';
 import { signed } from '../ui/signed';
+import { Stars } from '../ui/Stars';
 import { Tile } from '../ui/Tile';
 import { useText } from '../useText';
 import './Achievements.css';
@@ -45,6 +47,8 @@ export function GameOver({ view: { match, state } }: { view: SessionView }) {
   const isHappy = me !== null ? winners.includes(me) : !match.setup.watch;
   useEffect(() => feel(isHappy ? 'win' : 'lose'), [isHappy]);
 
+  const stars = isFinished && winners.includes(ME) ? starsWon(match, result) : null;
+
   const players = state.seats.map((seat, i) => ({ seat, i })).sort((a, b) => result.ranks[a.i]! - result.ranks[b.i]!);
 
   return (
@@ -52,6 +56,7 @@ export function GameOver({ view: { match, state } }: { view: SessionView }) {
       {isHappy ? <div className="confetti" aria-hidden="true">{CONFETTI.map((style, i) => <i key={i} style={style} />)}</div> : null}
       <div className="winners">{winners.map((i) => <Avatar key={i} face={faceOfPlayer(state.seats[i]!, i)} crowned />)}</div>
       <h1 tabIndex={-1}>{title}</h1>
+      {stars ? <Stars count={stars} /> : null}
       {result.reason === 'blocked' ? <p>{text('over.blocked')}</p> : null}
       {solo ? <EloChange id={`${match.id}:${match.scores.length}`} isRanked={isRanked(match)} pool={poolOf(match)} /> : null}
       {solo && isRanked(match) ? <Earned /> : null}

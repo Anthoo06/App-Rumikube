@@ -6,6 +6,7 @@ import { useSavedGames } from '../storage/hooks';
 import { storage, type GameFilter, type SavedGame } from '../storage/storage';
 import { Avatar, faceOfPlayer, type Face } from '../ui/Avatar';
 import { Choice } from '../ui/Choice';
+import { Stars } from '../ui/Stars';
 import { signed } from '../ui/signed';
 import { PageHeader } from '../ui/PageHeader';
 import { useLanguage, useText } from '../useText';
@@ -51,7 +52,7 @@ export function History() {
           <li key={game.id} className="card">
             <Avatar {...winnerOf(game)} />
             <a className="outcome" href={hrefOf('review', { partie: game.id })}>
-              <b>{text(`history.${outcomeOf(game.result)}`)}</b> <span className="points">{signed(game.result.points[ME]!)}</span>
+              <b>{text(`history.${outcomeOf(game.result)}`)}</b> {game.stars ? <Stars count={game.stars} /> : null} <span className="points">{signed(game.result.points[ME]!)}</span>
               <small>{date.format(game.finishedAt)}</small>
               <span className="sr-only">{game.record.initial.seats.filter((_, i) => i !== ME).map((seat) => seat.name).join(', ')}</span>
             </a>

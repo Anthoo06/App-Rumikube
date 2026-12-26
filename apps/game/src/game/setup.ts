@@ -13,7 +13,7 @@ export const RULE_VALUES = {
   turnSeconds: [null, 30, 60, 120],
   timeoutDraw: [1, 3],
   format: ['one', 'three', 'five', 'points200'],
-  hints: [true, false],
+  hints: [false, 1, true],
   guided: [false, true],
 } as const;
 

@@ -58,9 +58,13 @@ interface GameTableProps {
   footer?: ReactNode;
   /** À côté de la table, ou dessous sur un petit écran. Laisse la place aux boutons pendant un essai. */
   panel?: ReactNode;
-  /** Le meilleur coup depuis le début du tour, ou null. Absent : pas de conseils. */
+  /** Le meilleur coup depuis le début du tour, ou null. Absent : pas d'indices. */
   onHint?: (() => Promise<EngineMove | null>) | undefined;
-  /** Des aides choisies par l'écran, à la place des conseils du moteur. */
+  /** Un seul indice pour toute la partie : le bouton le dit. */
+  isLastHint?: boolean;
+  /** La pioche elle-même sert de bouton : piocher, ou finir son tour. */
+  hasPile?: boolean;
+  /** Des aides choisies par l'écran, à la place des indices du moteur. */
   coach?: Coach;
 }
 
@@ -72,9 +76,12 @@ export interface Coach {
   steps: readonly MoveStep[];
 }
 
-function IconButton({ icon, label, disabled, onClick }: { icon: IconName; label: string; disabled?: boolean; onClick: () => void }) {
-  return <button type="button" className="icon" aria-label={label} title={label} disabled={disabled} onClick={onClick}><Icon name={icon} /></button>;
+function IconButton({ icon, label, badge, disabled, onClick }: { icon: IconName; label: string; badge?: string | undefined; disabled?: boolean; onClick: () => void }) {
+  return <button type="button" className="icon" aria-label={label} title={label} disabled={disabled} data-badge={badge} onClick={onClick}><Icon name={icon} /></button>;
 }
+
+/** Les tuiles de la pioche, avec leur nombre ou une coche. */
+const Pile = ({ children }: { children: ReactNode }) => <span className="pile" aria-hidden="true"><i className="tile" /><i className="tile" /><i className="tile">{children}</i></span>;
 
 /** Largeur d'une tuile du plateau quand la place ne manque pas. */
 function comfortableSize(): number {
@@ -95,7 +102,7 @@ const RACK_WIDTHS = [54, 51, 48, 45, 42, 39, 36, 33];
 const isAnimated = () =>
   document.documentElement.dataset.motion !== 'reduced' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poolCount, lastTiles, drawn, places: savedPlaces, onPlaces, goal, menu, clock, onPlay, onDraw, playLabel, drawLabel, rackLabel, footer, panel, onHint, coach }: GameTableProps) {
+export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poolCount, lastTiles, drawn, places: savedPlaces, onPlaces, goal, menu, clock, onPlay, onDraw, playLabel, drawLabel, rackLabel, footer, panel, onHint, isLastHint = false, hasPile = false, coach }: GameTableProps) {
   const text = useText();
   const root = useRef<HTMLElement>(null);
   const board = useRef<HTMLDivElement>(null);
@@ -475,7 +482,7 @@ export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poo
             </span>
           ))}
         </div>
-        <span className="pool" role="img" aria-label={text('table.pool', { count: poolCount })}><Icon name="pool" /><b>{poolCount}</b></span></>}
+        {hasPile && !footer ? null : <span className="pool" role="img" aria-label={text('table.pool', { count: poolCount })}><Icon name="pool" /><b>{poolCount}</b></span>}</>}
         {clock}
       </header>
 
@@ -517,15 +524,15 @@ export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poo
         ) : null}
         <div className="tools">
           <IconButton icon={sort === 'color' ? 'number' : 'color'} label={text(sort === 'color' ? 'table.sort.number' : 'table.sort.color')} onClick={changeSort} />
-          {onHint || coach ? <IconButton icon="hint" label={text('table.hint')} disabled={!myTurn || (coach && !coach.ask)} onClick={() => void askHint()} /> : null}
+          {onHint || coach ? <IconButton icon="hint" label={text('table.hint')} badge={isLastHint ? '1' : undefined} disabled={!myTurn || (coach && !coach.ask)} onClick={() => void askHint()} /> : null}
           {myTurn && turn.past.length > 0 ? <IconButton icon="undo" label={text('table.undo')} onClick={() => update(undo(turn))} /> : null}
           {myTurn && turn.future.length > 0 ? <IconButton icon="redo" label={text('table.redo')} onClick={() => update(redo(turn))} />
             : myTurn && turn.table !== start.table ? <IconButton icon="reset" label={text('table.reset')} onClick={() => update(reset(turn))} />
             : <IconButton icon="tidy" label={text('table.tidy')} disabled={!myTurn || turn.table.length === 0} onClick={tidyUp} />}
         </div>
         {/* Un seul bouton à la fois : piocher tant que rien n'est posé, valider ensuite. */}
-        {panel && !myTurn ? null : placedSome || (start.repair && turn.table !== start.table) ? <button key="play" type="button" className="play" disabled={!myTurn || problem !== null} onClick={play}>{playLabel ?? text('table.play')}</button>
-          : onDraw ? <button key="draw" type="button" className="draw" disabled={!myTurn} onClick={draw}>{drawLabel ?? text(poolCount > 0 ? 'table.draw' : 'table.pass')}</button> : null}
+        {panel && !myTurn ? null : placedSome || (start.repair && turn.table !== start.table) ? <button key="play" type="button" className="play" data-pile={hasPile || undefined} disabled={!myTurn || problem !== null} onClick={play}>{playLabel ?? text('table.play')}{hasPile ? <Pile><Icon name="right" /></Pile> : null}</button>
+          : onDraw ? <button key="draw" type="button" className="draw" data-pile={hasPile || undefined} disabled={!myTurn} onClick={draw}>{drawLabel ?? text(poolCount > 0 ? 'table.draw' : 'table.pass')}{hasPile ? <Pile>{drawLabel ? <Icon name="right" /> : poolCount}</Pile> : null}</button> : null}
       </div>}
 
       {panel}

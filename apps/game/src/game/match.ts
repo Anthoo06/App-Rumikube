@@ -10,8 +10,8 @@ export interface BotSetup { level: number; persona: Persona; name?: string }
 export interface GameSetup extends GameConfig {
   bots: BotSetup[];
   format: MatchFormat;
-  /** Absent des parties commencées avant les conseils : permis. */
-  hints?: boolean;
+  /** Indices sans limite, un seul pour toute la partie, ou aucun. Absent : permis, sans étoiles. */
+  hints?: boolean | 1;
   /** Absent : on peut annuler son dernier tour. */
   undo?: boolean;
   /** Chacun de mes coups est commenté. */
@@ -38,8 +38,10 @@ export interface Match {
   scores: number[][];
   /** La manche en cours ou la dernière jouée. */
   record: GameRecord;
-  /** Vrai dès que le joueur a annulé un tour ou demandé un conseil : la partie ne compte pas pour l'Elo. */
+  /** Vrai dès que le joueur a annulé un tour ou demandé un indice : la partie ne compte pas pour l'Elo. */
   assisted: boolean;
+  /** Le moment de l'indice demandé, quand il n'y en a qu'un. Le revoir au même moment reste permis. */
+  hintAt?: string;
   /** Où le joueur a mis les combinaisons sur le plateau. */
   places?: Places;
   online?: OnlineSeats;
@@ -89,11 +91,17 @@ export const startMatch = (core: CoreApi, setup: GameSetup, playerName: string, 
   assisted: setup.guided === true,
 });
 
+/** Comme aux échecs : trois étoiles sans indice, deux avec un seul, une sans limite. Null : partie sans étoiles. */
+export const starsOf = ({ hints, guided }: GameSetup): 1 | 2 | 3 | null =>
+  hints === undefined ? null : guided || hints === true ? 1 : hints === 1 ? 2 : 3;
+
 /** Une manche depuis une position composée. Elle ne compte pas pour l'Elo. */
 export function matchFromPosition(core: CoreApi, position: Position, setup: GameSetup, playerName: string, id: string): Match {
   const bots = position.racks.slice(1).map((_, i) => setup.bots[i] ?? setup.bots.at(-1)!);
   const initial = core.gameFromPosition(position, botSeats(playerName, bots), rulesOf(setup), `${id}:1`);
-  return { version: 1, id, setup: { ...setup, bots, format: 'one' }, scores: [], record: { version: 1, initial, actions: [] }, assisted: true };
+  // Une position composée peut être gagnée d'avance : elle ne donne pas d'étoiles.
+  const { hints: _, ...rules } = setup;
+  return { version: 1, id, setup: { ...rules, bots, format: 'one' }, scores: [], record: { version: 1, initial, actions: [] }, assisted: true };
 }
 
 /** La même donne, pour jouer autrement. On connaît les tuiles : elle ne compte pas pour l'Elo. */

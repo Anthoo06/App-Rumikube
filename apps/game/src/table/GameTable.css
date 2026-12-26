@@ -80,6 +80,16 @@
 :is(.draw, .play) { flex: 0 1 300px; min-height: 54px; padding: 0 20px; border: 0; border-radius: var(--radius); background: var(--go-bg); color: var(--go-ink); box-shadow: var(--go-shadow); font-size: 19px; font-weight: 700; cursor: pointer; transition: transform 0.09s, filter 0.12s; }
 .actions button:active:not(:disabled) { transform: translateY(3px); }
 .actions button:disabled, .actions [aria-disabled='true'] { filter: grayscale(0.55); opacity: 0.5; cursor: default; }
+/* La pioche se touche comme un bouton. */
+.actions [data-pile] { flex: none; display: flex; align-items: center; gap: 14px; min-height: 62px; padding: 0 8px 4px 14px; background: none; color: inherit; box-shadow: none; }
+.pile { display: grid; --tile-width: 40px; --tile-scale: 1; }
+.pile .tile { grid-area: 1 / 1; padding: 0; color: var(--badge-ink); font-size: 19px; font-style: normal; cursor: inherit; }
+.pile .tile:nth-child(1) { translate: 6px 4px; }
+.pile .tile:nth-child(2) { translate: 3px 2px; }
+.pile .tile .line-icon { display: block; width: 26px; height: 26px; fill: none; stroke-width: 3.4; }
+.play[data-pile]:not(:disabled) .tile:last-child { outline: 3px solid var(--select); outline-offset: 2px; color: #17653a; }
+.icon[data-badge] { position: relative; }
+.icon[data-badge]::after { content: attr(data-badge); position: absolute; right: -3px; top: -3px; min-width: 20px; border-radius: 6px; background: var(--badge-bg); color: var(--badge-ink); box-shadow: var(--badge-shadow); font: 700 14px/20px var(--font); }
 /* Pour le clavier et le lecteur d'écran : au doigt, on lâche simplement les tuiles où l'on veut. */
 .actions .when-focused:not(:focus-visible) { position: absolute; width: 1px; height: 1px; min-width: 0; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
 

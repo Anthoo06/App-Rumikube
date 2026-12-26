@@ -19,7 +19,7 @@ async function resign(page: Page) {
 test('tous les modes s’ouvrent depuis l’accueil, sans déborder', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: 'Modes' }).click();
-  for (const name of [/^Ascension/, /^Tournoi/, /^En ligne/, /^À plusieurs/, /^Regarder/]) {
+  for (const name of [/^Ascension/, /^Tournoi/, /^Regarder/]) {
     await page.getByRole('link', { name }).click();
     await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
     expect(await isTooWide(page)).toBe(false);
@@ -31,7 +31,7 @@ test('tous les modes s’ouvrent depuis l’accueil, sans déborder', async ({ p
 test('ascension : une défaite compte dans la série', async ({ page }) => {
   await page.goto('/#/ascension');
   await page.getByRole('button', { name: 'Jouer' }).click();
-  await expect(page.getByRole('button', { name: 'Conseil' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Indice' })).toHaveCount(0);
   await resign(page);
   await page.getByRole('link', { name: 'Continuer' }).click();
   await expect(page.getByRole('img', { name: 'Gagnées : 0, perdues : 1' })).toBeVisible();

@@ -1,13 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import type { TextKey } from '../i18n';
 import { useCurrentGame } from '../game/current';
-import { BOT_NAMES, isDefaultRules, rulesOf, type BotSetup, type GameSetup } from '../game/match';
-import { DEFAULT_SETUP, MAX_LEVEL, PERSONAS, loadSetup, saveSetup } from '../game/setup';
+import { BOT_NAMES, isDefaultRules, rulesOf, starsOf, type BotSetup, type GameSetup } from '../game/match';
+import { DEFAULT_SETUP, MAX_LEVEL, PERSONAS, RULE_VALUES, loadSetup, saveSetup } from '../game/setup';
 import { hrefOf, useParams } from '../router';
 import { useActiveProfile, useSavedMatch } from '../storage/hooks';
 import { Avatar, faceOfPlayer } from '../ui/Avatar';
 import { Choice } from '../ui/Choice';
 import { PageHeader } from '../ui/PageHeader';
+import { Stars } from '../ui/Stars';
 import { RuleChoice, RuleChoices } from '../ui/RuleChoices';
 import { useText } from '../useText';
 import './NewGame.css';
@@ -22,6 +23,8 @@ export function NewGame() {
   const profile = useActiveProfile();
   const [setup, setSetup] = useState<GameSetup>(() => {
     const saved = loadSetup();
+    // Un seul indice à se partager ne serait pas juste.
+    if (isShared && saved.hints === 1) return { ...saved, hints: false };
     return isWatching && saved.bots.length < 2 ? { ...saved, bots: [saved.bots[0]!, saved.bots[0]!] } : saved;
   });
   const [names, setNames] = useState<string[]>(['', '']);
@@ -48,7 +51,7 @@ export function NewGame() {
 
   return (
     <main className="page">
-      <PageHeader title={text(isWatching ? 'modes.watch' : isShared ? 'modes.shared' : 'new.title')} back={isWatching || isShared ? 'modes' : 'home'}>
+      <PageHeader title={text(isWatching ? 'modes.watch' : isShared ? 'modes.shared' : 'new.title')} back={isWatching ? 'modes' : isShared ? 'online' : 'home'}>
         <a className="icon help" href={hrefOf('rules')} aria-label={text('rules.title')} title={text('rules.title')}><b aria-hidden="true">?</b></a>
       </PageHeader>
       {current ? <p>{text('new.replaces')}</p> : null}
@@ -75,6 +78,17 @@ export function NewGame() {
             </fieldset>
           ))}
         </div>
+        {isWatching ? null : (
+          <Choice
+            name="hints"
+            title={text('new.hints')}
+            value={String(setup.hints)}
+            options={RULE_VALUES.hints.filter((hints) => !isShared || hints !== 1).map((hints) => ({
+              value: String(hints), label: text(`new.hints.${hints}`), detail: isShared ? null : <Stars count={starsOf({ ...setup, hints })!} />,
+            }))}
+            onChange={(value) => setSetup({ ...setup, hints: RULE_VALUES.hints.find((hints) => String(hints) === value)! })}
+          />
+        )}
         <details>
           <summary>{text('new.options')}</summary>
           {isShared ? null : setup.bots.map((bot, i) => (
@@ -86,8 +100,7 @@ export function NewGame() {
             </p>
           ))}
           <RuleChoices setup={setup} onChange={setSetup} />
-          {isWatching ? null : <RuleChoice setup={setup} onChange={setSetup} name="hints" title="new.hints" label={(value) => text(`new.hints.${value ?? true}`)} />}
-          {isWatching || isShared ? null : <RuleChoice setup={setup} onChange={setSetup} name="guided" title="new.guided" label={(value) => text(`new.hints.${value ?? false}`)} />}
+          {isWatching || isShared ? null : <RuleChoice setup={setup} onChange={setSetup} name="guided" title="new.guided" label={(value) => text(value ? 'new.yes' : 'new.no')} />}
         </details>
         {isWatching || isShared || (isDefaultRules(rulesOf(setup)) && !setup.guided) ? null : <p>{text('over.unranked')}</p>}
         <button type="submit" className="button" disabled={starting}>{text('new.start')}</button>

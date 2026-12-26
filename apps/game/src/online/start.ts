@@ -3,7 +3,7 @@ import type { CoreApi, Seat } from '@rumikube/bridge';
 import { BOT_NAMES, ME, rulesOf, type GameSetup, type Match } from '../game/match';
 import type { Person } from './room';
 
-/** L'hôte a la première place. Aucun conseil en ligne : la partie se joue à armes égales. */
+/** L'hôte a la première place. Aucun indice en ligne : la partie se joue à armes égales. */
 export function startOnline(core: CoreApi, setup: GameSetup, code: string, people: readonly Person[], id: string): Match {
   const here = people.filter(({ isHere }) => isHere);
   const bots = setup.bots.slice(0, 4 - here.length);

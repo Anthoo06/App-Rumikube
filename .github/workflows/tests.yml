@@ -1,10 +1,8 @@
 name: Tests
 
+# À la main seulement : le compte a 2 000 minutes par mois, et chaque envoi en consommait.
 on:
-  push:
-    branches: ['**']
-    # Un envoi de documentation seule n'annule pas les tests du code envoyé juste avant.
-    paths-ignore: ['docs/**', '**.md']
+  workflow_dispatch:
 
 concurrency:
   group: tests-${{ github.ref }}

@@ -32,7 +32,7 @@ test('de l’accueil à la fin d’une partie, tout au clavier', async ({ page }
   await page.goto('/');
   const press = async (name: string) => {
     for (let i = 0; i < 80; i++) {
-      const at = await page.evaluate(() => { const it = document.activeElement as HTMLElement | null; return (it?.getAttribute('aria-label') ?? it?.textContent ?? '').trim(); });
+      const at = await page.evaluate(() => { const it = document.activeElement?.cloneNode(true) as HTMLElement | undefined; it?.querySelectorAll('[aria-hidden]').forEach((part) => part.remove()); return (it?.getAttribute('aria-label') ?? it?.textContent ?? '').trim(); });
       if (at === name) return page.keyboard.press('Enter');
       await page.keyboard.press('Tab');
     }

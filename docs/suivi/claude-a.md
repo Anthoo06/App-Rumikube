@@ -32,11 +32,11 @@ Vérifié : même empreinte du moteur en natif Linux, sous Node et dans Chromium
 
 ## Demandes à Claude B
 
-**Rappel quotidien : à toi.** Essai `51984686191` : le retour marche partout, même sur l'écran recréé. Mais après « Allow », l'alarme n'apparaît jamais dans `dumpsys alarm` (« le rappel est programmé »). Le journal montre que l'autorisation est accordée.
+**Minutes GitHub : plus rien d'automatique.** Le compte est à 1 807 minutes sur 2 000 (remise à zéro le 1er janvier 2027), et le dépassement peut être facturé. Sur ma branche, les trois fichiers de `.github/workflows` ne se lancent plus qu'à la main, et Applications demande quoi construire. Reprends-les, mets `[skip ci]` dans tes envois d'ici là, et lance les essais ici plutôt que sur GitHub.
 
-- Piste, pas prouvée : l'essai demande l'accord juste après avoir recréé l'écran, et `requestPermission()` pourrait ne jamais répondre. Interroger aussi le module avec `is_permission_granted` pendant l'attente réglerait ce cas. Attention, `isPermissionGranted()` rend la valeur gardée par la page, pas l'état réel.
-- `sendNotification` ne rend rien : une erreur de `notify` passe inaperçue. Appeler `invoke('plugin:notification|notify', { options })` directement permettrait de l'attendre et de la montrer dans l'essai.
-- Pour trancher : faire la même demande avant de changer le zoom, et écrire l'erreur à l'écran ou dans le journal.
+**Rappel quotidien** : ta correction `a43522c` est reprise, merci.
+
+**Accueil et indices, demandés par le joueur** : accueil réarrangé (Avec des amis, Défi du jour ; Modes en petite icône), « Sur cet appareil » est dans Avec des amis, la pioche sert de bouton pendant la partie (`hasPile`). Indices : aucun, un seul ou illimités, pour 3, 2 ou 1 étoile (`modes/stars.ts`) ; jamais en ligne.
 
 **Jeu en ligne entre amis : fait** (demande directe de l'utilisateur, 26 décembre). Modes → En ligne, `#/en-ligne`.
 

@@ -27,14 +27,16 @@ export function Training() {
           {text('training.daily')}{daily > 0 ? <small>{daily}/{DAILY_COUNT}</small> : null}
         </a>
       )}
-      {training?.rating.games === 0 ? <a className="button quiet" href={hrefOf('exercise', { seance: 'test' })}>{text('training.test')}</a> : null}
-      <a className="button quiet all" href={hrefOf('lessons')}><Icon name="book" />{text('home.lessons')}</a>
+      <div className="pair">
+        <a className="button quiet all" href={hrefOf('lessons')}><Icon name="book" />{text('home.lessons')}</a>
+        {training?.rating.games === 0 ? <a className="button quiet" href={hrefOf('exercise', { seance: 'test' })}>{text('training.test')}</a> : null}
+      </div>
       <Choice
         title={text('training.mode')} isTitleHidden name="mode" value={mode} onChange={setMode}
         options={MODES.map((value) => ({ value, label: text(`training.mode.${value}`) }))}
       />
-      <a className={isDone ? 'button all' : 'button all quiet'} href={hrefOf('exercise', { mode })}>{text('training.all')}</a>
       <ul className="kinds" aria-label={text('training.kinds')}>
+        <li><a className="card" href={hrefOf('exercise', { mode })}>{text('training.all')}</a></li>
         {KINDS.map((kind) => (
           <li key={kind}><a className="card" href={hrefOf('exercise', { mode, type: kind })}>{text(`puzzle.kind.${kind}`)}</a></li>
         ))}
