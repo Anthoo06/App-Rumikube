@@ -1,7 +1,7 @@
 //! D'un coup (« poser ces tuiles ») à une table et à des étapes lisibles, en touchant le moins possible à la table.
 
 use crate::{Counts, EngineMove, Habits, MoveStep, Problem, Solver, StepSource, StepTarget};
-use rumikube_core::{JOKER_KIND, SetKind, TableSet, TileId, TileKind, check_set};
+use rumikube_core::{JOKER_KIND, Opening, SetKind, TableSet, TileId, TileKind, check_set};
 use std::collections::HashSet;
 
 /// Au-delà de deux combinaisons modifiées, on ne les essaie plus toutes.
@@ -9,15 +9,14 @@ const EXHAUSTIVE: usize = 2;
 
 /// Construit le coup qui pose `played`. `None` si aucune table valide ne le permet.
 ///
-/// `min_points` vaut 0 hors ouverture. Pour une ouverture, la table n'est pas touchée.
+/// `opening` vaut `NONE` hors ouverture. Pour une ouverture, la table n'est pas touchée.
 pub fn plan_move(
     solver: &mut Solver,
     table: &[TableSet],
     played: &[TileId],
-    min_points: u8,
+    opening: Opening,
 ) -> Option<EngineMove> {
-    let (_, arranged) =
-        choices(solver, table, played, min_points).into_iter().min_by_key(|(cost, _)| *cost)?;
+    let (_, arranged) = choices(solver, table, played, opening).into_iter().min_by_key(|(cost, _)| *cost)?;
     let steps = steps(table, &arranged);
     Some(EngineMove::Play { tiles: played.to_vec(), table: arranged, steps })
 }
@@ -27,10 +26,10 @@ pub(crate) fn quick_table(
     solver: &mut Solver,
     table: &[TableSet],
     played: &[TileId],
-    min_points: u8,
+    opening: Opening,
 ) -> Option<Vec<TableSet>> {
-    let released: Vec<usize> = if min_points > 0 { vec![] } else { (0..table.len()).collect() };
-    arrange(solver, table, &released, played, min_points)
+    let released: Vec<usize> = if !opening.is_none() { vec![] } else { (0..table.len()).collect() };
+    arrange(solver, table, &released, played, opening)
 }
 
 /// Tables possibles en modifiant le moins de combinaisons, avec leur nombre d'étapes.
@@ -38,15 +37,15 @@ fn choices(
     solver: &mut Solver,
     table: &[TableSet],
     played: &[TileId],
-    min_points: u8,
+    opening: Opening,
 ) -> Vec<(usize, Vec<TableSet>)> {
     let mut found = vec![];
     let mut attempt = |released: &[usize]| {
-        let arranged = arrange(solver, table, released, played, min_points)?;
+        let arranged = arrange(solver, table, released, played, opening)?;
         found.push((steps(table, &arranged).len(), arranged));
         Some(())
     };
-    if attempt(&[]).is_some() || min_points > 0 {
+    if attempt(&[]).is_some() || !opening.is_none() {
         return found;
     }
     for size in 1..=EXHAUSTIVE.min(table.len()) {
@@ -81,7 +80,7 @@ fn choices(
             released = fewer;
         }
     }
-    let arranged = arrange(solver, table, &released, played, 0).expect("vérifié ci-dessus");
+    let arranged = arrange(solver, table, &released, played, Opening::NONE).expect("vérifié ci-dessus");
     vec![(steps(table, &arranged).len(), arranged)]
 }
 
@@ -90,7 +89,7 @@ fn arrange(
     table: &[TableSet],
     released: &[usize],
     played: &[TileId],
-    min_points: u8,
+    opening: Opening,
 ) -> Option<Vec<TableSet>> {
     let old: Vec<&TableSet> = released.iter().map(|i| &table[*i]).collect();
     let habits = habits(&old);
@@ -98,7 +97,7 @@ fn arrange(
         required: Counts::of(old.iter().flat_map(|s| &s.tiles).chain(played)),
         optional: Counts::EMPTY,
         weights: &[0; 53],
-        min_points,
+        opening,
         habits: Some(&habits),
     })?;
     let mut sets = solution.sets;

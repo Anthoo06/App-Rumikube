@@ -178,7 +178,7 @@ pub fn game_from_position(
     let state = GameState {
         version: 1,
         seed: seed.into(),
-        opened: position.opened.iter().map(|o| *o || config.opening_points == 0).collect(),
+        opened: position.opened.iter().map(|o| *o || config.opening().is_none()).collect(),
         config,
         seats,
         racks,
@@ -187,6 +187,7 @@ pub fn game_from_position(
         current: position.current,
         turn: 0,
         consecutive_passes: 0,
+        has_drawn: false,
         result: None,
     };
     state.validate()?;

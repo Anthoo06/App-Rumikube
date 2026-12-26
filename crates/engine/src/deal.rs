@@ -19,7 +19,10 @@ pub struct Spot {
     /// Tuiles dont on ignore la place, pioche comprise.
     pub hidden: Vec<TileKind>,
     pub passes: usize,
-    pub opening_points: u8,
+    pub opening: Opening,
+    pub play_after_draw: bool,
+    /// Le joueur au trait a déjà pioché.
+    pub has_drawn: bool,
     clues: Vec<Clue>,
 }
 
@@ -88,8 +91,11 @@ impl Spot {
             }
         };
         Ok(match input {
-            AnalysisInput::Player { view } => spot.with_clues(&view.history),
-            _ => spot,
+            AnalysisInput::Player { view } => {
+                Spot { has_drawn: view.has_drawn, ..spot }.with_clues(&view.history)
+            }
+            AnalysisInput::Open { state } => Spot { has_drawn: state.has_drawn, ..spot },
+            AnalysisInput::Position { .. } => spot,
         })
     }
 
@@ -144,10 +150,12 @@ impl Spot {
             known: racks.iter().map(|r| r.as_ref().ok().map(Counts::of)).collect(),
             known_tiles: racks.into_iter().map(|r| r.unwrap_or_default()).collect(),
             rack_counts,
-            opened: opened.iter().map(|o| *o || config.opening_points == 0).collect(),
+            opened: opened.iter().map(|o| *o || config.opening().is_none()).collect(),
             hidden,
             passes,
-            opening_points: config.opening_points,
+            opening: config.opening(),
+            play_after_draw: config.play_after_draw,
+            has_drawn: false,
             clues: vec![],
         })
     }
@@ -155,9 +163,19 @@ impl Spot {
     /// Le dernier geste de chaque adversaire, s'il a pioché.
     fn with_clues(mut self, history: &[PublicEvent]) -> Self {
         let players = self.rack_counts.len();
-        let recent = history.len().saturating_sub(players - 1);
-        for (i, event) in history.iter().enumerate().skip(recent) {
+        let me = self.me as PlayerIndex;
+        // Ce tour-ci peut déjà avoir commencé, si j'ai pioché.
+        let end = history.iter().rposition(|e| player_of(e) != me).map_or(0, |i| i + 1);
+        let start = history[..end].iter().rposition(|e| player_of(e) == me).map_or(0, |i| i + 1);
+        let start = start.max(end.saturating_sub(2 * (players - 1)));
+        for (i, event) in history[..end].iter().enumerate().skip(start) {
             let PublicEvent::Drew { player, count } = event else { continue };
+            // A-t-il pu poser après avoir pioché ? S'il a fini son tour, même la tuile piochée ne sert à rien.
+            let count = match history.get(i + 1) {
+                Some(PublicEvent::Played { player: same, .. }) if same == player => continue,
+                Some(PublicEvent::Passed { player: same }) if same == player => &0,
+                _ => count,
+            };
             let table = history[..i].iter().rev().find_map(|e| match e {
                 PublicEvent::Played { table, .. } => Some(Counts::of(table.iter().flat_map(|s| &s.tiles))),
                 _ => None,
@@ -170,8 +188,9 @@ impl Spot {
         self
     }
 
-    pub fn min_points(&self) -> u8 {
-        if self.opened[self.me] { 0 } else { self.opening_points }
+    /// Ce que doit remplir le joueur au trait.
+    pub fn my_opening(&self) -> Opening {
+        if self.opened[self.me] { Opening::NONE } else { self.opening }
     }
 
     pub fn table_counts(&self) -> Counts {
@@ -199,7 +218,9 @@ impl Spot {
                     pool: vec![],
                     current: 0,
                     passes: 0,
-                    min_points: self.opening_points,
+                    opening: self.opening,
+                    play_after_draw: false,
+                    has_drawn: false,
                 };
                 if rng.unit() > TRUST || sim.greedy(solver).total() == 0 {
                     break;
@@ -224,7 +245,18 @@ impl Spot {
             pool,
             current: self.me,
             passes: self.passes,
-            min_points: self.opening_points,
+            opening: self.opening,
+            play_after_draw: self.play_after_draw,
+            has_drawn: self.has_drawn,
         }
+    }
+}
+
+fn player_of(event: &PublicEvent) -> PlayerIndex {
+    match event {
+        PublicEvent::Played { player, .. }
+        | PublicEvent::Drew { player, .. }
+        | PublicEvent::Passed { player }
+        | PublicEvent::Resigned { player } => *player,
     }
 }

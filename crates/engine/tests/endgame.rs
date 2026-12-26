@@ -78,7 +78,7 @@ fn agrees_with_a_complete_search() {
             opened: [true; 2],
             current,
             passes: 0,
-            opening_points: 30,
+            opening: Opening { points: 30, run: OpeningRun::None },
         };
         let (verdict, _) = Endgame::new(1_000_000).solve(&state).unwrap();
         assert_eq!((verdict.win, verdict.points), naive(&table, &racks, current, false), "graine {seed}");
@@ -112,7 +112,7 @@ fn gives_up_when_the_budget_is_spent() {
         opened: [true; 2],
         current: 0,
         passes: 0,
-        opening_points: 30,
+        opening: Opening { points: 30, run: OpeningRun::None },
     };
     assert!(Endgame::new(5).solve(&state).is_none());
     assert!(Endgame::new(1_000_000).solve(&state).is_some());
@@ -121,7 +121,7 @@ fn gives_up_when_the_budget_is_spent() {
 /// Des bots piochent presque toujours, puis jouent bien une fois la pioche vide : l'analyse annonce un résultat certain, et le tenir jusqu'au bout le confirme.
 #[test]
 fn analysis_keeps_its_promise() {
-    let config = GameConfig { opening_points: 30, turn_seconds: None, timeout_draw: 1 };
+    let config = GameConfig::CLASSIC;
     let (mut solver, mut solved, mut empty) = (Solver::new(), 0, 0);
     let mut slowest = 0;
     for seed in 0..8 {

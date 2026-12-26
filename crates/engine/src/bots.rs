@@ -6,7 +6,7 @@
 use crate::{
     Analysis, AnalysisInput, Counts, EngineMove, LevelInfo, Problem, Solver, Weights, most_tiles, plan_move,
 };
-use rumikube_core::{Action, Persona, PlayerView, Rng, TableSet, TileId, arrange_set};
+use rumikube_core::{Action, Opening, Persona, PlayerView, Rng, TableSet, TileId, arrange_set};
 
 pub const LEVELS: u8 = 21;
 
@@ -139,12 +139,10 @@ fn think(
     seed: &str,
     threads: usize,
 ) -> EngineMove {
-    let mut rng = Rng::from_text(&format!("{seed}/{}/{}", view.me, view.turn));
-    let styled = choose(solver, view, skill, persona, &mut rng).unwrap_or(if view.pool_count > 0 {
-        EngineMove::Draw
-    } else {
-        EngineMove::Pass
-    });
+    let after_draw = if view.has_drawn { "/pioche" } else { "" };
+    let mut rng = Rng::from_text(&format!("{seed}/{}/{}{after_draw}", view.me, view.turn));
+    let styled = choose(solver, view, skill, persona, &mut rng)
+        .unwrap_or(if view.pool_count > 0 && !view.has_drawn { EngineMove::Draw } else { EngineMove::Pass });
     if skill.deals == 0 {
         return styled;
     }
@@ -226,7 +224,7 @@ pub(crate) struct Hand<'a> {
     rack: &'a [TileId],
     counts: Counts,
     opened: bool,
-    min_points: u8,
+    opening: Opening,
 }
 
 impl<'a> Hand<'a> {
@@ -237,17 +235,17 @@ impl<'a> Hand<'a> {
             rack: &view.rack,
             counts: Counts::of(&view.rack),
             opened,
-            min_points: if opened { 0 } else { view.config.opening_points },
+            opening: if opened { Opening::NONE } else { view.config.opening() },
         }
     }
 
     fn problem<'w>(&self, required: Counts, weights: &'w Weights) -> Problem<'w> {
-        Problem { required, optional: self.counts, weights, min_points: self.min_points, habits: None }
+        Problem { required, optional: self.counts, weights, opening: self.opening, habits: None }
     }
 
     pub(crate) fn build(&self, solver: &mut Solver, played: Counts) -> Option<EngineMove> {
         let tiles = played.pick(self.rack);
-        plan_move(solver, self.table, &tiles, self.min_points)
+        plan_move(solver, self.table, &tiles, self.opening)
     }
 
     /// Meilleures tuiles à poser selon ces poids, avec ce que le bot sait voir. `None` si rien ne vaut le coup.

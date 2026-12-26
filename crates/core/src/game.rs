@@ -32,7 +32,7 @@ pub fn create_game(
     Ok(GameState {
         version: 1,
         seed: seed.into(),
-        opened: vec![config.opening_points == 0; players],
+        opened: vec![config.opening().is_none(); players],
         config,
         seats,
         racks,
@@ -41,6 +41,7 @@ pub fn create_game(
         current: first_player.unwrap_or(drawn),
         turn: 0,
         consecutive_passes: 0,
+        has_drawn: false,
         result: None,
     })
 }
@@ -71,6 +72,7 @@ impl GameState {
     fn advance(&mut self) {
         self.current = (self.current + 1) % self.seats.len() as PlayerIndex;
         self.turn += 1;
+        self.has_drawn = false;
     }
 
     fn finish(&mut self, reason: EndReason, resigned: Option<PlayerIndex>) {
@@ -113,12 +115,23 @@ pub fn apply_action(state: &GameState, action: &Action) -> Result<(GameState, Ve
             }
             PublicEvent::Played { player, tiles, table: table.clone() }
         }
+        Action::Draw if state.has_drawn => return Err(RuleError::AlreadyDrawn),
         Action::Draw if state.pool.is_empty() => return Err(RuleError::PoolEmpty),
-        Action::Pass if !state.pool.is_empty() => return Err(RuleError::PassNotAllowed),
-        Action::Draw => next.draw(1),
-        Action::Timeout if !state.pool.is_empty() => next.draw(state.config.timeout_draw),
+        Action::Draw => {
+            let event = next.draw(1);
+            if state.config.play_after_draw {
+                next.has_drawn = true;
+                return Ok((next, vec![event]));
+            }
+            event
+        }
+        Action::Pass if !state.pool.is_empty() && !state.has_drawn => return Err(RuleError::PassNotAllowed),
+        Action::Timeout if !state.pool.is_empty() && !state.has_drawn => next.draw(state.config.timeout_draw),
         Action::Pass | Action::Timeout => {
-            next.consecutive_passes += 1;
+            // Finir son tour après avoir pioché n'est pas une vraie passe, tant qu'il reste des tuiles.
+            if state.pool.is_empty() {
+                next.consecutive_passes += 1;
+            }
             if usize::from(next.consecutive_passes) == next.seats.len() {
                 next.finish(EndReason::Blocked, None);
             }
@@ -205,6 +218,15 @@ fn check_play(state: &GameState, table: &[TableSet]) -> Result<Vec<TileId>, Rule
     if opening && points < required {
         return Err(RuleError::OpeningTooLow { points, required });
     }
+    let pure = state.config.opening_run == OpeningRun::Pure;
+    let is_run = |set: &TableSet| {
+        set.tiles.iter().all(|t| rack.contains(t))
+            && check_set(&set.tiles).is_ok_and(|info| info.kind == SetKind::Run)
+            && !(pure && set.tiles.iter().any(|t| t.is_joker()))
+    };
+    if opening && state.config.opening_run != OpeningRun::None && !table.iter().any(is_run) {
+        return Err(RuleError::OpeningNeedsRun { pure });
+    }
     Ok(played)
 }
 
@@ -224,6 +246,7 @@ pub fn view_for(
         pool_count: state.pool.len() as u8,
         turn: state.turn,
         consecutive_passes: state.consecutive_passes,
+        has_drawn: state.has_drawn,
         history,
     })
 }

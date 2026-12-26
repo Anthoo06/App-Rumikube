@@ -92,7 +92,7 @@ docs/
 - 14 tuiles par joueur, de 2 à 4 joueurs. Premier joueur tiré au sort.
 - **Groupe** : 3 ou 4 tuiles de même nombre et de couleurs différentes.
 - **Suite** : 3 tuiles ou plus de même couleur qui se suivent. Le 1 ne vient pas après le 13.
-- **Ouverture** : 30 points minimum, en une fois, uniquement avec les tuiles de sa main. La table des autres reste intouchable pendant ce tour.
+- **Ouverture** : 30 points minimum, en une fois, avec au moins une tierce franche (une suite sans joker), uniquement avec les tuiles de sa main. La table des autres reste intouchable pendant ce tour.
 - **Tour** : poser au moins une tuile, ou piocher. Piocher termine le tour.
 - **Manipulation** : après l'ouverture, on réorganise librement la table. À la fin du tour, chaque combinaison doit être valide et aucune tuile de la table ne peut revenir en main.
 - **Joker** : il remplace n'importe quelle tuile. On peut le récupérer en réorganisant, à condition qu'il reste sur la table à la fin du tour. Pour l'ouverture, il vaut la tuile qu'il représente.
@@ -107,6 +107,8 @@ Les éditions du jeu diffèrent sur quelques points, dont la récupération du j
 | Option | Valeurs | Défaut |
 |---|---|---|
 | Points d'ouverture | 0, 30, 50 | 30 |
+| Tierce pour ouvrir | franche (sans joker), avec ou sans joker, aucune | franche |
+| Poser après avoir pioché | oui, non | non |
 | Temps par tour | illimité, 30 s, 60 s, 120 s | illimité |
 | Pénalité si le temps expire | 1 ou 3 tuiles | 1 |
 | Format | 1 manche, 3 manches, 5 manches, premier à 200 points | 1 manche |

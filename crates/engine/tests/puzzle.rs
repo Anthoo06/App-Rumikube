@@ -74,7 +74,7 @@ fn endgame_puzzles_are_winnable() {
     every_puzzle_is_right(&[PuzzleKind::Endgame], 1);
     let puzzle = make(PuzzleKind::Endgame, 1300.0, 5);
     let seats = (0..2).map(|i| Seat::Human { name: i.to_string() }).collect();
-    let config = GameConfig { opening_points: 30, turn_seconds: None, timeout_draw: 1 };
+    let config = GameConfig::CLASSIC;
     let mut state = game_from_position(&puzzle.position, seats, config, "x").unwrap();
     for mv in &puzzle.solution {
         let action = match mv {
@@ -134,7 +134,7 @@ fn joker_rules() {
 fn mistakes_become_puzzles() {
     let position = parse_position("v1/K1.K2.K3/R10.B10.O10;?7/93/0/11").unwrap();
     let seats = (0..2).map(|i| Seat::Human { name: i.to_string() }).collect();
-    let config = GameConfig { opening_points: 30, turn_seconds: None, timeout_draw: 1 };
+    let config = GameConfig::CLASSIC;
     let initial = game_from_position(&position, seats, config, "erreurs").unwrap();
     let record = GameRecord { version: 1, initial, actions: vec![Action::Draw] };
     let mut review = Review::new(record.clone(), vec![0], Depth::Quick).unwrap();

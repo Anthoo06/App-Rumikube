@@ -4,7 +4,7 @@ use rumikube_engine::*;
 use std::time::Instant;
 
 fn main() {
-    let config = GameConfig { opening_points: 30, turn_seconds: None, timeout_draw: 1 };
+    let config = GameConfig::CLASSIC;
     let seats = (0..2).map(|i| Seat::Human { name: i.to_string() }).collect();
     let mut state = create_game("analyse", seats, config, None).unwrap();
     let (mut solver, mut history) = (Solver::new(), vec![]);

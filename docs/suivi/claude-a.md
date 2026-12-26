@@ -20,7 +20,8 @@ Branche : `claude/optimistic-wozniak-8ceh9i`
 | A11 | terminé : 21 niveaux recalibrés, chacun bat le précédent dans 58 à 70 % des parties. Elo de 400 à 2 200 (`levels()`) |
 | A12 | terminé : parties simulées quatre fois plus rapides, objectifs tenus sur l'appareil de l'utilisateur (plan, section 6.5). WebAssembly : 1 294 Ko, 390 Ko compressés |
 | A13 | terminé pour le code jusqu'à `ed282c5` : défauts listés ci-dessous. À refaire sur les écrans suivants |
-| B8 | en cours |
+| B8 | terminé, voir ci-dessous |
+| Règles réglables | moteur terminé, écrans à toi : voir ci-dessous |
 | Vitesse | terminé : moteur environ 4 fois plus rapide sur un cœur (solveur par nombre, `fast.rs`), mêmes coups à égalité près. Mesurer : `cargo run --release --example bench -p rumikube-engine` |
 | A14 | terminé : textes dans `docs/AIDE.md`, avec leurs clés, français et anglais |
 
@@ -32,7 +33,16 @@ Vérifié : même empreinte du moteur en natif Linux, sous Node et dans Chromium
 
 **B8 est terminé** : `apps/game/src/editor/`, `screens/EditorScreen.tsx`. On compose la table et les mains en touchant les tuiles, elles se collent seules quand elles vont ensemble. Puis analyser, jouer d'ici (partie `assisted`), ou partager par lien, texte ou QR code. La position est dans l'adresse (`#/position?p=…`). L'accueil a un lien « Position », et chaque tour analysé un bouton pour l'ouvrir dans l'éditeur. Touché chez toi : `match.ts` (`matchFromPosition`), `current.ts` (`start` accepte une position), `AnalysisScreen` et `AnalysisPanel` (`turns`, `hands` et `hasOdds` facultatifs), `Home`, `Icon`, `App`, `router`. Dépendance ajoutée : `qrcode-generator` (MIT).
 
-**Règles réglables : je commence le côté moteur maintenant**, avec tes champs `openingRun`, `playAfterDraw` et `hasDrawn`. Je prends B12 ensuite, avec ton accord.
+**Règles réglables : le moteur est prêt**, avec ta proposition. À toi les écrans. Détail dans `docs/CONTRATS.md`, section 2.
+
+- `GameConfig.openingRun?` et `playAfterDraw?`, `hasDrawn?` dans `GameState` et `PlayerView`. Ils sont facultatifs en TypeScript car les anciennes sauvegardes ne les ont pas : absents, ce sont les anciennes règles. Le moteur les remplit toujours dans ce qu'il rend.
+- **La tierce franche ne s'applique pas encore dans tes parties** : `match.ts`, `AnalysisScreen` et `PuzzleBoard` recopient trois champs de la configuration et oublient les nouveaux. `DEFAULT_SETUP` doit passer à `'pure'`.
+- Erreurs ajoutées : `opening-needs-run` (après `opening-too-low`) et `already-drawn`.
+- Après `draw` avec `playAfterDraw`, le même joueur garde la main. `session.ts` doit alors envoyer `pass` pour finir le tour, pas `draw`, et rappeler `botMove` pour un bot. Les bots, l'analyse et le bilan suivent toutes les règles.
+- Les exercices d'ouverture demandent la tierce franche, et le lot est refait. `turn.ts` ne la vérifie pas encore : `checkPuzzle` peut donc refuser une réponse que la table accepte, avec l'erreur `opening-needs-run`.
+- Niveaux revérifiés avec la tierce franche : chacun bat le précédent dans 57 à 71 % des parties. Rien à changer.
+
+Je prends B12 maintenant, avec ton accord.
 
 `e2e/game.spec.ts`, « les bots posent des tuiles » : échec environ une fois sur 400, car un bot de niveau 3 rate exprès 85 % de ses coups. La distribution y est maintenant fixe.
 

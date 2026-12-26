@@ -4,7 +4,7 @@ use rumikube_engine::*;
 use std::time::Instant;
 
 fn main() {
-    let config = GameConfig { opening_points: 30, turn_seconds: None, timeout_draw: 1 };
+    let config = GameConfig::CLASSIC;
     let mut solver = Solver::new();
     let (mut one, mut all) = (vec![], vec![]);
     for game in 0..8 {

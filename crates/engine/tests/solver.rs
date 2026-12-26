@@ -31,7 +31,7 @@ fn verify(solution: &Solution, problem: &Problem) -> u32 {
         score += i32::from(solution.played.0[kind]) * problem.weights[kind];
     }
     assert_eq!(score, solution.score);
-    assert!(points >= u32::from(problem.min_points));
+    assert!(points >= u32::from(problem.opening.points));
     points
 }
 
@@ -40,7 +40,7 @@ fn solve(table: &str, rack: &str, min_points: u8) -> Option<Solution> {
         required: Counts::of(&tiles(table)),
         optional: Counts::of(&tiles(rack)),
         weights: &most_tiles(),
-        min_points,
+        opening: Opening { points: min_points, run: OpeningRun::None },
         habits: None,
     };
     let solution = Solver::new().solve(&problem);
@@ -150,8 +150,9 @@ fn compare_with_naive(seeds: std::ops::Range<u64>, sizes: std::ops::Range<usize>
         let split =
             |wanted: usize| Counts::of((0..all.len()).filter(|i| table >> i & 1 == wanted).map(|i| &all[i]));
         let min_points = if table == 0 { rng.below(51) as u8 } else { 0 };
+        let opening = Opening { points: min_points, run: OpeningRun::None };
         let problem =
-            Problem { required: split(1), optional: split(0), weights: &weights, min_points, habits: None };
+            Problem { required: split(1), optional: split(0), weights: &weights, opening, habits: None };
         let expected = (0..best.len())
             .filter(|m| m & table == table && best[*m].is_some_and(|p| p >= u32::from(min_points)))
             .map(|m| {

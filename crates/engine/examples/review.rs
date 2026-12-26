@@ -4,7 +4,7 @@ use rumikube_engine::*;
 use std::time::Instant;
 
 fn main() {
-    let config = GameConfig { opening_points: 30, turn_seconds: None, timeout_draw: 1 };
+    let config = GameConfig::CLASSIC;
     let seed = std::env::args().nth(1).unwrap_or("a".into());
     let seats = (0..2).map(|i| Seat::Human { name: i.to_string() }).collect();
     let initial = create_game(&seed, seats, config, None).unwrap();

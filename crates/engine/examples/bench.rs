@@ -6,9 +6,11 @@ use rumikube_engine::*;
 use std::fmt::Debug;
 use std::time::Instant;
 
+const CLASSIC: Opening = Opening { points: 30, run: OpeningRun::None };
+
 fn main() {
     let mut solver = Solver::new();
-    let config = GameConfig { opening_points: 30, turn_seconds: None, timeout_draw: 1 };
+    let config = GameConfig::CLASSIC;
 
     // Le solveur seul, jokers libres, sur chaque tour de parties complètes.
     let mut print = Print::default();
@@ -107,5 +109,15 @@ fn deal(game: u64) -> Sim {
         })
         .collect();
     let opened = vec![false; players];
-    Sim { table: Counts::EMPTY, racks, opened, pool, current: 0, passes: 0, min_points: 30 }
+    Sim {
+        table: Counts::EMPTY,
+        racks,
+        opened,
+        pool,
+        current: 0,
+        passes: 0,
+        opening: CLASSIC,
+        play_after_draw: false,
+        has_drawn: false,
+    }
 }

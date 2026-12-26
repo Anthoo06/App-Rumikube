@@ -6,7 +6,7 @@ import type {
 } from '../src';
 
 const table: TableSet[] = [{ id: 's0', tiles: [34, 36, 104] }];
-const config: GameConfig = { openingPoints: 30, turnSeconds: null, timeoutDraw: 1 };
+const config: GameConfig = { openingPoints: 30, turnSeconds: null, timeoutDraw: 1, openingRun: 'pure', playAfterDraw: true };
 const result: GameResult = { reason: 'empty-rack', ranks: [1, 2], points: [25.5, -25], rackPoints: [0, 25] };
 
 const state: GameState = {
@@ -21,6 +21,7 @@ const state: GameState = {
   current: 1,
   turn: 7,
   consecutivePasses: 0,
+  hasDrawn: true,
   result: null,
 };
 
@@ -32,9 +33,9 @@ const events: PublicEvent[] = [
 ];
 
 const view: PlayerView = {
-  config: { openingPoints: 0, turnSeconds: 60, timeoutDraw: 3 },
+  config: { openingPoints: 0, turnSeconds: 60, timeoutDraw: 3, openingRun: 'any', playAfterDraw: false },
   me: 0, current: 0, rack: [0, 1], table, rackCounts: [2, 1], opened: [true, false],
-  poolCount: 2, turn: 7, consecutivePasses: 1, history: events,
+  poolCount: 2, turn: 7, consecutivePasses: 1, hasDrawn: false, history: events,
 };
 
 const position: Position = { table, racks: [[0, 1], { unknown: 7 }], poolCount: 38, current: 0, opened: [true, true] };
@@ -70,7 +71,7 @@ const errors: RuleError[] = [
   { code: 'table-tile-missing', tiles: [1] }, { code: 'unknown-tile', tiles: [2] }, { code: 'duplicate-tile', tiles: [3] },
   { code: 'duplicate-set-id', setId: 's0' }, { code: 'unknown-player' },
   { code: 'opening-too-low', points: 24, required: 30 },
-  { code: 'opening-touches-table' }, { code: 'pool-empty' }, { code: 'pass-not-allowed' },
+  { code: 'opening-needs-run', pure: true }, { code: 'opening-touches-table' }, { code: 'pool-empty' }, { code: 'already-drawn' }, { code: 'pass-not-allowed' },
 ];
 
 const goals: Puzzle['goal'][] = [

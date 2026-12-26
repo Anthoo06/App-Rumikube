@@ -3,6 +3,8 @@ use rumikube_core::*;
 use rumikube_engine::sim::{Sim, settled};
 use rumikube_engine::*;
 
+const CLASSIC: Opening = Opening { points: 30, run: OpeningRun::None };
+
 #[test]
 fn settled_tables_stay_playable() {
     let mut solver = Solver::new();
@@ -20,8 +22,17 @@ fn settled_tables_stay_playable() {
             })
             .collect();
         let opened = vec![false; players];
-        let mut sim =
-            Sim { table: Counts::EMPTY, racks, opened, pool, current: 0, passes: 0, min_points: 30 };
+        let mut sim = Sim {
+            table: Counts::EMPTY,
+            racks,
+            opened,
+            pool,
+            current: 0,
+            passes: 0,
+            opening: CLASSIC,
+            play_after_draw: false,
+            has_drawn: false,
+        };
         // Une seconde table garde ses jokers libres : la figer d'un coup doit aussi marcher.
         let mut free = Counts::EMPTY;
         loop {
@@ -39,7 +50,7 @@ fn settled_tables_stay_playable() {
                 required: sim.table,
                 optional: Counts::EMPTY,
                 weights: &[0; 53],
-                min_points: 0,
+                opening: Opening::NONE,
                 habits: None,
             };
             assert!(solver.solve(&whole).is_some());
@@ -71,8 +82,17 @@ fn simulated_plays_are_optimal() {
             })
             .collect();
         let opened = vec![false; players];
-        let mut sim =
-            Sim { table: Counts::EMPTY, racks, opened, pool, current: 0, passes: 0, min_points: 30 };
+        let mut sim = Sim {
+            table: Counts::EMPTY,
+            racks,
+            opened,
+            pool,
+            current: 0,
+            passes: 0,
+            opening: CLASSIC,
+            play_after_draw: false,
+            has_drawn: false,
+        };
         loop {
             let me = sim.current;
             let opened = sim.opened[me];
@@ -80,7 +100,7 @@ fn simulated_plays_are_optimal() {
                 required: if opened { sim.table } else { Counts::EMPTY },
                 optional: sim.racks[me],
                 weights: &weights,
-                min_points: if opened { 0 } else { 30 },
+                opening: if opened { Opening::NONE } else { CLASSIC },
                 habits: None,
             };
             let best = solver.solve(&problem).map_or(0, |s| s.score);
@@ -138,8 +158,13 @@ fn place_is_as_good_as_solve() {
             1 => std::array::from_fn(|_| rng.below(2000) as i32 - 700),
             _ => std::array::from_fn(|k| if k == case as usize % 53 { 2000 } else { -100 - (k as i32 % 13) }),
         };
-        let problem =
-            Problem { required: table, optional: hand, weights: &weights, min_points: 0, habits: None };
+        let problem = Problem {
+            required: table,
+            optional: hand,
+            weights: &weights,
+            opening: Opening::NONE,
+            habits: None,
+        };
         let (played, jokers) = solver.place(&problem).expect("la table est valide");
         let value = (0..53).map(|k| weights[k] * i32::from(played.0[k])).sum::<i32>();
         assert_eq!(value, solver.solve(&problem).expect("la table est valide").score, "cas {case}");

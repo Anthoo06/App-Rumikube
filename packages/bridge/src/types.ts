@@ -12,6 +12,10 @@ export interface GameConfig {
   openingPoints: 0 | 30 | 50;
   turnSeconds: null | 30 | 60 | 120;
   timeoutDraw: 1 | 3;
+  /** Suite exigée pour ouvrir : sans joker, avec ou sans joker, ou aucune. Absent des anciennes parties : aucune. */
+  openingRun?: 'pure' | 'any' | 'none';
+  /** Après avoir pioché, le joueur peut encore poser pendant ce tour. Absent : non. */
+  playAfterDraw?: boolean;
 }
 
 export type Seat =
@@ -33,6 +37,8 @@ export interface GameState {
   current: PlayerIndex;
   turn: number;
   consecutivePasses: number;
+  /** Le joueur au trait a pioché et peut encore poser. Toujours faux sans `playAfterDraw`. */
+  hasDrawn?: boolean;
   result: GameResult | null;
 }
 
@@ -48,13 +54,15 @@ export interface PlayerView {
   poolCount: number;
   turn: number;
   consecutivePasses: number;
+  /** Le joueur au trait a pioché et peut encore poser. Toujours faux sans `playAfterDraw`. */
+  hasDrawn?: boolean;
   history: PublicEvent[];
 }
 
 export type Action =
   | { type: 'play'; table: TableSet[] }   // la table finale proposée
   | { type: 'draw' }
-  | { type: 'pass' }                      // seulement si la pioche est vide
+  | { type: 'pass' }                      // si la pioche est vide, ou pour finir son tour après avoir pioché
   | { type: 'timeout' }                   // envoyée par l'arbitre, jamais par un bot
   | { type: 'resign'; player: PlayerIndex };  // possible hors de son tour ; termine la partie, dernière place
 
@@ -81,8 +89,10 @@ export type RuleError =
   | { code: 'duplicate-set-id'; setId: string }
   | { code: 'unknown-player' }
   | { code: 'opening-too-low'; points: number; required: number }
+  | { code: 'opening-needs-run'; pure: boolean }
   | { code: 'opening-touches-table' }
   | { code: 'pool-empty' }
+  | { code: 'already-drawn' }
   | { code: 'pass-not-allowed' };
 
 export type SetError = 'too-short' | 'too-long' | 'mixed' | 'duplicate-color' | 'gap' | 'out-of-range';
