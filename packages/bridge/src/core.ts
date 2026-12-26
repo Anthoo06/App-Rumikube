@@ -23,11 +23,14 @@ export async function initCore(bytes?: BufferSource): Promise<CoreApi> {
   const call = await getWasm(bytes);
   return {
     checkSet: (tiles: TileId[]) => call('checkSet', { tiles }) as SetCheck,
+    arrangeSet: (tiles: TileId[]) => call('arrangeSet', { tiles }) as ReturnType<CoreApi['arrangeSet']>,
     createGame: notYet('createGame'),
     applyAction: notYet('applyAction'),
     viewFor: notYet('viewFor'),
     replay: notYet('replay'),
     formatPosition: notYet('formatPosition'),
     parsePosition: notYet('parsePosition'),
+    positionOf: notYet('positionOf'),
+    gameFromPosition: notYet('gameFromPosition'),
   };
 }

@@ -81,7 +81,7 @@ export type Action =
   | { type: 'draw' }
   | { type: 'pass' }                      // seulement si la pioche est vide
   | { type: 'timeout' }                   // envoyée par l'arbitre, jamais par un bot
-  | { type: 'resign' };                   // termine la partie, dernière place
+  | { type: 'resign'; player: PlayerIndex };  // possible hors de son tour ; termine la partie, dernière place
 
 export type PublicEvent =
   | { type: 'played'; player: PlayerIndex; tiles: TileId[]; table: TableSet[] }
@@ -125,13 +125,20 @@ export interface GameRecord {
 }
 
 export interface CoreApi {
-  createGame(seed: string, seats: Seat[], config: GameConfig): GameState;
+  /** Sans `firstPlayer`, le premier joueur est tiré au sort. */
+  createGame(seed: string, seats: Seat[], config: GameConfig, firstPlayer?: PlayerIndex): GameState;
   applyAction(state: GameState, action: Action): ApplyResult;
   viewFor(state: GameState, player: PlayerIndex, history: PublicEvent[]): PlayerView;
   checkSet(tiles: TileId[]): SetCheck;
-  replay(record: GameRecord, upTo?: number): GameState;
+  /** Met des tuiles en vrac dans l'ordre valide qui vaut le plus, ou rend l'ordre reçu s'il n'y en a pas. */
+  arrangeSet(tiles: TileId[]): { tiles: TileId[]; check: SetCheck };
+  /** Applique les `upTo` premières actions, ou toutes. */
+  replay(record: GameRecord, upTo?: number): { state: GameState; history: PublicEvent[] };
   formatPosition(position: Position): string;
   parsePosition(text: string): Position;
+  positionOf(view: PlayerView): Position;
+  /** Distribue au hasard les mains inconnues et la pioche. Lève une erreur si le compte des tuiles est impossible. */
+  gameFromPosition(position: Position, seats: Seat[], config: GameConfig, seed: string): GameState;
 }
 
 /** Position partageable, avec mains éventuellement inconnues. */
@@ -150,6 +157,10 @@ Règles d'usage :
 - `applyAction` est pure : elle ne modifie jamais l'état reçu.
 - L'interface garde elle-même le brouillon du tour. Elle envoie la table finale au moment de valider, et utilise `checkSet` en direct.
 - Quand un joueur humain abandonne, la partie s'arrête. Il est dernier, et les autres sont classés selon les points en main.
+- `checkSet` juge l'ordre reçu. `arrangeSet` peut déplacer un joker : l'appeler seulement si l'ordre choisi par le joueur n'est pas valide.
+- `setId` est un texte libre, unique dans la table. L'application invente ceux de ses nouvelles combinaisons, et `applyAction` garde tous ceux de la table proposée.
+- Parties en plusieurs manches : le premier joueur de la manche 1 est tiré au sort, puis on passe au joueur suivant à chaque manche, avec `firstPlayer`.
+- `formatPosition` et `parsePosition` acceptent des combinaisons invalides (exercices de réparation). Ils refusent seulement les tuiles inconnues ou en trop.
 - Le chronomètre est géré par l'application, qui envoie `timeout`.
 - Pioche vide, `timeout` équivaut à `pass`. S'il reste moins de tuiles que la pénalité, on pioche ce qui reste.
 
@@ -181,6 +192,7 @@ export interface Evaluation {
   points: number[];         // score moyen attendu
   margin: number;           // demi-intervalle à 95 % sur winRate du joueur au trait
   exact: boolean;           // vrai seulement si la recherche est complète
+  turnsToEnd?: number;      // tours restants, seulement si `exact`
 }
 
 export type Reason =
@@ -260,6 +272,7 @@ export interface Puzzle {
   position: Position;
   goal: PuzzleGoal;
   solution: EngineMove[];
+  history?: PublicEvent[];      // exercices de mémoire : coups à montrer puis à cacher
 }
 
 export type PuzzleAnswer =
@@ -269,6 +282,20 @@ export type PuzzleAnswer =
 export type PuzzleVerdict =
   | { correct: true }
   | { correct: false; error?: RuleError; achieved?: number; required?: number };
+
+export interface TileOdds {
+  kind: TileKind;
+  pool: number;                 // probabilité, 0 à 1, qu'au moins un exemplaire soit dans la pioche
+  players: number[];            // même chose dans la main de chaque joueur
+  unlocks: boolean;             // la piocher permettrait de poser, ou de poser plus
+}
+
+export interface AnalysisOptions {
+  lines: number;
+  maxMs: number | null;         // null : jusqu'à l'arrêt par `AbortSignal`
+  include?: Action[];           // coups toujours évalués et rendus, en plus des `lines` meilleurs
+  threads?: number;             // natif seulement
+}
 
 /** Réponse d'essai : même `selfTest` en natif et en WebAssembly. */
 export interface EngineInfo { backend: 'native' | 'wasm'; version: string; selfTest: number }
@@ -282,7 +309,7 @@ export interface EngineApi {
   botMove(view: PlayerView, level: number, persona: Persona, seed: string, signal?: AbortSignal): Promise<EngineMove>;
   analyze(
     input: AnalysisInput,
-    options: { lines: number; maxMs: number },
+    options: AnalysisOptions,
     onUpdate: (update: AnalysisUpdate) => void,
     signal?: AbortSignal,
   ): Promise<AnalysisUpdate>;
@@ -292,6 +319,8 @@ export interface EngineApi {
     onProgress: (ratio: number) => void,
     signal?: AbortSignal,
   ): Promise<GameReview>;
+  tileOdds(view: PlayerView): Promise<TileOdds[]>;
+  puzzlesFromReview(record: GameRecord, review: GameReview): Promise<Puzzle[]>;
   generatePuzzle(
     request: { kind?: PuzzleKind; theme?: PuzzleTheme; rating: number; seed: string },
     signal?: AbortSignal,
@@ -301,6 +330,13 @@ export interface EngineApi {
 ```
 
 Précisions :
+
+- **Étapes (`MoveStep`)** : elles se jouent dans l'ordre. Un `to.setId` inconnu crée la combinaison. `index` se compte après le retrait des tuiles déplacées. Une combinaison vidée disparaît. Entre deux étapes, une combinaison peut être invalide.
+- `EngineMove.table` garde l'identifiant des combinaisons conservées ou modifiées, et en donne un nouveau aux autres.
+- **Arrêt** : la promesse est rejetée avec une `DOMException` nommée `AbortError`. Les autres échecs sont des `Error` dont le message commence par « Moteur : » et ne s'affichent pas tels quels au joueur.
+- **Pause d'une analyse** : arrêter, puis relancer avec la même entrée. Le moteur garde sa dernière analyse et reprendra les simulations déjà faites (A5). L'interface n'a rien à gérer.
+- **`valid-set`** : la combinaison à juger est la seule de `position.table`.
+- **Lot livré** (A10) : `loadPuzzlePack(): Promise<Puzzle[]>` dans `@rumikube/bridge`, dans un fichier séparé chargé à la demande.
 
 - Une limite de temps rend un résultat dépendant de la machine. Les bots utilisent donc un nombre fixe de simulations : même vue, même niveau et même graine donnent le même coup.
 - Le moteur renvoie des codes (`Reason`), jamais de phrases. L'application les traduit.

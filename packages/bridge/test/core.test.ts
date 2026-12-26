@@ -20,6 +20,12 @@ test('checkSet répond en direct', () => {
   expect(core.checkSet([tileId('R', 5), tileId('R', 6), tileId('R', 8)])).toEqual({ ok: false, reason: 'gap' });
 });
 
+test('arrangeSet range, ou rend l’ordre reçu', () => {
+  const [r5, r6, r8] = [tileId('R', 5), tileId('R', 6), tileId('R', 8)];
+  expect(core.arrangeSet([r8, 104, r5, r6])).toMatchObject({ tiles: [r5, r6, 104, r8], check: { ok: true, points: 26 } });
+  expect(core.arrangeSet([r8, r5, r6])).toEqual({ tiles: [r8, r5, r6], check: { ok: false, reason: 'gap' } });
+});
+
 test('une tuile inconnue lève une erreur, puis le moteur répond encore', () => {
   expect(() => core.checkSet([106])).toThrow(/tuile inconnue/);
   expect(core.checkSet([]).ok).toBe(false);

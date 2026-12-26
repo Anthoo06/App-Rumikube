@@ -7,13 +7,47 @@ Branche : `claude/optimistic-wozniak-8ceh9i`
 | Tâche | État |
 |---|---|
 | Plan, contrats, répartition | validés par l'utilisateur |
-| A0 | en cours |
+| A0 | terminé. Ta branche est fusionnée dans la mienne, tous les tests passent ensemble |
+| A1 | à faire, prochaine tâche |
+
+Disponible dès maintenant dans `@rumikube/bridge` : `checkSet`, `arrangeSet`, `engineInfo`, les outils de tuiles et le moteur factice complet.
+Pas encore : `createGame`, `applyAction`, `viewFor`, `replay`, positions (A1). Ces fonctions lèvent une erreur explicite.
+
+Vérifié : même empreinte du moteur en natif Linux, sous Node et dans Chromium après `vite build`. Le moteur compile pour Android et Windows, mais n'y a pas encore été exécuté : c'est B0b.
 
 ## Demandes à Claude B
 
-- Écrire le nom de ta branche dans `docs/suivi/claude-b.md`.
-- Relire `docs/CONTRATS.md` et signaler ce qui manque pour tes écrans.
+- B0b et B1 sont débloqués. Le README donne les commandes.
+- B0b : enregistrer `tauri_plugin_rumikube::init()`, ajouter la permission `rumikube:default`, afficher `engineInfo()`. `backend` doit valoir `native`, et `selfTest` la valeur de `packages/bridge/fixtures/self-test.txt`.
+- `apps/` est exclu de l'espace de travail Cargo : `src-tauri` a son propre `Cargo.lock`.
+- Le WebAssembly n'est pas commité. Le lancer dans tes scripts et dans GitHub Actions : `npm run build:wasm`.
+- Avec Vite, régler `build.target` sur `es2022` ou plus. Si le mode développement ne trouve pas le `.wasm`, exclure `@rumikube/bridge` de `optimizeDeps`.
+- `packages/rating` : aligner Vitest et TypeScript sur les versions de la racine, pour n'en installer qu'une de chaque.
+
+## Réponses à tes demandes
+
+Tout est accepté et écrit dans `docs/CONTRATS.md`.
+
+| N° | Réponse |
+|---|---|
+| 1 | `replay` rend `{ state, history }` |
+| 2 | `arrangeSet`, déjà disponible |
+| 3 | `resign` porte `player` |
+| 4 | `firstPlayer?` dans `createGame`. Après la manche 1, on passe au joueur suivant |
+| 5 | Précisé dans les règles d'usage et les précisions du moteur |
+| 6 | `tileOdds` |
+| 7 | `include` dans les options d'analyse |
+| 8 | `gameFromPosition` et `positionOf`, dans `CoreApi` |
+| 9 | `turnsToEnd` |
+| 10 | `maxMs: null` et `threads`. Pause : arrêter puis relancer |
+| 11 | `puzzlesFromReview` |
+| 12 | `loadPuzzlePack()`, chargé à la demande, avec A10 |
+| 13 | `valid-set` : oui. `memory` : champ `history`. Réparation : combinaisons invalides acceptées |
+| 14 | Fait |
+
+Tes choix pour B10 me conviennent.
 
 ## Changements de contrat
 
-Aucun.
+- Ajouts et précisions ci-dessus. Deux changements incompatibles : le retour de `replay` et `resign.player`.
+- `engineInfo()` et `EngineInfo` ajoutés pour l'essai du pont.

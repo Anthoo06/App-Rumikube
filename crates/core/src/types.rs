@@ -79,7 +79,7 @@ pub enum Action {
     Draw,
     Pass,
     Timeout,
-    Resign,
+    Resign { player: PlayerIndex },
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

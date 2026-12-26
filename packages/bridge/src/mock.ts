@@ -1,9 +1,9 @@
 // Moteur factice : respecte l'API pour construire les écrans. Ses pourcentages sont inventés
 // et ses bots piochent toujours. Il ne remplace ni les règles ni le solveur.
 
-import { JOKER_KIND, kindOf, tileId } from './tiles';
+import { JOKER_KIND, TILE_COUNT, kindOf, tileId } from './tiles';
 import type {
-  AnalysisInput, AnalysisUpdate, CoreApi, EngineApi, EngineMove, Evaluation, GameReview, Line,
+  Action, AnalysisInput, AnalysisUpdate, CoreApi, EngineApi, EngineMove, Evaluation, GameReview, Line,
   PlayerIndex, Position, Puzzle, PuzzleGoal, PuzzleKind, PuzzleTheme, ReviewedTurn, TableSet, TileId,
 } from './types';
 
@@ -100,6 +100,20 @@ function sampleLines(core: CoreApi, spot: Spot, margin: number): Line[] {
   return lines;
 }
 
+function includedLine(action: Action, spot: Spot, margin: number): Line[] {
+  let move: EngineMove;
+  if (action.type === 'play') {
+    const before = new Set(spot.table.flatMap((set) => set.tiles));
+    const tiles = action.table.flatMap((set) => set.tiles).filter((tile) => !before.has(tile));
+    move = { type: 'play', tiles, table: action.table, steps: [] };
+  } else if (action.type === 'draw' || action.type === 'pass') {
+    move = action;
+  } else {
+    return [];
+  }
+  return [{ move, evaluation: evaluation(spot, 0.33, margin), reasons: [], continuation: [] }];
+}
+
 const PUZZLES: Record<PuzzleKind, { theme: PuzzleTheme; goal: PuzzleGoal }> = {
   'valid-set': { theme: 'basics', goal: { type: 'choice', choices: [{ type: 'boolean', value: true }, { type: 'boolean', value: false }], accepted: [0] } },
   opening: { theme: 'opening', goal: { type: 'opening-at-least', points: 30 } },
@@ -120,7 +134,9 @@ function samplePuzzle(kind: PuzzleKind, rating: number, seed: string): Puzzle {
   const table = kind === 'free-joker' ? [joker] : [{ id: 's0', tiles: [tileId('K', 9), tileId('B', 9), tileId('O', 9)] }];
   const position: Position = { table, racks: [rack, { unknown: 14 }], poolCount: 106 - 3 - 3 - 14, current: 0, opened: [kind !== 'opening', true] };
   const { theme, goal } = PUZZLES[kind];
-  return { version: 1, id: `mock-${kind}-${seed}`, kind, themes: [theme], rating, position, goal, solution: goal.type === 'choice' ? [] : [layDown(rack, table)] };
+  return { version: 1, id: `mock-${kind}-${seed}`, kind, themes: [theme], rating, position, goal, solution: goal.type === 'choice' ? [] : [layDown(rack, table)],
+    ...(kind === 'memory' && { history: [{ type: 'played' as const, player: 1 as const, tiles: table[0]!.tiles, table }] }),
+  };
 }
 
 export function createMockEngine(core: CoreApi): EngineApi {
@@ -141,12 +157,15 @@ export function createMockEngine(core: CoreApi): EngineApi {
 
     async analyze(input, options, onUpdate, signal) {
       const spot = spotOf(input);
-      const rounds = 5;
+      const rounds = options.maxMs === null ? Infinity : 5;
       let update: AnalysisUpdate | undefined;
       for (let round = 1; round <= rounds; round++) {
-        await wait(Math.min(200, options.maxMs / rounds), signal);
+        await wait(options.maxMs === null ? 200 : Math.min(200, options.maxMs / rounds), signal);
         update = {
-          lines: sampleLines(core, spot, 0.1 / round).slice(0, options.lines),
+          lines: [
+            ...sampleLines(core, spot, 0.1 / round).slice(0, options.lines),
+            ...(options.include ?? []).flatMap((action) => includedLine(action, spot, 0.1 / round)),
+          ],
           simulations: round * 200,
           done: round === rounds,
         };
@@ -181,6 +200,26 @@ export function createMockEngine(core: CoreApi): EngineApi {
         luck: Array.from({ length: players }, (_, i) => (i === 0 ? 0.04 : -0.04 / (players - 1))),
       };
       return review;
+    },
+
+    async tileOdds(view) {
+      const seen = new Set([...view.rack, ...view.table.flatMap((set) => set.tiles)]);
+      const hidden = TILE_COUNT - seen.size;
+      const atLeastOne = (copies: number, places: number) => 1 - (1 - places / hidden) ** copies;
+      return Array.from({ length: JOKER_KIND + 1 }, (_, kind) => {
+        const copies = [2 * kind, 2 * kind + 1].filter((tile) => !seen.has(tile)).length;
+        return {
+          kind,
+          pool: atLeastOne(copies, view.poolCount),
+          players: view.rackCounts.map((count, i) => (i === view.me ? Number(view.rack.some((t) => kindOf(t) === kind)) : atLeastOne(copies, count))),
+          unlocks: copies > 0 && kind % 9 === 0,
+        };
+      });
+    },
+
+    async puzzlesFromReview(_record, review) {
+      const bad = review.turns.filter((turn) => turn.grade === 'mistake' || turn.grade === 'blunder' || turn.grade === 'missed-win');
+      return bad.map((turn) => samplePuzzle('max-play', 1000, String(turn.actionIndex)));
     },
 
     async generatePuzzle(request, signal) {

@@ -37,6 +37,7 @@ fn rust_and_typescript_types_agree() {
     round_trip::<Puzzle>(f, "Puzzle");
     round_trip::<PuzzleAnswer>(f, "PuzzleAnswer");
     round_trip::<PuzzleVerdict>(f, "PuzzleVerdict");
+    round_trip::<TileOdds>(f, "TileOdds");
     round_trip::<LevelInfo>(f, "LevelInfo");
     assert!(f.is_empty(), "exemples sans contrôle Rust : {:?}", f.keys().collect::<Vec<_>>());
 }

@@ -45,6 +45,27 @@ test("l'analyse s'arrête sur demande", async () => {
   await expect(running).rejects.toMatchObject({ name: 'AbortError' });
 });
 
+test('analyse sans limite : tourne jusqu’à l’arrêt', async () => {
+  const stop = new AbortController();
+  let updates = 0;
+  const running = engine.analyze({ mode: 'player', view }, { lines: 1, maxMs: null }, () => {
+    if (++updates === 6) stop.abort();
+  }, stop.signal);
+  await expect(running).rejects.toMatchObject({ name: 'AbortError' });
+  expect(updates).toBe(6);
+});
+
+test('un coup demandé est toujours évalué', async () => {
+  const update = await engine.analyze({ mode: 'player', view }, { lines: 1, maxMs: 5, include: [{ type: 'draw' }] }, () => {});
+  expect(update.lines.map((line) => line.move.type)).toEqual(['play', 'draw']);
+});
+
+test('probabilités entre 0 et 1 pour les 53 sortes', async () => {
+  const odds = await engine.tileOdds(view);
+  expect(odds).toHaveLength(53);
+  expect(odds.every((o) => [o.pool, ...o.players].every((p) => p >= 0 && p <= 1))).toBe(true);
+});
+
 test('chaque type a un exercice dont la solution est acceptée', async () => {
   const kinds: PuzzleKind[] = ['valid-set', 'opening', 'max-play', 'place-tile', 'free-joker', 'finish', 'repair', 'best-move', 'odds', 'memory', 'endgame'];
   for (const kind of kinds) {

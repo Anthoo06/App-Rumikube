@@ -1,7 +1,8 @@
 //! Types échangés avec l'interface. Ils suivent `docs/CONTRATS.md`, section 3.
 
 use rumikube_core::{
-    GameConfig, GameState, PlayerIndex, PlayerView, Position, RuleError, TableSet, TileId, TileKind,
+    GameConfig, GameState, PlayerIndex, PlayerView, Position, PublicEvent, RuleError, TableSet, TileId,
+    TileKind,
 };
 use serde::{Deserialize, Serialize};
 
@@ -41,6 +42,8 @@ pub struct Evaluation {
     pub points: Vec<f64>,
     pub margin: f64,
     pub exact: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turns_to_end: Option<u32>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -179,6 +182,8 @@ pub struct Puzzle {
     pub position: Position,
     pub goal: PuzzleGoal,
     pub solution: Vec<EngineMove>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub history: Option<Vec<PublicEvent>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -198,6 +203,14 @@ pub struct PuzzleVerdict {
     pub achieved: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub required: Option<u32>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct TileOdds {
+    pub kind: TileKind,
+    pub pool: f64,
+    pub players: Vec<f64>,
+    pub unlocks: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

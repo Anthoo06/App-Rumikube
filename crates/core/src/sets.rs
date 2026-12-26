@@ -42,6 +42,45 @@ pub fn check_set(tiles: &[TileId]) -> Result<SetInfo, SetError> {
     }
 }
 
+/// Met des tuiles en vrac dans l'ordre valide qui vaut le plus, ou `None` s'il n'y en a pas.
+pub fn arrange_set(tiles: &[TileId]) -> Option<Vec<TileId>> {
+    // L'ordre reçu suffit pour un groupe.
+    [Some(tiles.to_vec()), arrange_run(tiles)]
+        .into_iter()
+        .flatten()
+        .filter_map(|order| check_set(&order).ok().map(|set| (set.points, order)))
+        .max_by_key(|(points, _)| *points)
+        .map(|(_, order)| order)
+}
+
+/// Trie les nombres et bouche les trous avec les jokers. Le résultat reste à contrôler.
+fn arrange_run(tiles: &[TileId]) -> Option<Vec<TileId>> {
+    let (mut jokers, mut plain): (Vec<_>, Vec<_>) = tiles.iter().copied().partition(|t| t.is_joker());
+    plain.sort();
+    let number = |t: TileId| t.kind().face().map(|(_, n)| n);
+    let mut order: Vec<TileId> = Vec::with_capacity(tiles.len());
+    let mut last = None;
+    for tile in plain {
+        let n = number(tile)?;
+        for _ in last.map_or(n, |l| l + 1)..n {
+            order.push(jokers.pop()?);
+        }
+        order.push(tile);
+        last = Some(n);
+    }
+    // Les jokers restants valent plus à la fin, sauf s'il n'y a plus de place après 13.
+    let mut end = last?;
+    for joker in jokers {
+        if end < 13 {
+            order.push(joker);
+            end += 1;
+        } else {
+            order.insert(0, joker);
+        }
+    }
+    Some(order)
+}
+
 fn faces(tiles: &[TileId]) -> impl Iterator<Item = (usize, Color, u8)> {
     tiles.iter().enumerate().filter_map(|(i, t)| t.kind().face().map(|(c, n)| (i, c, n)))
 }
@@ -166,6 +205,71 @@ mod tests {
             ("R12 R13 R1", SetError::Gap),
         ] {
             assert_eq!(check_set(&tiles(text)), Err(reason), "{text}");
+        }
+    }
+
+    fn arranged(text: &str) -> Option<u32> {
+        let input = tiles(text);
+        let order = arrange_set(&input)?;
+        let sorted = |mut t: Vec<TileId>| {
+            t.sort();
+            t
+        };
+        assert_eq!(sorted(order.clone()), sorted(input), "{text}");
+        Some(check_set(&order).unwrap().points)
+    }
+
+    #[test]
+    fn arranges_loose_tiles() {
+        assert_eq!(arranged("R7 R5 R6"), Some(18));
+        assert_eq!(arranged("J R8 R5 R6"), Some(26));
+        assert_eq!(arranged("J R5 R6"), Some(18));
+        assert_eq!(arranged("J R13 R12"), Some(36));
+        assert_eq!(arranged("R12 J R13 J"), Some(46));
+        assert_eq!(arranged("R9 J J R5"), None);
+        assert_eq!(arranged("J J K5"), Some(18));
+        assert_eq!(arranged("J J K13"), Some(39));
+        assert_eq!(arranged("O9 J K9"), Some(27));
+        assert_eq!(arranged("R5 R5' R6"), None);
+        assert_eq!(arranged("R5 B6 R7"), None);
+        assert_eq!(arranged("J J"), None);
+    }
+
+    /// Sur tous les triplets, et sur des quadruplets : ranger trouve le même maximum qu'essayer tous les ordres.
+    #[test]
+    fn arranging_matches_brute_force() {
+        fn best(rest: &mut Vec<TileId>, order: &mut Vec<TileId>) -> Option<u32> {
+            if rest.is_empty() {
+                return check_set(order).ok().map(|set| set.points);
+            }
+            let mut found = None;
+            for i in 0..rest.len() {
+                order.push(rest.remove(i));
+                found = found.max(best(rest, order));
+                rest.insert(i, order.pop().unwrap());
+            }
+            found
+        }
+        // Deux couleurs, les bords (1, 2, 12, 13) et le milieu, et les deux jokers.
+        let mut pool: Vec<TileId> = [Color::Black, Color::Red]
+            .into_iter()
+            .flat_map(|c| [1, 2, 3, 6, 7, 8, 11, 12, 13].map(|n| TileKind::new(c, n).tiles()[0]))
+            .collect();
+        pool.push(TileKind::new(Color::Black, 7).tiles()[1]);
+        pool.push(TileKind::new(Color::Blue, 7).tiles()[0]);
+        pool.extend(crate::JOKER_KIND.tiles());
+        let n = pool.len();
+        for a in 0..n {
+            for b in a + 1..n {
+                for c in b + 1..n {
+                    for d in c + 1..=n {
+                        let mut set = vec![pool[c], pool[a], pool[b]];
+                        set.extend(pool.get(d)); // d == n : triplet
+                        let points = arrange_set(&set).map(|order| check_set(&order).unwrap().points);
+                        assert_eq!(points, best(&mut set.clone(), &mut vec![]), "{set:?}");
+                    }
+                }
+            }
         }
     }
 

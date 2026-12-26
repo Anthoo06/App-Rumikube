@@ -1,7 +1,7 @@
 //! Point d'entrée unique du moteur : une requête JSON, une réponse JSON.
 //! Le natif (Tauri) et le WebAssembly appellent la même fonction `call`.
 
-use rumikube_core::{TileId, TileKind, check_set};
+use rumikube_core::{TileId, TileKind, arrange_set, check_set};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 enum Request {
     Info,
     CheckSet { tiles: Vec<TileId> },
+    ArrangeSet { tiles: Vec<TileId> },
 }
 
 /// Réponse : `{"ok": valeur}` ou `{"error": "message"}`. Ne panique pas sur une requête invalide.
@@ -24,12 +25,20 @@ pub fn call(request: &str) -> String {
 fn handle(request: Request) -> Value {
     match request {
         Request::Info => json!({ "version": env!("CARGO_PKG_VERSION"), "selfTest": self_test() }),
-        Request::CheckSet { tiles } => match check_set(&tiles) {
-            Ok(set) => {
-                json!({ "ok": true, "kind": set.kind, "points": set.points, "represents": set.represents })
-            }
-            Err(reason) => json!({ "ok": false, "reason": reason }),
-        },
+        Request::CheckSet { tiles } => set_check(&tiles),
+        Request::ArrangeSet { tiles } => {
+            let tiles = arrange_set(&tiles).unwrap_or(tiles);
+            json!({ "check": set_check(&tiles), "tiles": tiles })
+        }
+    }
+}
+
+fn set_check(tiles: &[TileId]) -> Value {
+    match check_set(tiles) {
+        Ok(set) => {
+            json!({ "ok": true, "kind": set.kind, "points": set.points, "represents": set.represents })
+        }
+        Err(reason) => json!({ "ok": false, "reason": reason }),
     }
 }
 

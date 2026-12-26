@@ -56,7 +56,7 @@ export type Action =
   | { type: 'draw' }
   | { type: 'pass' }                      // seulement si la pioche est vide
   | { type: 'timeout' }                   // envoyée par l'arbitre, jamais par un bot
-  | { type: 'resign' };                   // termine la partie, dernière place
+  | { type: 'resign'; player: PlayerIndex };  // possible hors de son tour ; termine la partie, dernière place
 
 export type PublicEvent =
   | { type: 'played'; player: PlayerIndex; tiles: TileId[]; table: TableSet[] }
@@ -100,13 +100,20 @@ export interface GameRecord {
 }
 
 export interface CoreApi {
-  createGame(seed: string, seats: Seat[], config: GameConfig): GameState;
+  /** Sans `firstPlayer`, le premier joueur est tiré au sort. */
+  createGame(seed: string, seats: Seat[], config: GameConfig, firstPlayer?: PlayerIndex): GameState;
   applyAction(state: GameState, action: Action): ApplyResult;
   viewFor(state: GameState, player: PlayerIndex, history: PublicEvent[]): PlayerView;
   checkSet(tiles: TileId[]): SetCheck;
-  replay(record: GameRecord, upTo?: number): GameState;
+  /** Met des tuiles en vrac dans l'ordre valide qui vaut le plus, ou rend l'ordre reçu s'il n'y en a pas. */
+  arrangeSet(tiles: TileId[]): { tiles: TileId[]; check: SetCheck };
+  /** Applique les `upTo` premières actions, ou toutes. */
+  replay(record: GameRecord, upTo?: number): { state: GameState; history: PublicEvent[] };
   formatPosition(position: Position): string;
   parsePosition(text: string): Position;
+  positionOf(view: PlayerView): Position;
+  /** Distribue au hasard les mains inconnues et la pioche. Lève une erreur si le compte des tuiles est impossible. */
+  gameFromPosition(position: Position, seats: Seat[], config: GameConfig, seed: string): GameState;
 }
 
 /** Position partageable, avec mains éventuellement inconnues. */
@@ -137,6 +144,7 @@ export interface Evaluation {
   points: number[];         // score moyen attendu
   margin: number;           // demi-intervalle à 95 % sur winRate du joueur au trait
   exact: boolean;           // vrai seulement si la recherche est complète
+  turnsToEnd?: number;      // tours restants, seulement si `exact`
 }
 
 export type Reason =
@@ -216,6 +224,7 @@ export interface Puzzle {
   position: Position;
   goal: PuzzleGoal;
   solution: EngineMove[];
+  history?: PublicEvent[];      // exercices de mémoire : coups à montrer puis à cacher
 }
 
 export type PuzzleAnswer =
@@ -225,6 +234,20 @@ export type PuzzleAnswer =
 export type PuzzleVerdict =
   | { correct: true }
   | { correct: false; error?: RuleError; achieved?: number; required?: number };
+
+export interface TileOdds {
+  kind: TileKind;
+  pool: number;                 // probabilité, 0 à 1, qu'au moins un exemplaire soit dans la pioche
+  players: number[];            // même chose dans la main de chaque joueur
+  unlocks: boolean;             // la piocher permettrait de poser, ou de poser plus
+}
+
+export interface AnalysisOptions {
+  lines: number;
+  maxMs: number | null;         // null : jusqu'à l'arrêt par `AbortSignal`
+  include?: Action[];           // coups toujours évalués et rendus, en plus des `lines` meilleurs
+  threads?: number;             // natif seulement
+}
 
 /** Réponse d'essai : même `selfTest` en natif et en WebAssembly. */
 export interface EngineInfo { backend: 'native' | 'wasm'; version: string; selfTest: number }
@@ -238,7 +261,7 @@ export interface EngineApi {
   botMove(view: PlayerView, level: number, persona: Persona, seed: string, signal?: AbortSignal): Promise<EngineMove>;
   analyze(
     input: AnalysisInput,
-    options: { lines: number; maxMs: number },
+    options: AnalysisOptions,
     onUpdate: (update: AnalysisUpdate) => void,
     signal?: AbortSignal,
   ): Promise<AnalysisUpdate>;
@@ -248,6 +271,8 @@ export interface EngineApi {
     onProgress: (ratio: number) => void,
     signal?: AbortSignal,
   ): Promise<GameReview>;
+  tileOdds(view: PlayerView): Promise<TileOdds[]>;
+  puzzlesFromReview(record: GameRecord, review: GameReview): Promise<Puzzle[]>;
   generatePuzzle(
     request: { kind?: PuzzleKind; theme?: PuzzleTheme; rating: number; seed: string },
     signal?: AbortSignal,

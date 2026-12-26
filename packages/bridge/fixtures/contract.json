@@ -231,7 +231,8 @@
    "type": "timeout"
   },
   {
-   "type": "resign"
+   "type": "resign",
+   "player": 2
   }
  ],
  "PublicEvent": [
@@ -462,7 +463,8 @@
      "type": "timeout"
     },
     {
-     "type": "resign"
+     "type": "resign",
+     "player": 2
     }
    ]
   }
@@ -605,6 +607,99 @@
       ],
       "margin": 0.015625,
       "exact": false
+     },
+     "reasons": [
+      {
+       "code": "wins-now"
+      },
+      {
+       "code": "opens",
+       "points": 30
+      },
+      {
+       "code": "sheds-points",
+       "points": 12
+      },
+      {
+       "code": "keeps-joker"
+      },
+      {
+       "code": "uses-joker"
+      },
+      {
+       "code": "useful-draws",
+       "kinds": [
+        0,
+        52
+       ],
+       "count": 3
+      }
+     ],
+     "continuation": [
+      {
+       "type": "draw"
+      },
+      {
+       "type": "pass"
+      }
+     ]
+    },
+    {
+     "move": {
+      "type": "play",
+      "tiles": [
+       34
+      ],
+      "table": [
+       {
+        "id": "s0",
+        "tiles": [
+         34,
+         36,
+         104
+        ]
+       }
+      ],
+      "steps": [
+       {
+        "tiles": [
+         34
+        ],
+        "from": {
+         "kind": "rack"
+        },
+        "to": {
+         "setId": "s0",
+         "index": 0
+        }
+       },
+       {
+        "tiles": [
+         104
+        ],
+        "from": {
+         "kind": "set",
+         "setId": "s1"
+        },
+        "to": {
+         "setId": "s0",
+         "index": 2
+        }
+       }
+      ]
+     },
+     "evaluation": {
+      "winRate": [
+       0.625,
+       0.375
+      ],
+      "points": [
+       12.5,
+       -12.5
+      ],
+      "margin": 0.015625,
+      "exact": true,
+      "turnsToEnd": 3
      },
      "reasons": [
       {
@@ -2255,6 +2350,38 @@
       }
      ]
     }
+   ],
+   "history": [
+    {
+     "type": "played",
+     "player": 0,
+     "tiles": [
+      34
+     ],
+     "table": [
+      {
+       "id": "s0",
+       "tiles": [
+        34,
+        36,
+        104
+       ]
+      }
+     ]
+    },
+    {
+     "type": "drew",
+     "player": 1,
+     "count": 3
+    },
+    {
+     "type": "passed",
+     "player": 2
+    },
+    {
+     "type": "resigned",
+     "player": 3
+    }
    ]
   },
   {
@@ -2348,6 +2475,38 @@
        }
       }
      ]
+    }
+   ],
+   "history": [
+    {
+     "type": "played",
+     "player": 0,
+     "tiles": [
+      34
+     ],
+     "table": [
+      {
+       "id": "s0",
+       "tiles": [
+        34,
+        36,
+        104
+       ]
+      }
+     ]
+    },
+    {
+     "type": "drew",
+     "player": 1,
+     "count": 3
+    },
+    {
+     "type": "passed",
+     "player": 2
+    },
+    {
+     "type": "resigned",
+     "player": 3
     }
    ]
   },
@@ -2443,6 +2602,38 @@
       }
      ]
     }
+   ],
+   "history": [
+    {
+     "type": "played",
+     "player": 0,
+     "tiles": [
+      34
+     ],
+     "table": [
+      {
+       "id": "s0",
+       "tiles": [
+        34,
+        36,
+        104
+       ]
+      }
+     ]
+    },
+    {
+     "type": "drew",
+     "player": 1,
+     "count": 3
+    },
+    {
+     "type": "passed",
+     "player": 2
+    },
+    {
+     "type": "resigned",
+     "player": 3
+    }
    ]
   },
   {
@@ -2537,6 +2728,38 @@
       }
      ]
     }
+   ],
+   "history": [
+    {
+     "type": "played",
+     "player": 0,
+     "tiles": [
+      34
+     ],
+     "table": [
+      {
+       "id": "s0",
+       "tiles": [
+        34,
+        36,
+        104
+       ]
+      }
+     ]
+    },
+    {
+     "type": "drew",
+     "player": 1,
+     "count": 3
+    },
+    {
+     "type": "passed",
+     "player": 2
+    },
+    {
+     "type": "resigned",
+     "player": 3
+    }
    ]
   },
   {
@@ -2630,6 +2853,38 @@
       }
      ]
     }
+   ],
+   "history": [
+    {
+     "type": "played",
+     "player": 0,
+     "tiles": [
+      34
+     ],
+     "table": [
+      {
+       "id": "s0",
+       "tiles": [
+        34,
+        36,
+        104
+       ]
+      }
+     ]
+    },
+    {
+     "type": "drew",
+     "player": 1,
+     "count": 3
+    },
+    {
+     "type": "passed",
+     "player": 2
+    },
+    {
+     "type": "resigned",
+     "player": 3
+    }
    ]
   },
   {
@@ -2722,6 +2977,38 @@
        }
       }
      ]
+    }
+   ],
+   "history": [
+    {
+     "type": "played",
+     "player": 0,
+     "tiles": [
+      34
+     ],
+     "table": [
+      {
+       "id": "s0",
+       "tiles": [
+        34,
+        36,
+        104
+       ]
+      }
+     ]
+    },
+    {
+     "type": "drew",
+     "player": 1,
+     "count": 3
+    },
+    {
+     "type": "passed",
+     "player": 2
+    },
+    {
+     "type": "resigned",
+     "player": 3
     }
    ]
   },
@@ -2876,6 +3163,38 @@
       }
      ]
     }
+   ],
+   "history": [
+    {
+     "type": "played",
+     "player": 0,
+     "tiles": [
+      34
+     ],
+     "table": [
+      {
+       "id": "s0",
+       "tiles": [
+        34,
+        36,
+        104
+       ]
+      }
+     ]
+    },
+    {
+     "type": "drew",
+     "player": 1,
+     "count": 3
+    },
+    {
+     "type": "passed",
+     "player": 2
+    },
+    {
+     "type": "resigned",
+     "player": 3
+    }
    ]
   },
   {
@@ -2968,6 +3287,38 @@
        }
       }
      ]
+    }
+   ],
+   "history": [
+    {
+     "type": "played",
+     "player": 0,
+     "tiles": [
+      34
+     ],
+     "table": [
+      {
+       "id": "s0",
+       "tiles": [
+        34,
+        36,
+        104
+       ]
+      }
+     ]
+    },
+    {
+     "type": "drew",
+     "player": 1,
+     "count": 3
+    },
+    {
+     "type": "passed",
+     "player": 2
+    },
+    {
+     "type": "resigned",
+     "player": 3
     }
    ]
   },
@@ -3436,6 +3787,17 @@
    },
    "achieved": 3,
    "required": 5
+  }
+ ],
+ "TileOdds": [
+  {
+   "kind": 52,
+   "pool": 0.5,
+   "players": [
+    0.25,
+    0.125
+   ],
+   "unlocks": true
   }
  ],
  "LevelInfo": [

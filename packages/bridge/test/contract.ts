@@ -2,7 +2,7 @@
 // Après modification : UPDATE_FIXTURES=1 npm test -w @rumikube/bridge
 import type {
   Action, AnalysisInput, AnalysisUpdate, EngineMove, GameConfig, GameRecord, GameResult, GameReview, GameState,
-  LevelInfo, Line, PlayerView, Position, PublicEvent, Puzzle, PuzzleAnswer, PuzzleVerdict, RuleError, TableSet,
+  LevelInfo, Line, PlayerView, Position, PublicEvent, Puzzle, PuzzleAnswer, PuzzleVerdict, RuleError, TableSet, TileOdds,
 } from '../src';
 
 const table: TableSet[] = [{ id: 's0', tiles: [34, 36, 104] }];
@@ -57,7 +57,7 @@ const line: Line = {
   continuation: [{ type: 'draw' }, { type: 'pass' }],
 };
 
-const actions: Action[] = [{ type: 'play', table }, { type: 'draw' }, { type: 'pass' }, { type: 'timeout' }, { type: 'resign' }];
+const actions: Action[] = [{ type: 'play', table }, { type: 'draw' }, { type: 'pass' }, { type: 'timeout' }, { type: 'resign', player: 2 }];
 
 const errors: RuleError[] = [
   { code: 'game-over' }, { code: 'nothing-played' },
@@ -88,6 +88,7 @@ interface Fixtures {
   GameResult: GameResult[]; RuleError: RuleError[]; GameRecord: GameRecord[]; Position: Position[];
   EngineMove: EngineMove[]; AnalysisUpdate: AnalysisUpdate[]; AnalysisInput: AnalysisInput[];
   GameReview: GameReview[]; Puzzle: Puzzle[]; PuzzleAnswer: PuzzleAnswer[]; PuzzleVerdict: PuzzleVerdict[];
+  TileOdds: TileOdds[];
   LevelInfo: LevelInfo[];
 }
 
@@ -104,17 +105,18 @@ export const fixtures: Fixtures = {
   GameRecord: [{ version: 1, initial: state, actions }],
   Position: [position],
   EngineMove: [play, { type: 'draw' }, { type: 'pass' }],
-  AnalysisUpdate: [{ lines: [line], simulations: 1200, done: true }],
+  AnalysisUpdate: [{ lines: [line, { ...line, evaluation: { ...line.evaluation, exact: true, turnsToEnd: 3 } }], simulations: 1200, done: true }],
   AnalysisInput: [{ mode: 'player', view }, { mode: 'open', state }, { mode: 'position', position, config }],
   GameReview: [{
     turns: grades.map((grade, actionIndex) => ({ actionIndex, player: 0, played: line, best: line, loss: 0.125, grade })),
     accuracy: [81.5, 74.5], winRateCurve: [[0.5, 0.5], [0.625, 0.375]], luck: [0.125, -0.125],
   }],
   Puzzle: [
-    ...goals.map((goal): Puzzle => ({ version: 1, id: 'p1', kind: 'finish', themes, rating: 1234.5, position, goal, solution: [play] })),
+    ...goals.map((goal): Puzzle => ({ version: 1, id: 'p1', kind: 'finish', themes, rating: 1234.5, position, goal, solution: [play], history: events })),
     ...kinds.map((kind): Puzzle => ({ version: 1, id: 'p2', kind, themes: [], rating: 900.5, position, goal: goals[0]!, solution: [] })),
   ],
   PuzzleAnswer: [{ type: 'table', table }, { type: 'choice', index: 1 }],
   PuzzleVerdict: [{ correct: true }, { correct: false }, { correct: false, error: errors[2]!, achieved: 3, required: 5 }],
+  TileOdds: [{ kind: 52, pool: 0.5, players: [0.25, 0.125], unlocks: true }],
   LevelInfo: [{ level: 3, nameKey: 'level.3', elo: 810.5, calibrated: false }],
 };

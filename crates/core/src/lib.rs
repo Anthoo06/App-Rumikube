@@ -4,6 +4,6 @@ mod sets;
 mod tile;
 mod types;
 
-pub use sets::{SetError, SetInfo, SetKind, check_set};
+pub use sets::{SetError, SetInfo, SetKind, arrange_set, check_set};
 pub use tile::{Color, JOKER_KIND, TILE_COUNT, TileId, TileKind};
 pub use types::*;
