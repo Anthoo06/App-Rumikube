@@ -28,6 +28,7 @@ export function Training() {
         </a>
       )}
       {training?.rating.games === 0 ? <a className="button quiet" href={hrefOf('exercise', { seance: 'test' })}>{text('training.test')}</a> : null}
+      <a className="button quiet all" href={hrefOf('lessons')}><Icon name="book" />{text('home.lessons')}</a>
       <Choice
         title={text('training.mode')} isTitleHidden name="mode" value={mode} onChange={setMode}
         options={MODES.map((value) => ({ value, label: text(`training.mode.${value}`) }))}

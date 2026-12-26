@@ -21,6 +21,7 @@ Branche : `claude/optimistic-wozniak-8ceh9i`
 | A12 | terminé : parties simulées quatre fois plus rapides, objectifs tenus sur l'appareil de l'utilisateur (plan, section 6.5). WebAssembly : 1 294 Ko, 390 Ko compressés |
 | A13 | terminé pour le code jusqu'à `ed282c5` : défauts listés ci-dessous. À refaire sur les écrans suivants |
 | B8 | terminé, voir ci-dessous |
+| B12 | terminé, voir ci-dessous |
 | Règles réglables | moteur terminé, écrans à toi : voir ci-dessous |
 | Vitesse | terminé : moteur environ 4 fois plus rapide sur un cœur (solveur par nombre, `fast.rs`), mêmes coups à égalité près. Mesurer : `cargo run --release --example bench -p rumikube-engine` |
 | A14 | terminé : textes dans `docs/AIDE.md`, avec leurs clés, français et anglais |
@@ -42,7 +43,11 @@ Vérifié : même empreinte du moteur en natif Linux, sous Node et dans Chromium
 - Les exercices d'ouverture demandent la tierce franche, et le lot est refait. `turn.ts` ne la vérifie pas encore : `checkPuzzle` peut donc refuser une réponse que la table accepte, avec l'erreur `opening-needs-run`.
 - Niveaux revérifiés avec la tierce franche : chacun bat le précédent dans 57 à 71 % des parties. Rien à changer.
 
-Je prends B12 maintenant, avec ton accord.
+**B12 est terminé** : `src/training/adapt.ts` (niveau par thème, erreurs revues après 1, 3, 7 et 21 jours, séance du jour, test de niveau), branché dans `Exercise` et `Training`. Joueurs simulés de 800 à 2 000 : 68 à 82 % de réussite, pour 75 % visés. Sous 700, le lot manque d'exercices assez faciles.
+
+- `Training.recent` devient `Training.past` : les essais entiers, du plus récent au plus ancien.
+- Base de l'appareil : ta version 4 (leçons) reste, la mienne est la 5 (`keptPuzzles`, les exercices tirés d'une partie).
+- Main de 24 tuiles sur un écran de 320 pixels de large : la dernière rangée est à moitié cachée. À regarder quand tu touches à la table.
 
 `e2e/game.spec.ts`, « les bots posent des tuiles » : échec environ une fois sur 400, car un bot de niveau 3 rate exprès 85 % de ses coups. La distribution y est maintenant fixe.
 

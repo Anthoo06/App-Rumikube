@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import type { LessonId } from '../training/lessons';
 import type { Match } from '../game/match';
 import { storage, type GameFilter, type Profile, type SavedGame, type Training } from './storage';
 
@@ -38,3 +39,9 @@ export const useTraining = (): Training | null | undefined =>
     const profile = await storage.activeProfile();
     return storage.training(profile?.id ?? '');
   })(), null), []);
+
+export const useDoneLessons = (): LessonId[] | undefined =>
+  useLiveQuery(() => orElse((async () => {
+    const profile = await storage.activeProfile();
+    return profile ? storage.lessons(profile.id) : [];
+  })(), []), []);

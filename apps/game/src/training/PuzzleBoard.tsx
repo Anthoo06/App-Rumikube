@@ -21,6 +21,10 @@ interface BoardProps {
   onAnswer: (answer: Answer) => void;
   /** Absent : la suite vient seule. */
   onNext: (() => void) | undefined;
+  /** Après une erreur, à la place de la suite. */
+  onRetry?: () => void;
+  /** Remplace la consigne habituelle de ce type d'exercice. */
+  prompt?: string | undefined;
   /** Points gagnés ou perdus. */
   gain: string | null;
   menu: ReactNode;
@@ -42,8 +46,10 @@ export function PuzzleBoard(props: BoardProps) {
 }
 
 /** Réussi ou raté, puis la suite. */
-function Verdict({ correct, detail, gain, onNext }: { correct: boolean; detail?: string | null } & Pick<BoardProps, 'gain' | 'onNext'>) {
+function Verdict({ correct, detail, gain, onNext, onRetry }: { correct: boolean; detail?: string | null } & Pick<BoardProps, 'gain' | 'onNext' | 'onRetry'>) {
   const text = useText();
+  const mustRetry = !correct && onRetry !== undefined;
+  const onGo = mustRetry ? onRetry : onNext;
   return (
     <div className="verdict">
       <p role="status" aria-label={text('puzzle.result')} data-correct={correct}>
@@ -52,14 +58,14 @@ function Verdict({ correct, detail, gain, onNext }: { correct: boolean; detail?:
         {detail ? <span>{detail}</span> : null}
         {gain ? <span className="gain">{gain}</span> : null}
       </p>
-      {onNext ? <button type="button" className="play" autoFocus onClick={onNext}>{text('puzzle.next')}</button> : null}
+      {onGo ? <button type="button" className="play" autoFocus onClick={onGo}>{text(mustRetry ? 'lesson.retry' : 'puzzle.next')}</button> : null}
     </div>
   );
 }
 
 // Coup à trouver sur la table
 
-function TableBoard({ core, puzzle, onAnswer, onNext, gain, menu, clock }: BoardProps) {
+function TableBoard({ core, puzzle, onAnswer, onNext, onRetry, prompt, gain, menu, clock }: BoardProps) {
   const text = useText();
   const { goal, position, kind } = puzzle;
   const start = useMemo<TurnStart>(() => ({
@@ -119,7 +125,7 @@ function TableBoard({ core, puzzle, onAnswer, onNext, gain, menu, clock }: Board
       clock={clock}
       goal={(
         <>
-          <b>{text(`puzzle.goal.${kind as 'opening'}`, { points: goal.type === 'opening-at-least' ? goal.points : 0 })}{tile === null ? null : <> <Tile kind={tile} /></>}</b>
+          <b>{prompt ?? text(`puzzle.goal.${kind as 'opening'}`, { points: goal.type === 'opening-at-least' ? goal.points : 0 })}{tile === null || prompt ? null : <> <Tile kind={tile} /></>}</b>
           {given.map((aid) => ('theme' in aid ? <small key="theme" role="status">{text(`puzzle.theme.${aid.theme}`)}</small> : null))}
         </>
       )}
@@ -127,14 +133,14 @@ function TableBoard({ core, puzzle, onAnswer, onNext, gain, menu, clock }: Board
       onPlay={(table) => { void check(table); return true; }}
       onDraw={() => { finish(false); showSolution(); }}
       drawLabel={text('puzzle.solution')}
-      footer={result ? <Verdict {...result} gain={gain} onNext={onNext} /> : undefined}
+      footer={result ? <Verdict {...result} gain={gain} onNext={onNext} onRetry={onRetry} /> : undefined}
     />
   );
 }
 
 // Question à choix
 
-function QuestionBoard({ core, puzzle, choices, accepted, onAnswer, onNext, gain, menu, clock }: BoardProps & { choices: PuzzleChoice[]; accepted: number[] }) {
+function QuestionBoard({ core, puzzle, choices, accepted, onAnswer, onNext, onRetry, prompt, gain, menu, clock }: BoardProps & { choices: PuzzleChoice[]; accepted: number[] }) {
   const text = useText();
   const { position, kind } = puzzle;
   const [chosen, setChosen] = useState<number | null>(null);
@@ -164,7 +170,7 @@ function QuestionBoard({ core, puzzle, choices, accepted, onAnswer, onNext, gain
       drawn={NOTHING}
       menu={menu}
       clock={clock}
-      goal={<b>{text(isWatching ? 'puzzle.goal.memory.watch' : `puzzle.goal.${kind as 'odds'}`)}</b>}
+      goal={<b>{prompt ?? text(isWatching ? 'puzzle.goal.memory.watch' : `puzzle.goal.${kind as 'odds'}`)}</b>}
       onPlay={() => false}
       footer={isWatching ? (
         <button type="button" className="play" onClick={() => setWatched(watched + 1)}>{text('puzzle.continue')}</button>
@@ -176,7 +182,7 @@ function QuestionBoard({ core, puzzle, choices, accepted, onAnswer, onNext, gain
                 sign={chosen === null ? null : accepted.includes(i) ? 'right' : i === chosen ? 'wrong' : null} />
             ))}
           </div>
-          {chosen === null ? null : <Verdict correct={isCorrect} detail={set && !set.ok ? text(`set.${set.reason}`) : null} gain={gain} onNext={onNext} />}
+          {chosen === null ? null : <Verdict correct={isCorrect} detail={set && !set.ok ? text(`set.${set.reason}`) : null} gain={gain} onNext={onNext} onRetry={onRetry} />}
         </>
       )}
     />
@@ -243,7 +249,7 @@ function EndgameBoard(props: BoardProps) {
   return session ? <OpenEndgame {...props} session={session} /> : null;
 }
 
-function OpenEndgame({ core, session, onAnswer, onNext, gain, menu, clock }: BoardProps & { session: GameSession }) {
+function OpenEndgame({ core, session, onAnswer, onNext, onRetry, gain, menu, clock }: BoardProps & { session: GameSession }) {
   const text = useText();
   const { state, table, phase, lastTiles, drawn } = useSyncExternalStore(session.subscribe, session.view);
   const rack = state.racks[ME]!;
@@ -279,7 +285,7 @@ function OpenEndgame({ core, session, onAnswer, onNext, gain, menu, clock }: Boa
       )}
       onPlay={(final) => session.play(final) === null}
       onDraw={session.draw}
-      footer={isOver ? <Verdict correct={isWon} gain={gain} onNext={onNext} /> : undefined}
+      footer={isOver ? <Verdict correct={isWon} gain={gain} onNext={onNext} onRetry={onRetry} /> : undefined}
     />
   );
 }
