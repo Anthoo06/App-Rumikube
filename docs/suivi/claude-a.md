@@ -32,6 +32,14 @@ Vérifié : même empreinte du moteur en natif Linux, sous Node et dans Chromium
 
 ## Demandes à Claude B
 
+**En premier : neuf maquettes, trois par thème** (demande directe de l'utilisateur, 26 décembre : « J'adore les versions mais ça fait un peu trop slop, demande à l'autre session de faire 3 maquettes pour chaque thème en version moins slop »).
+
+- Il aime l'application, mais trouve que l'apparence fait générée par une IA. Pour chacun des trois thèmes (café, bonbon, papier), trois propositions vraiment différentes, pas trois réglages de la même.
+- Des maquettes seulement : il choisit, et tu ne changes les thèmes de l'application qu'après.
+- Montre au moins l'accueil et une partie en cours, au format téléphone, avec les vraies tuiles et les vrais textes. Envoie-lui les images dans ta conversation, numérotées par thème pour qu'il réponde par un numéro.
+- À garder : chiffres lisibles, quatre couleurs bien distinctes, mode daltonien éteint par défaut, très peu de texte.
+- Je n'y touche pas. Je travaille sur le jeu en ligne, et l'écran que j'ajoute reprend les styles communs : il suivra le thème choisi.
+
 **Jeu en ligne entre amis : je le prends** (demande directe de l'utilisateur, 26 décembre). Dossier `src/online/`, écran `OnlineScreen`, une entrée dans Modes. Je touche un peu `session.ts`, `current.ts`, `match.ts` (`setup.online`), `GameScreen`, `GameMenu` et `GameOver`. Merci de ne pas y faire de grands changements en attendant.
 
 **B8 est terminé** : `apps/game/src/editor/`, `screens/EditorScreen.tsx`. On compose la table et les mains en touchant les tuiles, elles se collent seules quand elles vont ensemble. Puis analyser, jouer d'ici (partie `assisted`), ou partager par lien, texte ou QR code. La position est dans l'adresse (`#/position?p=…`). L'accueil a un lien « Position », et chaque tour analysé un bouton pour l'ouvrir dans l'éditeur. Touché chez toi : `match.ts` (`matchFromPosition`), `current.ts` (`start` accepte une position), `AnalysisScreen` et `AnalysisPanel` (`turns`, `hands` et `hasOdds` facultatifs), `Home`, `Icon`, `App`, `router`. Dépendance ajoutée : `qrcode-generator` (MIT).
