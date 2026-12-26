@@ -5,7 +5,8 @@ import { getEngine } from '../game/engine';
 import { useCountdown } from '../game/useCountdown';
 import { hrefOf, useParams } from '../router';
 import { storage, type Training } from '../storage/storage';
-import { LIVES, KINDS, MODES, RACE_SECONDS, isRunOver, pickPuzzle, type Mode, type Run } from '../training/training';
+import { TEST_COUNT, dailyProgress, dailyPuzzles, pickPuzzle, testLevel, testPuzzle, DAILY_COUNT, type Past, type Player } from '../training/adapt';
+import { LIVES, KINDS, MODES, RACE_SECONDS, isRunOver, type Mode, type Run } from '../training/training';
 import { PuzzleBoard, type Answer } from '../training/PuzzleBoard';
 import { Icon } from '../ui/Icon';
 import { PageHeader } from '../ui/PageHeader';
@@ -13,18 +14,25 @@ import { signed } from '../ui/signed';
 import { useText } from '../useText';
 import './Training.css';
 
+/** Au choix, les fautes d'une partie, la séance du jour ou le test de niveau. */
+type SeriesKind = 'free' | 'mistakes' | 'daily' | 'test';
 interface Loaded { core: CoreApi; puzzles: Puzzle[]; profileId: string | null; training: Training }
 
-const NEW_PLAYER: Training = { rating: { rating: 1000, games: 0 }, recent: [] };
+const NEW_PLAYER: Training = { rating: { rating: 1000, games: 0 }, past: [] };
+const playerOf = ({ rating, past }: Training): Player => ({ rating: rating.rating, past, now: Date.now() });
 /** En course, le temps de voir le résultat avant la suite. */
 const RACE_PAUSE = { right: 700, wrong: 1400 };
 
-/** Les fautes d'une partie si `gameId` est donné, sinon le lot livré. */
-async function load(gameId: string | null): Promise<Loaded> {
+/** Les fautes d'une partie si `gameId` est donné, le reste de la séance du jour, ou tout le lot. */
+async function load(series: SeriesKind, gameId: string | null): Promise<Loaded> {
   const profile = await storage.ensureProfile().catch(() => null); // stockage refusé : on s'entraîne quand même
   const [core, training] = await Promise.all([initCore(), profile ? storage.training(profile.id).catch(() => NEW_PLAYER) : NEW_PLAYER]);
   const base = { core, profileId: profile?.id ?? null, training };
-  if (gameId === null) return { ...base, puzzles: await loadPuzzlePack() };
+  if (gameId === null) {
+    const kept = profile && series !== 'test' ? await storage.keptPuzzles(profile.id).catch(() => []) : [];
+    const pack = [...await loadPuzzlePack(), ...kept];
+    return { ...base, puzzles: series === 'daily' ? dailyPuzzles(pack, playerOf(training), Math.random) : pack };
+  }
   const [game, review] = await Promise.all([storage.game(gameId), storage.review(gameId)]);
   return { ...base, puzzles: game && review ? await (await getEngine()).puzzlesFromReview(game.record, review) : [] };
 }
@@ -38,19 +46,22 @@ function Loading({ params }: { params: URLSearchParams }) {
   const text = useText();
   const gameId = params.get('partie');
   const kind = KINDS.find((other) => other === params.get('type'));
-  const mode = gameId === null ? MODES.find((other) => other === params.get('mode')) ?? 'normal' : 'normal';
+  const session = params.get('seance');
+  const series: SeriesKind = gameId !== null ? 'mistakes' : session === 'jour' ? 'daily' : session === 'test' ? 'test' : 'free';
+  const mode = series === 'free' ? MODES.find((other) => other === params.get('mode')) ?? 'normal' : 'normal';
   const [loaded, setLoaded] = useState<Loaded | 'failed' | null>(null);
   const [round, setRound] = useState(0);
   useEffect(() => {
     let mounted = true;
-    load(gameId).then((found) => mounted && setLoaded(found), (error: unknown) => {
+    load(series, gameId).then((found) => mounted && setLoaded(found), (error: unknown) => {
       console.error(error);
       if (mounted) setLoaded('failed');
     });
     return () => { mounted = false; };
-  }, [gameId, round]);
+  }, [series, gameId, round]);
 
   if (loaded === null) return null;
+  if (loaded !== 'failed' && loaded.puzzles.length === 0 && series === 'daily') return <Score title={text('training.daily.done')} />;
   if (loaded === 'failed' || loaded.puzzles.length === 0) {
     return (
       <main className="page">
@@ -60,37 +71,64 @@ function Loading({ params }: { params: URLSearchParams }) {
     );
   }
   const again = () => { setLoaded(null); setRound(round + 1); };
-  return <Series key={round} {...loaded} isList={gameId !== null} kind={kind} mode={mode} onAgain={again} />;
+  return <Series key={round} {...loaded} series={series} kind={kind} mode={mode} onAgain={again} />;
 }
 
-interface SeriesProps extends Loaded { isList: boolean; kind: PuzzleKind | undefined; mode: Mode; onAgain: () => void }
-
-function Series({ core, puzzles, profileId, training, isList, kind, mode, onAgain }: SeriesProps) {
+/** La fin d'une série. */
+function Score({ title, onAgain }: { title: string; onAgain?: () => void }) {
   const text = useText();
-  const [{ rating, recent }, setTraining] = useState(training);
-  const pick = (now: Training) => pickPuzzle(puzzles, { rating: now.rating.rating, recent: now.recent, kind }, Math.random);
-  const [current, setCurrent] = useState(() => ({ puzzle: isList ? puzzles[0]! : pick(training), index: 0 }));
-  const [run, setRun] = useState<Run>({ mode, solved: 0, failed: 0 });
+  return (
+    <main className="page score">
+      <PageHeader title={title} back="training" />
+      {onAgain
+        ? <button type="button" className="button" onClick={onAgain}>{text('puzzle.again')}</button>
+        : <a className="button" href={hrefOf('training')}>{text('training.title')}</a>}
+    </main>
+  );
+}
+
+interface SeriesProps extends Loaded { series: SeriesKind; kind: PuzzleKind | undefined; mode: Mode; onAgain: () => void }
+
+function Series({ core, puzzles, profileId, training, series, kind, mode, onAgain }: SeriesProps) {
+  const text = useText();
+  const isList = series === 'mistakes' || series === 'daily';
+  const [{ rating, past }, setTraining] = useState(training);
+  const [asked, setAsked] = useState<Puzzle[]>([]);
+  const pick = (index: number) =>
+    isList ? puzzles[index]!
+      : series === 'test' ? testPuzzle(puzzles, asked, testLevel(past.slice(0, asked.length)), Math.random)
+      : pickPuzzle(puzzles, { ...playerOf({ rating, past }), kind }, Math.random);
+  const [current, setCurrent] = useState(() => ({ puzzle: pick(0), index: 0 }));
+  /** Une séance du jour commencée plus tôt reprend où elle en était. */
+  const [before] = useState(() => (series === 'daily' ? dailyProgress(training.past, Date.now()) : { done: 0, solved: 0 }));
+  const count = series === 'test' ? TEST_COUNT : isList ? puzzles.length : null;
+  const [run, setRun] = useState<Run>({ mode, solved: before.solved, failed: 0 });
   const [answered, setAnswered] = useState<{ correct: boolean; gain: number | null } | null>(null);
   const [isOver, setOver] = useState(false);
   const left = useCountdown(mode === 'race' && !isOver ? RACE_SECONDS : null, '', () => setOver(true));
   const { puzzle, index } = current;
 
   const onAnswer = useCallback(({ correct, aids }: Answer) => {
-    const next = mode === 'normal' ? updatePuzzle(rating, puzzle.rating, correct, aids) : rating;
-    setTraining({ rating: next, recent: [puzzle.id, ...recent] });
+    const attempt: Past = {
+      puzzleId: puzzle.id, kind: puzzle.kind, themes: puzzle.themes, rating: puzzle.rating, correct, hints: aids, at: Date.now(),
+      mode: series === 'test' ? 'test' : mode, ...(series === 'daily' && { isDaily: true }),
+    };
+    const all = [attempt, ...past];
+    const next = series === 'test' ? { rating: testLevel(all.slice(0, asked.length + 1)), games: asked.length + 1 }
+      : mode === 'normal' ? updatePuzzle(rating, puzzle.rating, correct, aids) : rating;
+    setTraining({ rating: next, past: all });
+    setAsked([...asked, puzzle]);
     setRun((now) => ({ ...now, solved: now.solved + (correct ? 1 : 0), failed: now.failed + (correct ? 0 : 1) }));
-    setAnswered({ correct, gain: mode === 'normal' ? Math.round(next.rating) - Math.round(rating.rating) : null });
+    setAnswered({ correct, gain: mode === 'normal' && series !== 'test' ? Math.round(next.rating) - Math.round(rating.rating) : null });
     if (profileId) {
-      const attempt = { puzzleId: puzzle.id, kind: puzzle.kind, themes: puzzle.themes, correct, hints: aids, mode };
-      storage.saveAttempt(profileId, attempt, next).catch(console.warn);
+      storage.saveAttempt(profileId, attempt, next, series === 'mistakes' ? puzzle : undefined).catch(console.warn);
     }
-  }, [puzzle, rating, recent, mode, profileId]);
+  }, [puzzle, rating, past, asked, series, mode, profileId]);
 
   const onNext = () => {
-    if (isRunOver(run, 0) || (isList && index + 1 === puzzles.length)) return setOver(true);
+    if (isRunOver(run, 0) || index + 1 === count) return setOver(true);
     setAnswered(null);
-    setCurrent({ puzzle: isList ? puzzles[index + 1]! : pick({ rating, recent }), index: index + 1 });
+    setCurrent({ puzzle: pick(index + 1), index: index + 1 });
   };
 
   useEffect(() => {
@@ -100,12 +138,9 @@ function Series({ core, puzzles, profileId, training, isList, kind, mode, onAgai
   }, [mode, answered, isOver]);
 
   if (isOver) {
-    return (
-      <main className="page score">
-        <PageHeader title={text(run.solved === 1 ? 'puzzle.score.one' : 'puzzle.score.many', { count: run.solved })} back="training" />
-        <button type="button" className="button" onClick={onAgain}>{text('puzzle.again')}</button>
-      </main>
-    );
+    const title = series === 'test' ? `${text('training.rating')} : ${Math.round(rating.rating)}`
+      : text(run.solved === 1 ? 'puzzle.score.one' : 'puzzle.score.many', { count: run.solved });
+    return series === 'test' || series === 'daily' ? <Score title={title} /> : <Score title={title} onAgain={onAgain} />;
   }
 
   const lives = LIVES - run.failed;
@@ -126,7 +161,7 @@ function Series({ core, puzzles, profileId, training, isList, kind, mode, onAgai
           <span className="lives" role="img" aria-label={text('puzzle.lives', { count: lives })}>
             {Array.from({ length: LIVES }, (_, i) => <span key={i} data-lost={i >= lives || undefined}><Icon name="heart" /></span>)}
           </span>
-        ) : isList ? <span className="clock">{index + 1}/{puzzles.length}</span> : null}
+        ) : count ? <span className="clock">{before.done + index + 1}/{series === 'daily' ? DAILY_COUNT : count}</span> : null}
       />
     </main>
   );

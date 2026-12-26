@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { initCore, type Action, type GameReview } from '@rumikube/bridge';
+import { initCore, type Action, type GameReview, type Puzzle } from '@rumikube/bridge';
 import { readWasm } from '@rumikube/bridge/node';
 import { nextRound, startMatch, type GameSetup, type Match } from '../game/match';
 import { Storage } from './storage';
@@ -237,12 +237,19 @@ const attempt = { puzzleId: 'p1', kind: 'opening', themes: ['opening'], correct:
 
 test('le niveau et les exercices faits se gardent par profil', async () => {
   const me = await storage.ensureProfile();
-  expect(await storage.training(me.id)).toEqual({ rating: { rating: 1000, games: 0 }, recent: [] });
+  expect(await storage.training(me.id)).toEqual({ rating: { rating: 1000, games: 0 }, past: [] });
   await storage.saveAttempt(me.id, { ...attempt, themes: ['opening'] }, { rating: 1012, games: 1 });
   await storage.saveAttempt(me.id, { ...attempt, themes: ['opening'], puzzleId: 'p2', correct: false }, { rating: 1000, games: 2 });
-  expect(await storage.training(me.id)).toEqual({ rating: { rating: 1000, games: 2 }, recent: ['p2', 'p1'] });
+  const { rating, past } = await storage.training(me.id);
+  expect(rating).toEqual({ rating: 1000, games: 2 });
+  expect(past.map(({ puzzleId, correct }) => [puzzleId, correct])).toEqual([['p2', false], ['p1', true]]);
+  const mine = { id: 'p3' } as Puzzle;
+  await storage.saveAttempt(me.id, { ...attempt, themes: ['opening'], puzzleId: 'p3' }, rating, mine);
+  expect(await storage.keptPuzzles(me.id)).toEqual([mine]);
   const other = await storage.addProfile('Zoé');
-  expect((await storage.training(other.id)).recent).toEqual([]);
+  expect((await storage.training(other.id)).past).toEqual([]);
+  expect(await storage.keptPuzzles(other.id)).toEqual([]);
   await storage.deleteProfile(me.id);
-  expect((await storage.training(me.id)).recent).toEqual([]);
+  expect((await storage.training(me.id)).past).toEqual([]);
+  expect(await storage.keptPuzzles(me.id)).toEqual([]);
 });

@@ -1,6 +1,9 @@
 .training { grid-template-columns: minmax(0, 1fr); justify-items: stretch; }
 .training .rating { margin-left: auto; padding: 6px 14px; border-radius: 99px; background: var(--badge-bg); color: var(--badge-ink); box-shadow: var(--badge-shadow); font-size: 20px; font-variant-numeric: lining-nums tabular-nums; }
 .training .all { min-height: 60px; font-size: 21px; }
+.training .daily { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.training p.daily { margin: 0; font-weight: 700; }
+.training .daily small { font-size: 16px; font-variant-numeric: lining-nums tabular-nums; }
 .kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
 .kinds a { display: grid; place-items: center; min-height: 68px; height: 100%; padding: 8px 12px; color: var(--card-ink); font-size: 18px; font-weight: 700; line-height: 1.2; text-align: center; text-decoration: none; }
 .score { min-height: 80dvh; align-content: center; justify-items: center; }

@@ -1,9 +1,9 @@
 // Ce que l'application garde sur l'appareil. Les réglages sont dans localStorage : voir settings.ts.
 import { Dexie, type Table } from 'dexie';
-import type { CoreApi, GameRecord, GameResult, GameReview, PuzzleKind, PuzzleTheme } from '@rumikube/bridge';
+import type { CoreApi, GameRecord, GameResult, GameReview, Puzzle } from '@rumikube/bridge';
 import { INITIAL_RATING, type RatingState } from '@rumikube/rating';
 import { ME, isMatchOver, type Match, type MatchFormat } from '../game/match';
-import type { Mode } from '../training/training';
+import type { Past } from '../training/adapt';
 
 export interface Profile {
   id: string;
@@ -29,21 +29,12 @@ export interface SavedGame {
   favorite: 0 | 1;
 }
 
-/** Un exercice fait. */
-export interface Attempt {
-  puzzleId: string;
-  kind: PuzzleKind;
-  themes: PuzzleTheme[];
-  correct: boolean;
-  /** Nombre d'aides demandées. */
-  hints: number;
-  mode: Mode;
-}
+export type Attempt = Omit<Past, 'at'>;
 
 export interface Training {
   rating: RatingState;
   /** Les derniers exercices faits, du plus récent au plus ancien. */
-  recent: string[];
+  past: Past[];
 }
 
 export type GameFilter = 'all' | 'won' | 'lost' | 'favorite';
@@ -61,12 +52,13 @@ const asideOf = (profileId: string): string => `${profileId}:illisible`;
 
 interface CurrentGame { profileId: string; match: Match; savedAt: number }
 interface SavedReview { id: string; review: GameReview }
-interface SavedAttempt extends Attempt { profileId: string; at: number }
+interface SavedAttempt extends Past { profileId: string }
+interface KeptPuzzle { profileId: string; id: string; puzzle: Puzzle }
 interface PuzzleRating { profileId: string; rating: RatingState }
 interface Setting { key: 'activeProfile'; value: string }
 
-/** Assez pour ne pas revoir un exercice trop tôt : le lot en compte 1 000. */
-const RECENT = 300;
+/** Assez pour retrouver les erreurs à revoir, trois semaines plus tard. */
+const PAST = 2000;
 
 export class Storage {
   readonly #db: Dexie;
@@ -77,6 +69,7 @@ export class Storage {
   readonly #reviews: Table<SavedReview, string>;
   readonly #attempts: Table<SavedAttempt, number>;
   readonly #puzzleRatings: Table<PuzzleRating, string>;
+  readonly #kept: Table<KeptPuzzle, [string, string]>;
   readonly #settings: Table<Setting, string>;
 
   constructor(name = 'rumikube', now: () => number = Date.now) {
@@ -91,12 +84,14 @@ export class Storage {
     });
     this.#db.version(2).stores({ reviews: 'id' });
     this.#db.version(3).stores({ attempts: '++id, [profileId+at]', puzzleRatings: 'profileId' });
+    this.#db.version(4).stores({ keptPuzzles: '[profileId+id]' });
     this.#profiles = this.#db.table('profiles');
     this.#games = this.#db.table('games');
     this.#current = this.#db.table('currentGame');
     this.#reviews = this.#db.table('reviews');
     this.#attempts = this.#db.table('attempts');
     this.#puzzleRatings = this.#db.table('puzzleRatings');
+    this.#kept = this.#db.table('keptPuzzles');
     this.#settings = this.#db.table('settings');
   }
 
@@ -135,12 +130,13 @@ export class Storage {
 
   /** Efface aussi ses parties et ses exercices. Le dernier profil reste. */
   deleteProfile(id: string): Promise<void> {
-    return this.#db.transaction('rw', [this.#profiles, this.#games, this.#current, this.#reviews, this.#attempts, this.#puzzleRatings], async () => {
+    return this.#db.transaction('rw', [this.#profiles, this.#games, this.#current, this.#reviews, this.#attempts, this.#puzzleRatings, this.#kept], async () => {
       if (await this.#profiles.count() <= 1) return;
       await this.#profiles.delete(id);
       await this.#current.bulkDelete([id, asideOf(id)]);
       await this.#puzzleRatings.delete(id);
       await this.#attemptsOf(id).delete();
+      await this.#keptOf(id).delete();
       const games = this.#games.where('[profileId+finishedAt]').between([id, Dexie.minKey], [id, Dexie.maxKey]);
       await this.#reviews.bulkDelete(await games.primaryKeys());
       await games.delete();
@@ -217,15 +213,23 @@ export class Storage {
 
   async training(profileId: string): Promise<Training> {
     const rating = (await this.#puzzleRatings.get(profileId))?.rating ?? { rating: INITIAL_RATING, games: 0 };
-    const recent = (await this.#attemptsOf(profileId).reverse().limit(RECENT).toArray()).map(({ puzzleId }) => puzzleId);
-    return { rating, recent };
+    return { rating, past: await this.#attemptsOf(profileId).reverse().limit(PAST).toArray() };
   }
 
-  saveAttempt(profileId: string, attempt: Attempt, rating: RatingState): Promise<void> {
-    return this.#db.transaction('rw', this.#attempts, this.#puzzleRatings, async () => {
+  /** `puzzle` : l'exercice entier s'il n'est pas dans le lot livré, pour pouvoir le revoir. */
+  saveAttempt(profileId: string, attempt: Attempt, rating: RatingState, puzzle?: Puzzle): Promise<void> {
+    return this.#db.transaction('rw', this.#attempts, this.#puzzleRatings, this.#kept, async () => {
+      if (puzzle) await this.#kept.put({ profileId, id: puzzle.id, puzzle });
       await this.#attempts.add({ ...attempt, profileId, at: this.#now() });
       await this.#puzzleRatings.put({ profileId, rating });
     });
+  }
+
+  /** Les exercices tirés de ses parties. */
+  keptPuzzles = async (profileId: string): Promise<Puzzle[]> => (await this.#keptOf(profileId).toArray()).map(({ puzzle }) => puzzle);
+
+  #keptOf(profileId: string) {
+    return this.#kept.where('[profileId+id]').between([profileId, Dexie.minKey], [profileId, Dexie.maxKey]);
   }
 
   #attemptsOf(profileId: string) {
