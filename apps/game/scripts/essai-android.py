@@ -82,6 +82,13 @@ def tiles(nodes) -> int:
     return sum(bool(TILE.match(name_of(node))) for node in nodes)
 
 
+def reminder(nodes):
+    """Le « Oui » qui suit le titre du rappel."""
+    names = [name_of(node) for node in nodes]
+    title = next((i for i, name in enumerate(names) if name in ("Rappel à 19 h", "Reminder at 7 pm")), None)
+    return None if title is None else button("Oui|On")(nodes[title:])
+
+
 def back() -> None:
     adb("shell", "input", "keyevent", "KEYCODE_BACK")
 
@@ -118,6 +125,9 @@ def main() -> None:
     time.sleep(5)
     tap(wait_for("écran recréé : Réglages", settings))
     wait_for("écran des réglages", lambda nodes: any(name_of(node) in ("Thème", "Theme") for node in nodes))
+    tap(wait_for("rappel : Oui", scrolling(reminder)))
+    tap(wait_for("Android demande l'accord", button("Allow|Autoriser")))
+    wait_for("le rappel est programmé", lambda nodes: b"fr.rumikube.jeu/app.tauri.notification" in adb("shell", "dumpsys", "alarm"))
     back()
     wait_for("retour à l'accueil sur le nouvel écran", home)
 

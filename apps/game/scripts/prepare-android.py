@@ -53,3 +53,12 @@ MANIFEST.write_text(text.replace("</application>", WITHOUT_EMOJIS.strip()))
 code = ACTIVITY.read_text().rstrip()
 assert "class MainActivity : TauriActivity() {" in code and code.endswith("}") and "onWebViewCreate" not in code, "l'écran créé par Tauri a changé"
 ACTIVITY.write_text(code[:-1].rstrip() + "\n" + BACK)
+
+# L'icône du rappel : une tuile. Android n'en garde que la forme.
+(MAIN / "res/drawable").mkdir(parents=True, exist_ok=True)
+(MAIN / "res/drawable/rappel.xml").write_text("""<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#fff" android:fillType="evenOdd"
+        android:pathData="M7,2h10a2,2 0 0 1 2,2v16a2,2 0 0 1 -2,2h-10a2,2 0 0 1 -2,-2v-16a2,2 0 0 1 2,-2zM12,8a4,4 0 1 0 0,8a4,4 0 1 0 0,-8z" />
+</vector>
+""")

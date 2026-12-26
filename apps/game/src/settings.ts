@@ -11,6 +11,8 @@ export const SETTING_VALUES = {
   motion: ['auto', 'reduced'],
   sound: ['on', 'off'],
   vibration: ['on', 'off'],
+  /** Rappel quotidien, sur Android. */
+  reminder: ['off', 'on'],
   language: ['auto', 'fr', 'en'],
 } as const;
 

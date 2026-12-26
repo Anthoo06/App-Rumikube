@@ -1,12 +1,12 @@
-// Le tournoi : huit participants, trois tours en duel. Tout se retrouve depuis son identifiant et mes parties gardées.
+// Le tournoi : huit ou seize participants, trois ou quatre tours en duel. Tout se retrouve depuis son identifiant et mes parties gardées.
 import type { CoreApi } from '@rumikube/bridge';
 import { DEFAULT_RULES, startMatch, type Match } from '../game/match';
 import { MAX_LEVEL } from '../game/setup';
 import type { SavedGame } from '../storage/storage';
 
-export const TOURNAMENT_NAMES = ['Léo', 'Mia', 'Noé', 'Zoé', 'Tom', 'Ana', 'Max'];
-export const TOURNAMENT_ROUNDS = 3;
-const ID = /^(tournoi-(\d+)-.+)-(\d)$/;
+export const TOURNAMENT_NAMES = ['Léo', 'Mia', 'Noé', 'Zoé', 'Tom', 'Ana', 'Max', 'Eva', 'Hugo', 'Lina', 'Sam', 'Jade', 'Paul', 'Iris', 'Luc'];
+const ID = /^(tournoi(?:16)?-\d+-.+)-(\d)$/;
+export type Size = 8 | 16;
 
 /** `level` : null pour moi. */
 export interface Player { name: string; level: number | null }
@@ -17,7 +17,8 @@ export interface Bracket {
   opponent: Player | null;
 }
 
-export const newTournament = (level: number, seed: string = crypto.randomUUID()): string => `tournoi-${level}-${seed}`;
+export const newTournament = (level: number, seed: string = crypto.randomUUID(), size: Size = 8): string => `tournoi${size === 16 ? 16 : ''}-${level}-${seed}`;
+export const sizeOf = (id: string): Size => (id.startsWith('tournoi16-') ? 16 : 8);
 export const isTournament = (matchId: string): boolean => ID.test(matchId);
 
 /** Entre 0 et 1, toujours pareil pour le même texte. */
@@ -32,12 +33,14 @@ function chance(text: string): number {
 /** `results` : mes tours déjà joués, gagnés ou non. */
 export function bracketOf(id: string, eloOfLevel: (level: number) => number, results: readonly boolean[]): Bracket {
   const base = Number(id.split('-')[1]);
-  const levels = [-3, -2, -1, 0, 1, 2, 3]
-    .map((step) => ({ level: Math.min(MAX_LEVEL, Math.max(0, base + step)), order: chance(`${id}:place:${step}`) }))
+  const size = sizeOf(id);
+  // De trois niveaux sous le mien à trois au-dessus.
+  const levels = Array.from({ length: size - 1 }, (_, i) => i + 1 - size / 2)
+    .map((step) => ({ level: Math.min(MAX_LEVEL, Math.max(0, base + (size === 16 ? Math.trunc(step / 2) : step))), order: chance(`${id}:place:${step}`) }))
     .sort((a, b) => a.order - b.order);
   const rounds: Player[][] = [[{ name: '', level: null }, ...levels.map(({ level }, i) => ({ name: TOURNAMENT_NAMES[i]!, level }))]];
 
-  for (let round = 0; round < TOURNAMENT_ROUNDS; round++) {
+  for (let round = 0; round < Math.log2(size); round++) {
     const players = rounds[round]!;
     // Les autres matchs du tour se jouent en même temps que le mien.
     if (players[0]!.level === null && results[round] === undefined) return { rounds, opponent: players[1]! };
@@ -59,7 +62,7 @@ export function latestTournament(games: readonly Pick<SavedGame, 'matchId' | 'wo
   const id = ID.exec(last)![1]!;
   const results: boolean[] = [];
   for (const { matchId, won } of played) {
-    const [, tournament, , round] = ID.exec(matchId)!;
+    const [, tournament, round] = ID.exec(matchId)!;
     if (tournament === id) results[Number(round) - 1] = won === 1;
   }
   return { id, results };

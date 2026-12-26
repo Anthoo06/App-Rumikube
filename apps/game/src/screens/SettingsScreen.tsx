@@ -2,6 +2,7 @@ import { JOKER_KIND, kindOf, tileId } from '@rumikube/bridge';
 import type { TextKey } from '../i18n';
 import { REWARDS, medalsOf } from '../progress/achievements';
 import { useAchievements } from '../progress/useElo';
+import { canRemind, remindEveryDay, stopReminder } from '../reminder';
 import { SETTING_NAMES, useSettings, valuesOf, type SettingName } from '../settings';
 import { BackupButtons } from '../ui/BackupButtons';
 import { Choice } from '../ui/Choice';
@@ -27,6 +28,17 @@ export function SettingsScreen() {
     return reward && medals < reward.medals && settings.tiles !== value ? { locked: <><Icon name="medal" />{reward.medals}</> } : {};
   };
 
+  /** Le réglage ne passe à « Oui » que si Android accepte les notifications. */
+  const remind = async (isOn: boolean) => {
+    try {
+      if (isOn && !await remindEveryDay(text('reminder.body'))) return;
+      if (!isOn) await stopReminder();
+      settings.set('reminder', isOn ? 'on' : 'off');
+    } catch (error) {
+      console.warn(error);
+    }
+  };
+
   const choice = <Name extends SettingName>(name: Name) => (
       <Choice
         key={name}
@@ -34,7 +46,7 @@ export function SettingsScreen() {
         title={text(`settings.${name}`)}
         value={settings[name]}
         options={valuesOf(name).map((value) => ({ value, label: text(`settings.${name}.${value}` as TextKey), ...(name === 'tiles' && lockOf(value)) }))}
-        onChange={(value) => settings.set(name, value)}
+        onChange={(value) => name === 'reminder' ? void remind(value === 'on') : settings.set(name, value)}
       />
   );
 
@@ -44,7 +56,7 @@ export function SettingsScreen() {
       <section className="preview" aria-label={text('settings.preview')}>
         {PREVIEW.map((kind) => <Tile key={kind} kind={kind} />)}
       </section>
-      {SETTING_NAMES.map(choice)}
+      {SETTING_NAMES.filter((name) => name !== 'reminder' || canRemind()).map(choice)}
       <BackupButtons />
       <footer><EngineStatus /></footer>
     </main>
