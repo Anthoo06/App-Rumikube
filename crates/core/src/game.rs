@@ -60,8 +60,9 @@ impl GameState {
         }
         let table = self.table.iter().flat_map(|s| &s.tiles);
         let tiles: Vec<_> = self.racks.iter().flatten().chain(&self.pool).chain(table).collect();
-        if tiles.len() != usize::from(TILE_COUNT) || tiles.iter().collect::<HashSet<_>>().len() != tiles.len()
-        {
+        // Une finale composée peut laisser des tuiles hors jeu, mais seulement si la pioche est vide.
+        let complete = tiles.len() == usize::from(TILE_COUNT) || self.pool.is_empty();
+        if !complete || tiles.iter().collect::<HashSet<_>>().len() != tiles.len() {
             return Err("l'état ne contient pas les 106 tuiles, une fois chacune".into());
         }
         Ok(())

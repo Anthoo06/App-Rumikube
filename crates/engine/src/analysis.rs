@@ -475,10 +475,15 @@ impl Analysis {
             EngineMove::Play { table, .. } => table.clone(),
             _ => self.spot.table.clone(),
         };
-        // Joueur 0 : moi. Toutes les autres tuiles hors de la table sont à l'adversaire.
+        // Joueur 0 : moi. Une main cachée est ici tout ce que l'on ne voit pas.
         let on_table: HashSet<TileId> =
             self.spot.table.iter().flat_map(|s| s.tiles.iter().copied()).collect();
-        let theirs = TileId::all().filter(|t| !on_table.contains(t) && !self.spot.rack.contains(t)).collect();
+        let theirs = match &self.spot.known_tiles[1 - self.spot.me] {
+            hidden if hidden.is_empty() => {
+                TileId::all().filter(|t| !on_table.contains(t) && !self.spot.rack.contains(t)).collect()
+            }
+            tiles => tiles.clone(),
+        };
         let racks: [Vec<TileId>; 2] = [self.spot.rack.clone(), theirs];
         let mut moves = vec![];
         for (turn, played) in line.into_iter().enumerate() {

@@ -168,6 +168,10 @@ pub fn game_from_position(
             }
         });
     }
+    // Pioche vide et mains toutes visibles : une finale. Les tuiles absentes sont hors jeu.
+    if position.pool_count == 0 && position.racks.iter().all(|r| matches!(r, Rack::Known(_))) {
+        hidden.clear();
+    }
     if hidden.len() != usize::from(position.pool_count) {
         return Err(format!("la pioche devrait contenir {} tuiles", hidden.len()));
     }

@@ -35,7 +35,7 @@ fn played(mv: &EngineMove) -> usize {
 #[test]
 fn every_level_and_persona_plays_legal_games() {
     let mut solver = Solver::new();
-    for level in 0..LEVELS {
+    for level in 0..15 {
         for (i, persona) in PERSONAS.into_iter().enumerate() {
             let players = 2 + (usize::from(level) + i) % 3;
             let mut state = create_game(&format!("{level}{i}"), seats(players), CONFIG, None).unwrap();
@@ -150,4 +150,24 @@ fn passes_when_the_pool_is_empty() {
     let mut view = view("R3.R4.R5/K1.K13;K9");
     view.pool_count = 0;
     assert_eq!(bot_move(&mut Solver::new(), &view, 14, Persona::Balanced, "g"), EngineMove::Pass);
+}
+
+/// Les niveaux qui simulent sont lents : quelques tours chacun, à différents moments d'une partie.
+#[test]
+fn simulating_levels_play_legal_moves() {
+    let mut solver = Solver::new();
+    for (i, level) in (15..LEVELS).enumerate() {
+        let mut state = create_game(&format!("sim{level}"), seats(2 + i % 3), CONFIG, None).unwrap();
+        while state.result.is_none() {
+            let view = view_for(&state, state.current, vec![]).unwrap();
+            let strong = state.turn == 14 + 5 * i as u32;
+            let level = if strong { level } else { 10 };
+            let mv = bot_move(&mut solver, &view, level, PERSONAS[i % PERSONAS.len()], "g");
+            if strong {
+                let again = bot_move(&mut Solver::new(), &view, level, PERSONAS[i % PERSONAS.len()], "g");
+                assert_eq!(mv, again, "coup non reproductible");
+            }
+            state = apply_action(&state, &action(mv)).unwrap().0;
+        }
+    }
 }

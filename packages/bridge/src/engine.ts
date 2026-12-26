@@ -3,7 +3,7 @@ import { getWasm, initCore } from './core';
 import { createMockEngine } from './mock';
 import { createAnalyzer, createReviewer } from './analyzer';
 import { abortable, createWorkerPool, type Ask, type Transport } from './pool';
-import type { EngineApi, EngineInfo, EngineMove, LevelInfo, TileOdds } from './types';
+import type { EngineApi, EngineInfo, EngineMove, LevelInfo, Puzzle, PuzzleVerdict, TileOdds } from './types';
 import { decodeResponse, encodeRequest } from './wasm';
 
 /** Appel d'essai : vérifie que le moteur Rust répond, en natif dans Tauri ou en WebAssembly sinon. */
@@ -24,22 +24,23 @@ export interface EngineOptions {
 }
 
 /**
- * Vrai moteur pour les bots, l'analyse, le bilan et les probabilités. Les exercices sont encore factices (A9, A10).
+ * Moteur complet : bots, analyse, bilan, probabilités et exercices.
  * Natif dans Tauri, WebAssembly dans un Worker sur le web, WebAssembly direct sous Node.
  */
 export async function createEngine({ mode = 'auto', wasmBytes }: EngineOptions = {}): Promise<EngineApi> {
-  const mock = createMockEngine(await initCore(wasmBytes));
-  if (mode === 'mock') return mock;
+  if (mode === 'mock') return createMockEngine(await initCore(wasmBytes));
   const transport = await chooseTransport(wasmBytes);
   const { ask } = transport;
   return {
-    ...mock,
     levels: () => ask('levels') as Promise<LevelInfo[]>,
     bestPlay: (view) => ask('bestPlay', { view }) as Promise<EngineMove | null>,
     botMove: (view, level, persona, seed, signal) =>
       ask('botMove', { view, level, persona, seed }, signal) as Promise<EngineMove>,
     analyze: createAnalyzer(transport),
     reviewGame: createReviewer(transport),
+    puzzlesFromReview: (record, review) => ask('puzzlesFromReview', { record, review }) as Promise<Puzzle[]>,
+    generatePuzzle: (request, signal) => ask('generatePuzzle', { request }, signal) as Promise<Puzzle>,
+    checkPuzzle: (puzzle, answer) => ask('checkPuzzle', { puzzle, answer }) as Promise<PuzzleVerdict>,
     tileOdds: (view) => ask('tileOdds', { view }) as Promise<TileOdds[]>,
   };
 }

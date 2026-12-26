@@ -35,7 +35,7 @@ test('coup interdit : erreur de règle ; état abîmé : exception', async () =>
   const core = await initCore(await readWasm());
   const state = core.createGame('x', seats, config);
   expect(core.applyAction(state, { type: 'pass' })).toEqual({ ok: false, error: { code: 'pass-not-allowed' } });
-  expect(() => core.applyAction({ ...state, pool: [] }, { type: 'draw' })).toThrow(/106 tuiles/);
+  expect(() => core.applyAction({ ...state, pool: state.pool.slice(1) }, { type: 'draw' })).toThrow(/106 tuiles/);
 });
 
 test('position : texte, partie, texte', async () => {

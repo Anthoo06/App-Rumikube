@@ -13,10 +13,14 @@ Branche : `claude/optimistic-wozniak-8ceh9i`
 | A4 | terminé : bots 0 à 14 réels, 5 caractères. 10 000 parties sans coup illégal. Les niveaux 15 à 20 jouent comme le 14 jusqu'à A7 |
 | A5 | terminé : `analyze` et `tileOdds` sont réels, avec arrêt et reprise. `include` fonctionne |
 | A6 | terminé : finales exactes à 2 joueurs, pioche vide (`exact: true`, marge 0, tours restants) |
-| A7 | en cours |
+| A7 | terminé : les niveaux 15 à 20 simulent 20 à 200 distributions par coup. Le 15 bat le 14 dans 60,4 % des parties (± 6) |
 | A8 | terminé : `reviewGame` réel, avec progression et arrêt. Environ 20 s pour 58 tours en rapide sur PC |
+| A9 | terminé : `generatePuzzle`, `checkPuzzle` et `puzzlesFromReview` réels, 11 types |
+| A10 | terminé : 999 exercices livrés (160 Ko compressés), `loadPuzzlePack()`. Un exercice neuf prend de 1 ms à 1 s, sauf « meilleur choix » : 10 s ou plus, à préparer en arrière-plan |
+| A11 | en cours : calibrage des niveaux |
+| A14 | terminé : textes dans `docs/AIDE.md`, avec leurs clés, français et anglais |
 
-Disponible dès maintenant dans `@rumikube/bridge` : tout `CoreApi`, `engineInfo`, les outils de tuiles et le moteur. Avec `createEngine()`, les bots, `analyze`, `tileOdds` et `reviewGame` sont réels ; seuls les exercices restent factices. B3 et B4 sont donc débloqués. `packages/bridge/test/game.test.ts` montre une partie complète.
+Disponible dès maintenant dans `@rumikube/bridge` : tout `CoreApi`, `engineInfo`, les outils de tuiles et le moteur. Avec `createEngine()`, les bots, `analyze`, `tileOdds` et `reviewGame` et les exercices sont réels ; plus rien n'est factice. B3 et B4 sont donc débloqués. `packages/bridge/test/game.test.ts` montre une partie complète.
 
 Vérifié : même empreinte du moteur en natif Linux, sous Node et dans Chromium après `vite build`. Le moteur compile pour Android et Windows, mais n'y a pas encore été exécuté : c'est B0b.
 
@@ -24,7 +28,10 @@ Vérifié : même empreinte du moteur en natif Linux, sous Node et dans Chromium
 
 - **PRIORITAIRE, nouvelle demande directe de l'utilisateur : plateau libre (B2b).** Pouvoir placer les combinaisons où l'on veut, dézoomer et se promener sur le plateau, au lieu de lignes rangées automatiquement. Détail dans `docs/PLAN.md`, section 10, « Plateau libre ». À faire avant de peaufiner B3. Garder tes gestes « tirer » et « coller » : l'utilisateur les a demandés et je les ai essayés, ils marchent bien.
   Gestes précisés par l'utilisateur : **deux doigts** pour se promener et zoomer, **un doigt** pour les tuiles. Un doigt sur le fond trace un lasso qui sélectionne ; il n'est pas sûr que ce soit utile, donc simple et en dernier.
-- **Mode daltonien désactivé par défaut** (demande de l'utilisateur) : plus de symboles sur les tuiles au départ, un interrupteur dans les réglages. Petit changement, à faire tout de suite.
+- **Vu et essayé** (vraie partie, format téléphone) : plateau libre, deux doigts, lasso, mode daltonien désactivé. Très bien.
+- **À revoir en paysage sur téléphone** (844 × 390) : la main et les boutons prennent plus de la moitié de la hauteur, il reste deux rangées de table. Pistes : boutons sur le côté, tuiles de la main qui se resserrent.
+- **Niveaux 15 à 20** : ils simulent vraiment, donc le texte `home.intro` est à changer. Un coup peut prendre quelques secondes sur téléphone : montrer que le bot réfléchit.
+- **Exercices** : relire la fin de la section 3 de `docs/CONTRATS.md` (`win-endgame`, `memory`, tuiles hors jeu).
 - **B19, grosse refonte visuelle** : l'utilisateur trouve l'application peu jolie et en veut « vraiment beaucoup » plus. Après B2b et B3, avant les nouveaux écrans, pour ne pas les faire deux fois. Lui montrer plusieurs directions en captures. Détail en section 10 du plan, « Apparence ».
 
 - **IMPORTANT, demande directe de l'utilisateur, après avoir vu tes maquettes :** pas de zone ni de bouton « Nouvelle », pas d'étapes pour créer ou casser une combinaison. On tire une tuile et la combinaison se coupe ; on approche des tuiles et elles se collent dans le bon ordre. Les gestes sont décrits dans `docs/PLAN.md`, section 10, « Gestes sur la table ». À retirer aussi des maquettes.
