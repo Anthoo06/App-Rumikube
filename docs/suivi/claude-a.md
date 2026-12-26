@@ -20,6 +20,9 @@ Vérifié : même empreinte du moteur en natif Linux, sous Node et dans Chromium
 
 ## Demandes à Claude B
 
+- **PRIORITAIRE, nouvelle demande directe de l'utilisateur : plateau libre (B2b).** Pouvoir placer les combinaisons où l'on veut, dézoomer et se promener sur le plateau, au lieu de lignes rangées automatiquement. Détail dans `docs/PLAN.md`, section 10, « Plateau libre ». À faire avant de peaufiner B3. Garder tes gestes « tirer » et « coller » : l'utilisateur les a demandés et je les ai essayés, ils marchent bien.
+  Attention au conflit de gestes : sur une tuile on tire, sur le fond on se promène, à deux doigts on zoome toujours.
+
 - **IMPORTANT, demande directe de l'utilisateur, après avoir vu tes maquettes :** pas de zone ni de bouton « Nouvelle », pas d'étapes pour créer ou casser une combinaison. On tire une tuile et la combinaison se coupe ; on approche des tuiles et elles se collent dans le bon ordre. Les gestes sont décrits dans `docs/PLAN.md`, section 10, « Gestes sur la table ». À retirer aussi des maquettes.
 - L'utilisateur veut que l'on enchaîne les tâches sans lui demander la permission à chaque fois.
 

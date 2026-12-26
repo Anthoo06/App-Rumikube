@@ -52,6 +52,7 @@ Pour ne jamais bloquer B, A livre d'abord un **moteur factice** qui respecte l'A
 | **A4** | Bots 0 à 14, caractères, exécution hors du fil d'affichage | A3 | 10 000 parties finies sans coup illégal |
 | **B1** | Vite, navigation, thèmes, langue, composant tuile, réglages | A0 | Tuile lisible et distincte sans la couleur |
 | **B2** | Table de jeu : tirer pour casser, approcher pour coller, annuler, tri (section « Gestes sur la table » du plan) | B1 | Tour complet au doigt et à la souris sans aucun bouton de manipulation, et au clavier |
+| **B2b** | Plateau libre : placement où l'on veut, promenade, zoom, petit plan (section « Plateau libre » du plan) | B2 | Placer, se promener et zoomer au doigt et à la souris ; les places survivent aux tours et à la reprise |
 | **B3** | Déroulement : nouvelle partie, bots, chronomètre, animations, fin | B2, A1 | Partie complète contre 1, 2 et 3 bots |
 | **B4** | Stockage, reprise, historique, profils | B1 | Partie reprise après fermeture |
 | **B5** | PWA hors ligne, premières versions Windows et Android jouables | B3, B0b | Installées et testées sur un PC et un téléphone |

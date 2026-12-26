@@ -409,7 +409,7 @@ Téléphone (paysage conseillé, portrait possible)
 ```
 
 - **Tout se fait en tirant et en collant**, au doigt comme à la souris (détail ci-dessous). Pas de bouton ni de zone « Nouvelle », pas de mode « couper ».
-- Zoom et défilement si la table est chargée.
+- **Plateau libre** : on pose ses combinaisons où l'on veut, on dézoome et on se promène (détail ci-dessous).
 - Une combinaison invalide est signalée tout de suite par un contour et une icône, avec la raison.
 - « Valider » indique ce qui manque : « encore 6 points pour ouvrir ».
 - Annuler et rétablir illimités pendant son tour ; réinitialiser remet la table d'origine.
@@ -441,11 +441,27 @@ Les tuiles qui vont partir se soulèvent dès le début du geste, pour que l'on 
 - Si les tuiles ne vont pas ensemble, l'aimant ne se déclenche pas et elles restent à côté.
 - Poser un second R5 au milieu de R3 R4 R5 R6 R7 donne directement R3 R4 R5 et R5 R6 R7.
 
-**Lâcher sur un espace vide** crée une combinaison. Rien d'autre à faire.
+**Lâcher sur un espace vide** crée une combinaison, à cet endroit précis. Rien d'autre à faire.
 
 **Depuis la main**, c'est pareil : on tire une tuile, ou plusieurs après les avoir touchées. Une tuile posée pendant ce tour peut revenir en main de la même façon ; une tuile déjà sur la table avant le tour ne le peut pas.
 
 Le clavier et « toucher puis toucher la destination » restent possibles pour l'accessibilité, sans jamais être nécessaires.
+
+### Plateau libre
+
+Demande de l'utilisateur : « On peut les placer où on veut sur le plateau et on peut dézoomer et se balader sur le plateau. Ne pas être limité à toujours un truc linéaire. »
+
+- **Placement libre.** Le plateau est une surface en deux dimensions, plus grande que l'écran. Une combinaison reste exactement là où on la lâche. Aucun rangement automatique en lignes.
+- **Déplacer** une combinaison entière en la tirant par son bord, même sans rien jouer.
+- **Se promener** : glisser sur le fond vide, au doigt ou à la souris. Sur PC, aussi avec la molette et les flèches.
+- **Zoomer** : pincer à deux doigts, ou Ctrl + molette, centré sur les doigts ou le curseur. Double toucher sur le fond : voir tout le plateau.
+- **En tirant une tuile près d'un bord**, le plateau défile, pour la poser plus loin.
+- **Pas de chevauchement** : si l'on lâche trop près d'une combinaison sans se coller, la nouvelle s'écarte juste assez.
+- **Stabilité** : les places sont gardées d'un tour à l'autre et avec la sauvegarde. Le coup d'un bot ne bouge que les combinaisons qu'il modifie ; ses nouvelles combinaisons vont dans un espace vide proche, et la vue les montre si elles sont hors de l'écran.
+- **Repères** : un petit plan apparaît dès que des combinaisons sont hors de l'écran, avec un bouton « Tout voir ».
+- **Ranger** : un bouton facultatif aligne tout, si l'on veut de l'ordre. Il s'annule.
+
+Les places ne concernent que l'affichage : le moteur les ignore, et l'application les garde par `setId`, qui ne change pas quand une combinaison est modifiée.
 
 ### Conseils pendant la partie
 
