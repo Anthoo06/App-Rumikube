@@ -1,7 +1,7 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { getWasm, initCore } from './core';
 import { createMockEngine } from './mock';
-import { createAnalyzer } from './analyzer';
+import { createAnalyzer, createReviewer } from './analyzer';
 import { abortable, createWorkerPool, type Ask, type Transport } from './pool';
 import type { EngineApi, EngineInfo, EngineMove, LevelInfo, TileOdds } from './types';
 import { decodeResponse, encodeRequest } from './wasm';
@@ -24,7 +24,7 @@ export interface EngineOptions {
 }
 
 /**
- * Vrai moteur pour les bots, l'analyse et les probabilités. Bilan et exercices sont encore factices (A8 à A10).
+ * Vrai moteur pour les bots, l'analyse, le bilan et les probabilités. Les exercices sont encore factices (A9, A10).
  * Natif dans Tauri, WebAssembly dans un Worker sur le web, WebAssembly direct sous Node.
  */
 export async function createEngine({ mode = 'auto', wasmBytes }: EngineOptions = {}): Promise<EngineApi> {
@@ -39,6 +39,7 @@ export async function createEngine({ mode = 'auto', wasmBytes }: EngineOptions =
     botMove: (view, level, persona, seed, signal) =>
       ask('botMove', { view, level, persona, seed }, signal) as Promise<EngineMove>,
     analyze: createAnalyzer(transport),
+    reviewGame: createReviewer(transport),
     tileOdds: (view) => ask('tileOdds', { view }) as Promise<TileOdds[]>,
   };
 }

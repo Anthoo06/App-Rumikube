@@ -171,6 +171,14 @@ fn main() {
                 report("  plan_ahead inversé", duel(full, without(|t| t.plan_ahead ^= true), deals));
             }
         }
+        // Simulations contre le niveau 14 : `sim <distributions> [donnes]`.
+        (Some("sim"), Some(n), deals, _) => {
+            let base = Skill::of_level(14);
+            report(
+                &format!("{n} distributions contre niveau 14"),
+                duel(Skill { deals: n as u32, ..base }, base, deals.unwrap_or(20)),
+            );
+        }
         (Some("soak"), games, _, _) => soak(games.unwrap_or(1000)),
         _ => eprintln!(
             "usage : duel <niveau> <niveau> [donnes] | ladder [donnes] | taste [donnes] | soak [parties]"

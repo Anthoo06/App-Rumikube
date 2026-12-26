@@ -132,6 +132,11 @@ struct Node {
     choice: Choice,
 }
 
+impl Node {
+    const START: Node =
+        Node { key: 0, score: 0, previous: 0, choice: Choice { runs: 0, group: 0, jokers: 0 } };
+}
+
 #[derive(Clone, Copy, Default)]
 struct Choice {
     runs: u8,
@@ -164,16 +169,51 @@ impl Solver {
         Some(self.rebuild(problem, last))
     }
 
+    /// États explorés par le dernier appel : une mesure du travail qui ne dépend pas de la machine.
+    pub fn work(&self) -> u32 {
+        self.nodes.len() as u32
+    }
+
     /// Peut-on former des combinaisons avec exactement ces tuiles ?
     pub fn is_feasible(&mut self, tiles: &Counts) -> bool {
-        let problem = Problem {
+        self.exists(&Problem {
             required: *tiles,
             optional: Counts::EMPTY,
             weights: &[0; 53],
             min_points: 0,
             habits: None,
-        };
-        self.search(&problem).is_some()
+        })
+    }
+
+    /// Y a-t-il au moins une solution ? Cherche en profondeur et s'arrête à la première :
+    /// bien plus rapide que `best_score` sur une grande table.
+    pub fn exists(&mut self, problem: &Problem) -> bool {
+        const LAYER: u32 = 56;
+        let steps = steps(problem);
+        self.nodes.clear();
+        self.begin_layer();
+        // Tous les états vus restent dans `nodes`, avec leur couche dans la clé : un état revu a déjà échoué.
+        self.insert(Node::START);
+        let mut stack = vec![0u32];
+        while let Some(at) = stack.pop() {
+            let mut node = self.nodes[at as usize];
+            let layer = (node.key >> LAYER) as usize;
+            node.key &= (1 << LAYER) - 1;
+            if layer == steps.len() {
+                if is_complete(node.key, problem) {
+                    return true;
+                }
+                continue;
+            }
+            expand(at, node, &steps[layer], |next| {
+                let known = self.nodes.len();
+                self.insert(Node { key: next.key | (layer as u64 + 1) << LAYER, score: 0, ..next });
+                if self.nodes.len() > known {
+                    stack.push(known as u32);
+                }
+            });
+        }
+        false
     }
 
     /// Score de la meilleure solution, sans la reconstruire.
@@ -184,108 +224,31 @@ impl Solver {
     /// Rend l'indice du dernier nœud et le score.
     fn search(&mut self, problem: &Problem) -> Option<(u32, i32)> {
         assert!(problem.min_points < 64);
-        let (table_jokers, all_jokers) =
-            (problem.required.jokers(), problem.required.jokers() + problem.optional.jokers());
-        let optional = usable(&problem.required, &problem.optional);
-        let available = |kind: usize| problem.required.0[kind] + optional[kind];
+        let steps = steps(problem);
         self.nodes.clear();
-        self.nodes.push(Node { key: 0, score: 0, previous: 0, choice: Choice::default() });
+        self.nodes.push(Node::START);
         let mut layer = 0..1;
-        for number in 0..13 {
-            for color in 0..4 {
-                let start = self.nodes.len();
-                self.begin_layer();
-                let kind = color * 13 + number;
-                let required = problem.required.0[kind];
-                let step = Step {
-                    color: color as u32,
-                    number: number as u8 + 1,
-                    required,
-                    available: available(kind),
-                    after: [1, 2].map(|d| if number + d < 13 { Some(available(kind + d)) } else { None }),
-                    all_jokers,
-                    weight: problem.weights[kind],
-                    min_points: problem.min_points,
-                    kind,
-                    habits: problem.habits,
-                };
-                for i in layer {
-                    self.expand(i as u32, &step);
-                }
-                layer = start..self.nodes.len();
-                if layer.is_empty() {
-                    return None;
-                }
+        for step in &steps {
+            let start = self.nodes.len();
+            self.begin_layer();
+            for i in layer {
+                expand(i as u32, self.nodes[i], step, |node| self.insert(node));
+            }
+            layer = start..self.nodes.len();
+            if layer.is_empty() {
+                return None;
             }
         }
+        let table_jokers = problem.required.jokers();
         let joker_weight = problem.weights[52];
         layer
             .filter_map(|i| {
                 let Node { key, score, .. } = self.nodes[i];
                 let jokers = (key >> JOKERS & 3) as u8;
-                let unfinished = (0..4).any(|c| key >> (9 * c) & 0o77 != 0);
-                let points = (key >> POINTS & 63) as u8;
-                (!unfinished && jokers >= table_jokers && points >= problem.min_points)
+                is_complete(key, problem)
                     .then(|| (i as u32, score + joker_weight * i32::from(jokers - table_jokers)))
             })
             .max_by_key(|(i, score)| (*score, std::cmp::Reverse(*i)))
-    }
-
-    fn expand(&mut self, from: u32, step: &Step<'_>) {
-        let Node { key, score, .. } = self.nodes[from as usize];
-        let shift = 9 * step.color;
-        let runs = key >> shift & 0o777;
-        let [one, two, long] = [runs & 7, runs >> 3 & 7, runs >> 6 & 7].map(|n| n as u8);
-        let used = (key >> JOKERS & 3) as u8;
-        let points = (key >> POINTS & 63) as u8;
-        let (group_max, group_sum) = ((key >> GROUP_MAX & 3) as u8, (key >> GROUP_SUM) as u8);
-
-        // Les suites de longueur 1 et 2 doivent continuer.
-        let must = one + two;
-        let most = step.available + step.all_jokers - used;
-        for run in must..=most {
-            let extended = long.min(run - must);
-            let next_runs =
-                u64::from(run - must - extended) | u64::from(one) << 3 | u64::from(two + extended) << 6;
-            for group in 0..=(most - run).min(3) {
-                let tokens = run + group;
-                if tokens < step.required {
-                    continue;
-                }
-                // Les suites à prolonger doivent pouvoir l'être aux deux nombres suivants.
-                let spare = step.all_jokers - used - tokens.saturating_sub(step.available);
-                let room = |after: Option<u8>| after.map_or(0, |n| n + spare);
-                let (new, second) = (run - must - extended, one);
-                if new + second > room(step.after[0]) || new > room(step.after[1]) {
-                    continue;
-                }
-                let (max, sum) = (group_max.max(group), group_sum + group);
-                if step.color == 3 && !groups_fit(max, sum) {
-                    continue;
-                }
-                let (max, sum) = if step.color == 3 { (0, 0) } else { (max, sum) };
-                let fewest = tokens.saturating_sub(step.available);
-                for jokers in fewest..=(tokens - step.required).min(step.all_jokers - used) {
-                    let played = i32::from(tokens - jokers - step.required);
-                    let points = if step.min_points > 0 {
-                        (u32::from(points) + u32::from(tokens) * u32::from(step.number))
-                            .min(u32::from(step.min_points))
-                    } else {
-                        0
-                    };
-                    let key = (key & RUNS_MASK & !(0o777 << shift))
-                        | next_runs << shift
-                        | u64::from(used + jokers) << JOKERS
-                        | u64::from(points) << POINTS
-                        | u64::from(max) << GROUP_MAX
-                        | u64::from(sum) << GROUP_SUM;
-                    let choice = Choice { runs: run, group, jokers };
-                    let bonus = step.habits.map_or(0, |h| h.bonus(step.kind, choice, must + extended));
-                    let score = score + played * step.weight + bonus;
-                    self.insert(Node { key, score, previous: from, choice });
-                }
-            }
-        }
     }
 
     fn begin_layer(&mut self) {
@@ -392,6 +355,95 @@ impl Solver {
     }
 }
 
+/// Les 52 étapes : pour chaque nombre, chaque couleur.
+fn steps<'a>(problem: &Problem<'a>) -> [Step<'a>; 52] {
+    assert!(problem.min_points < 64);
+    let optional = usable(&problem.required, &problem.optional);
+    let available = |kind: usize| problem.required.0[kind] + optional[kind];
+    let all_jokers = problem.required.jokers() + problem.optional.jokers();
+    std::array::from_fn(|i| {
+        let (number, color) = (i / 4, i % 4);
+        let kind = color * 13 + number;
+        Step {
+            color: color as u32,
+            number: number as u8 + 1,
+            required: problem.required.0[kind],
+            available: available(kind),
+            after: [1, 2].map(|d| if number + d < 13 { Some(available(kind + d)) } else { None }),
+            all_jokers,
+            weight: problem.weights[kind],
+            min_points: problem.min_points,
+            kind,
+            habits: problem.habits,
+        }
+    })
+}
+
+/// Après la dernière étape : aucune suite trop courte, jokers de la table placés, assez de points.
+fn is_complete(key: Key, problem: &Problem) -> bool {
+    let unfinished = (0..4).any(|c| key >> (9 * c) & 0o77 != 0);
+    let points = (key >> POINTS & 63) as u8;
+    !unfinished && (key >> JOKERS & 3) as u8 >= problem.required.jokers() && points >= problem.min_points
+}
+
+/// Émet tous les états suivants. `from` est l'indice de `node`.
+fn expand(from: u32, node: Node, step: &Step<'_>, mut emit: impl FnMut(Node)) {
+    let Node { key, score, .. } = node;
+    let shift = 9 * step.color;
+    let runs = key >> shift & 0o777;
+    let [one, two, long] = [runs & 7, runs >> 3 & 7, runs >> 6 & 7].map(|n| n as u8);
+    let used = (key >> JOKERS & 3) as u8;
+    let points = (key >> POINTS & 63) as u8;
+    let (group_max, group_sum) = ((key >> GROUP_MAX & 3) as u8, (key >> GROUP_SUM) as u8);
+
+    // Les suites de longueur 1 et 2 doivent continuer.
+    let must = one + two;
+    let most = step.available + step.all_jokers - used;
+    for run in must..=most {
+        let extended = long.min(run - must);
+        let next_runs =
+            u64::from(run - must - extended) | u64::from(one) << 3 | u64::from(two + extended) << 6;
+        for group in 0..=(most - run).min(3) {
+            let tokens = run + group;
+            if tokens < step.required {
+                continue;
+            }
+            // Les suites à prolonger doivent pouvoir l'être aux deux nombres suivants.
+            let spare = step.all_jokers - used - tokens.saturating_sub(step.available);
+            let room = |after: Option<u8>| after.map_or(0, |n| n + spare);
+            let (new, second) = (run - must - extended, one);
+            if new + second > room(step.after[0]) || new > room(step.after[1]) {
+                continue;
+            }
+            let (max, sum) = (group_max.max(group), group_sum + group);
+            if step.color == 3 && !groups_fit(max, sum) {
+                continue;
+            }
+            let (max, sum) = if step.color == 3 { (0, 0) } else { (max, sum) };
+            let fewest = tokens.saturating_sub(step.available);
+            for jokers in fewest..=(tokens - step.required).min(step.all_jokers - used) {
+                let played = i32::from(tokens - jokers - step.required);
+                let points = if step.min_points > 0 {
+                    (u32::from(points) + u32::from(tokens) * u32::from(step.number))
+                        .min(u32::from(step.min_points))
+                } else {
+                    0
+                };
+                let key = (key & RUNS_MASK & !(0o777 << shift))
+                    | next_runs << shift
+                    | u64::from(used + jokers) << JOKERS
+                    | u64::from(points) << POINTS
+                    | u64::from(max) << GROUP_MAX
+                    | u64::from(sum) << GROUP_SUM;
+                let choice = Choice { runs: run, group, jokers };
+                let bonus = step.habits.map_or(0, |h| h.bonus(step.kind, choice, must + extended));
+                let score = score + played * step.weight + bonus;
+                emit(Node { key, score, previous: from, choice });
+            }
+        }
+    }
+}
+
 struct Step<'a> {
     kind: usize,
     habits: Option<&'a Habits>,
@@ -407,7 +459,7 @@ struct Step<'a> {
 }
 
 /// Retire les tuiles facultatives qui n'entrent dans aucune combinaison, même avec toutes les autres.
-fn usable(required: &Counts, optional: &Counts) -> [u8; 53] {
+pub(crate) fn usable(required: &Counts, optional: &Counts) -> [u8; 53] {
     let jokers = i32::from(required.jokers() + optional.jokers());
     let mut left = optional.0;
     let here = |left: &[u8; 53], color: usize, number: i32| {

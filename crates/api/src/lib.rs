@@ -2,7 +2,9 @@
 //! Le natif (Tauri) et le WebAssembly appellent la même fonction `call`.
 
 use rumikube_core::*;
-use rumikube_engine::{Analysis, AnalysisInput, Solver, best_play, bot_move, levels, tile_odds};
+use rumikube_engine::{
+    Analysis, AnalysisInput, Depth, Review, Solver, best_play, bot_move, levels, tile_odds,
+};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -66,7 +68,17 @@ enum Request {
         chunks: u32,
         threads: Option<usize>,
     },
-    AnalysisStop {
+    ReviewStart {
+        record: GameRecord,
+        players: Vec<PlayerIndex>,
+        depth: String,
+    },
+    /// Analyse une action de plus. Rend le bilan à la fin, et le travail est alors terminé.
+    ReviewStep {
+        id: u32,
+    },
+    /// Oublie une analyse ou un bilan.
+    StopJob {
         id: u32,
     },
     BotMove {
@@ -83,13 +95,27 @@ enum Request {
     },
 }
 
-/// Analyses en cours. Une étape retire la sienne pendant le calcul, pour ne pas bloquer les autres.
-static ANALYSES: Mutex<(u32, Option<HashMap<u32, Analysis>>)> = Mutex::new((0, None));
+/// Travaux longs, avancés étape par étape.
+enum Job {
+    Analysis(Box<Analysis>),
+    Review(Box<Review>),
+}
 
-fn analyses<T>(use_them: impl FnOnce(&mut u32, &mut HashMap<u32, Analysis>) -> T) -> T {
-    let mut guard = ANALYSES.lock().unwrap_or_else(|e| e.into_inner());
+/// Une étape retire le sien pendant le calcul, pour ne pas bloquer les autres.
+static JOBS: Mutex<(u32, Option<HashMap<u32, Job>>)> = Mutex::new((0, None));
+
+fn jobs<T>(use_them: impl FnOnce(&mut u32, &mut HashMap<u32, Job>) -> T) -> T {
+    let mut guard = JOBS.lock().unwrap_or_else(|e| e.into_inner());
     let (last, running) = &mut *guard;
     use_them(last, running.get_or_insert_default())
+}
+
+fn start(job: Job) -> u32 {
+    jobs(|last, running| {
+        *last += 1;
+        running.insert(*last, job);
+        *last
+    })
 }
 
 /// Réponse : `{"ok": valeur}` ou `{"error": "message"}`. Ne panique pas sur une requête invalide.
@@ -133,22 +159,34 @@ fn handle(request: Request) -> Result<Value, String> {
             json!(tile_odds(&mut Solver::new(), &view)?)
         }
         Request::AnalysisStart { input, lines, include } => {
-            let analysis = Analysis::new(&input, lines, &include, 1)?;
-            json!(analyses(|last, running| {
-                *last += 1;
-                running.insert(*last, analysis);
-                *last
-            }))
+            json!(start(Job::Analysis(Box::new(Analysis::new(&input, lines, &include, 1)?))))
         }
         Request::AnalysisStep { id, chunks, threads } => {
-            let mut analysis = analyses(|_, running| running.remove(&id)).ok_or("analyse inconnue")?;
-            let cores = || std::thread::available_parallelism().map_or(1, |n| n.get());
+            let Some(Job::Analysis(mut analysis)) = jobs(|_, running| running.remove(&id)) else {
+                return Err("analyse inconnue".into());
+            };
             analysis.run(chunks, threads.unwrap_or_else(cores));
             let update = analysis.update();
-            analyses(|_, running| running.insert(id, analysis));
+            jobs(|_, running| running.insert(id, Job::Analysis(analysis)));
             json!(update)
         }
-        Request::AnalysisStop { id } => json!(analyses(|_, running| running.remove(&id)).is_some()),
+        Request::ReviewStart { record, players, depth } => {
+            let depth = if depth == "deep" { Depth::Deep } else { Depth::Quick };
+            json!(start(Job::Review(Box::new(Review::new(record, players, depth)?))))
+        }
+        Request::ReviewStep { id } => {
+            let Some(Job::Review(mut review)) = jobs(|_, running| running.remove(&id)) else {
+                return Err("bilan inconnu".into());
+            };
+            review.step(cores())?;
+            if review.done() {
+                return Ok(json!({ "progress": 1, "review": review.finish() }));
+            }
+            let progress = review.progress();
+            jobs(|_, running| running.insert(id, Job::Review(review)));
+            json!({ "progress": progress })
+        }
+        Request::StopJob { id } => json!(jobs(|_, running| running.remove(&id)).is_some()),
         Request::BestPlay { view } => {
             check_view(&view)?;
             json!(best_play(&mut Solver::new(), &view))
@@ -161,6 +199,10 @@ fn handle(request: Request) -> Result<Value, String> {
             json!(game_from_position(&position, seats, config, &seed)?)
         }
     })
+}
+
+fn cores() -> usize {
+    std::thread::available_parallelism().map_or(1, |n| n.get())
 }
 
 /// Une vue abîmée doit donner une erreur, pas un arrêt du moteur.

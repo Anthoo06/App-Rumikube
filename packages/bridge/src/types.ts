@@ -191,7 +191,7 @@ export interface GameReview {
   turns: ReviewedTurn[];
   accuracy: number[];           // 0 à 100 par joueur
   winRateCurve: number[][];     // [action][joueur]
-  luck: number[];               // écart dû aux tuiles piochées, par joueur
+  luck: number[];               // par joueur, -1 à 1 : part de pioches utiles, moins celle attendue au hasard
 }
 
 export type PuzzleKind =
