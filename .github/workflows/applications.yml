@@ -63,6 +63,7 @@ jobs:
         run: |
           export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
           npx tauri android init --ci
+          python3 scripts/prepare-android.py
           npx tauri icon src-tauri/icons/source.svg
           npx tauri android build --apk --target aarch64 x86_64
       # Android n'accepte une mise à jour que si la clé est la même. Sans le secret, la clé est jetable :
@@ -84,6 +85,9 @@ jobs:
           "$tools/zipalign" -p 4 "$apk" aligned.apk
           "$tools/apksigner" sign --ks "$RUNNER_TEMP/cle.jks" --ks-pass env:PASSWORD --out rumikube.apk aligned.apk
           rm "$RUNNER_TEMP/cle.jks"
+          if "$tools/aapt2" dump xmltree --file AndroidManifest.xml rumikube.apk | grep EmojiCompat; then
+            echo "::error::La police d'emojis de Google est encore liée."; exit 1
+          fi
           ls -l rumikube.apk
       - uses: actions/upload-artifact@v4
         with: { name: rumikube-android, path: rumikube.apk, if-no-files-found: error }

@@ -37,6 +37,9 @@ def wait_for(what: str, found, seconds: int = 90):
         if result := found(nodes):
             print(f"✓ {what}", flush=True)
             return result
+        # L'émulateur vient de démarrer et rame : Android demande s'il faut attendre l'application.
+        if wait := button("Wait|Attendre")(nodes):
+            tap(wait)
         time.sleep(1.5)
     print("Dernier écran :\n" + "\n".join(filter(None, map(name_of, read_screen()))))
     # Si l'application s'est fermée, Android en garde la raison.
