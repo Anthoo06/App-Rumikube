@@ -1,10 +1,11 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
+import { offline } from './offline';
 
 export default defineConfig({
   // Chemins relatifs : la même version marche dans Tauri et sur le web, même dans un sous-dossier.
   base: './',
-  plugins: [react()],
+  plugins: [react(), offline()],
   build: { target: 'es2022' },
   worker: { format: 'es' },
   // Vite déplacerait le code sans le .wasm qui l'accompagne.
