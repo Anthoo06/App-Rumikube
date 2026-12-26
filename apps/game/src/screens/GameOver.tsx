@@ -1,13 +1,19 @@
+import type { CSSProperties } from 'react';
 import { kindOf } from '@rumikube/bridge';
 import { useCurrentGame } from '../game/current';
 import { ME, isMatchOver, totals, winnersOf } from '../game/match';
 import type { SessionView } from '../game/session';
 import { hrefOf } from '../router';
 import { sortRack } from '../table/turn';
+import { Avatar, faceOfPlayer } from '../ui/Avatar';
 import { signed } from '../ui/signed';
 import { Tile } from '../ui/Tile';
 import { useText } from '../useText';
 import './GameOver.css';
+
+const CONFETTI = Array.from({ length: 24 }, (_, i): CSSProperties => ({
+  left: `${(i * 37) % 100}%`, animationDelay: `${(i * 0.17) % 1.6}s`, animationDuration: `${2.6 + (i % 5) * 0.4}s`,
+}));
 
 export function GameOver({ view: { match, state } }: { view: SessionView }) {
   const text = useText();
@@ -27,11 +33,14 @@ export function GameOver({ view: { match, state } }: { view: SessionView }) {
 
   return (
     <main className="page game-over">
+      {winners.includes(ME) ? <div className="confetti" aria-hidden="true">{CONFETTI.map((style, i) => <i key={i} style={style} />)}</div> : null}
+      <div className="winners">{winners.map((i) => <Avatar key={i} face={faceOfPlayer(state.seats[i]!)} crowned />)}</div>
       <h1 tabIndex={-1}>{title}</h1>
       <p>{text(`over.reason.${result.reason}`)}</p>
       <ol>
         {players.map(({ seat, i }) => (
           <li key={i} value={result.ranks[i]}>
+            <Avatar face={faceOfPlayer(seat)} />
             <b>{seat.name}</b>
             <span>{text('over.points', { points: signed(result.points[i]!) })}</span>
             {hasTotal ? <span>{text('over.total', { points: signed(total[i]!) })}</span> : null}

@@ -75,7 +75,6 @@ export const en: Record<TextKey, string> = {
 
   'new.title': 'New game',
   'new.opponents': 'Opponents',
-  'new.opponent': 'Opponent {n}',
   'new.level': 'Level {level}: {name}',
   'new.persona': 'Personality',
   'new.options': 'Rules',

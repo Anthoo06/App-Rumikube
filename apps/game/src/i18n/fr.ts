@@ -73,7 +73,6 @@ export const fr = {
 
   'new.title': 'Nouvelle partie',
   'new.opponents': 'Adversaires',
-  'new.opponent': 'Adversaire {n}',
   'new.level': 'Niveau {level} : {name}',
   'new.persona': 'Caractère',
   'new.options': 'Règles',

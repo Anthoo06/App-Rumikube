@@ -91,6 +91,11 @@ export function measureTiles(root: Element): Map<TileId, Box> {
 
 const GAP = 2;
 
+/** Termine les déplacements en cours, pour mesurer les vraies places. Les animations du CSS peuvent être sans fin. */
+export function finishMoves(root: HTMLElement): void {
+  for (const animation of root.getAnimations({ subtree: true })) if (!(animation instanceof CSSAnimation)) animation.finish();
+}
+
 export function useDrag(options: DragOptions) {
   const latest = useRef(options);
   latest.current = options;
@@ -210,7 +215,7 @@ export function useDrag(options: DragOptions) {
       const { tiles, apart = false } = lifted;
 
       // Des tuiles peuvent encore glisser vers leur place : mesurer l'arrivée.
-      for (const animation of root.getAnimations({ subtree: true })) animation.finish();
+      finishMoves(root);
       const boxes = measureTiles(root);
       const reference = boxes.get(s.grab.tile ?? tiles[0]!)!;
       const width = reference.right - reference.left;

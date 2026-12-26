@@ -1,3 +1,13 @@
+.game-over .winners { display: flex; gap: 12px; }
+.game-over .winners .avatar { width: 128px; height: 128px; animation: win 1.8s ease-in-out infinite; }
+@keyframes win { 50% { transform: translateY(-7px); } }
+.game-over li .avatar { align-self: center; width: 40px; height: 40px; background: var(--page); }
+.confetti { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+.confetti i { position: absolute; top: -20px; width: 10px; height: 15px; border-radius: 2px; background: #d3183f; animation: fall linear 3 backwards; opacity: 0; }
+.confetti i:nth-child(4n) { background: #1559d6; }
+.confetti i:nth-child(4n + 1) { background: #ff9417; }
+.confetti i:nth-child(4n + 2) { background: #7b3fd1; }
+@keyframes fall { 0% { opacity: 1; transform: none; } 90% { opacity: 1; } 100% { opacity: 0; transform: translateY(105vh) rotate(620deg); } }
 .game-over ol { display: grid; gap: 10px; width: 100%; margin: 0; padding: 0; list-style: none; }
 .game-over li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding: 14px 16px; border-radius: 14px; background: var(--surface); }
 .game-over li b { flex: 1; font-size: 20px; }

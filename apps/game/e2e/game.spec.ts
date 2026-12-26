@@ -36,6 +36,8 @@ for (const bots of [1, 2, 3]) {
     await expect(over).toBeVisible();
     await expect(over).toBeFocused();
     await expect(page.getByRole('listitem')).toHaveCount(bots + 1);
+    await expect(page.locator('li .avatar')).toHaveCount(bots + 1);
+    await expect(page.locator('.winners .avatar').first()).toBeVisible();
     await page.getByRole('button', { name: 'Rejouer' }).click();
     await myTurn(page);
     await expect(rack(page)).toHaveCount(14);
@@ -107,4 +109,32 @@ test('les choix de la nouvelle partie sont retenus', async ({ page }) => {
   await expect(page.getByRole('slider')).toHaveCount(3);
   await expect(page.getByRole('slider').first()).toHaveValue('20');
   await expect(page.getByLabel('Caractère').first()).toHaveValue('hoarder');
+});
+
+test('les tuiles sont distribuées une par une, et ma main se range pendant le tour d’un bot', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('rumikube.settings', '{"botSpeed":"slow"}');
+    const dealt = new Set<Element>();
+    const { animate } = Element.prototype;
+    Element.prototype.animate = function (...args) {
+      if (this.closest('.rack')) dealt.add(this);
+      document.documentElement.dataset.dealt = String(dealt.size);
+      return animate.apply(this, args);
+    };
+  });
+  await startGame(page, 1);
+  await expect(page.locator('html')).toHaveAttribute('data-dealt', '14');
+  await myTurn(page);
+  await page.getByRole('button', { name: 'Piocher' }).click();
+  await expect(page.locator('.players [data-active]')).toHaveCount(1);
+  // La tuile piochée et le rangement glissent encore un instant.
+  await page.waitForFunction(() => document.querySelector('.rack')!.getAnimations({ subtree: true }).length === 0);
+  const names = () => rack(page).evaluateAll((all) => all.map((tile) => (tile as HTMLElement).dataset.tile));
+  const before = await names();
+  const [from, to] = [(await rack(page).first().boundingBox())!, (await rack(page).nth(3).boundingBox())!];
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x + to.width * 0.9, to.y + to.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(names).not.toEqual(before);
 });
