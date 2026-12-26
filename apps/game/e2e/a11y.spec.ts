@@ -12,6 +12,8 @@ async function problems(page: Page) {
 for (const theme of ['cafe', 'bonbon', 'papier']) {
   test(`aucun défaut d’accessibilité connu, thème ${theme}`, async ({ page }) => {
     test.setTimeout(90_000);
+    // Aucun essai ne doit joindre les vrais relais.
+    await page.routeWebSocket(/mqtt/, () => {});
     await page.addInitScript((name) => localStorage.setItem('rumikube.settings', JSON.stringify({ theme: name, motion: 'reduced' })), theme);
     const found: Record<string, string[]> = {};
     for (const screen of SCREENS) {

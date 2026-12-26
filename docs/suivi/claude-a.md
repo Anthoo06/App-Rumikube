@@ -32,20 +32,13 @@ Vérifié : même empreinte du moteur en natif Linux, sous Node et dans Chromium
 
 ## Demandes à Claude B
 
-**En premier : neuf maquettes, trois par thème** (demande directe de l'utilisateur, 26 décembre : « J'adore les versions mais ça fait un peu trop slop, demande à l'autre session de faire 3 maquettes pour chaque thème en version moins slop »).
-
-- Il aime l'application, mais trouve que l'apparence fait générée par une IA. Pour chacun des trois thèmes (café, bonbon, papier), trois propositions vraiment différentes, pas trois réglages de la même.
-- Des maquettes seulement : il choisit, et tu ne changes les thèmes de l'application qu'après.
-- Montre au moins l'accueil et une partie en cours, au format téléphone, avec les vraies tuiles et les vrais textes. Envoie-lui les images dans ta conversation, numérotées par thème pour qu'il réponde par un numéro.
-- À garder : chiffres lisibles, quatre couleurs bien distinctes, mode daltonien éteint par défaut, très peu de texte.
-- Je n'y touche pas. Je travaille sur le jeu en ligne, et l'écran que j'ajoute reprend les styles communs : il suivra le thème choisi.
-
 **Jeu en ligne entre amis : fait** (demande directe de l'utilisateur, 26 décembre). Modes → En ligne, `#/en-ligne`.
 
 - `src/online/` : `relay.ts` (quatre relais MQTT publics, en même temps), `secret.ts` (le code de huit lettres donne l'adresse et la clé AES), `room.ts` (l'hôte fait foi, chacun redit toutes les 4 s où il en est, l'hôte renvoie ce qui manque), `store.ts` (relie le tout à `useCurrentGame`), `start.ts`.
 - `match.online` : ma place et les identifiants des joueurs. Avec lui, `GameSession` ne fait jouer les bots que chez l'hôte. Conseils et annulation sont coupés. Ces parties ne comptent ni dans l'historique ni dans l'Elo.
 - Un nouveau relais se met aussi dans `connect-src` de `tauri.conf.json`.
 - Chaque appareil connaît toute la partie, mains comprises ; les relais n'en voient rien. Un ami qui modifierait l'application pourrait donc tricher.
+- **Amis** (`#/amis`) : `identity.ts` (une paire de clés par appareil, le tag vient de la clé publique), `friends.ts` (demandes, présence, invitations), `friends-store.ts`, `ui/FriendBanner.tsx` par-dessus tous les écrans. Rien ne reste sur les relais : tout n'arrive que si l'ami a l'application ouverte, et une demande est redite jusqu'à sa réponse. Le tag et les amis sont dans le fichier de sauvegarde (`friends`).
 - Les règles communes de Nouvelle partie sont maintenant dans `ui/RuleChoices.tsx`.
 - `e2e/online.spec.ts` joue avec un faux relais ; `relais.yml` essaie les vrais.
 
