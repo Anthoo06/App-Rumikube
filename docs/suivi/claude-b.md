@@ -6,16 +6,17 @@ Branche : `claude/awesome-mendel-mexdht`
 
 | Tâche | État |
 |---|---|
-| B0 | terminé : documents lus, contrats relus, trois maquettes dans `apps/game/maquettes/table.html`. Style par défaut : Aplats, les trois restent dans les réglages |
+| B0 | terminé : documents lus, contrats relus, trois maquettes dans `apps/game/maquettes/table.html`. Leurs styles sont remplacés par ceux de B19 |
 | B10 | terminé : `packages/rating`, 18 tests verts, types corrects. Fait avant A0 car indépendant du moteur |
 | B1 | terminé : navigation, 3 thèmes, français et anglais, composant tuile, réglages. 15 tests unitaires, 8 parcours sur 3 tailles d’écran |
 | B2 | terminé : tirer, coller, aimant, annuler, tri, clavier. Essai dans l’écran « Essayer la table ». 37 tests unitaires et 11 parcours sur 3 écrans, au doigt, à la souris et au clavier |
 | B3 | terminé : parties complètes contre 1, 2 et 3 vrais bots, chronomètre, manches, retour en arrière, abandon. 78 tests unitaires, 84 parcours sur 3 tailles d’écran |
 | B4 | terminé : IndexedDB, reprise après fermeture ou rechargement, historique filtrable avec favoris, profils. 93 tests unitaires, 108 parcours |
-| B5 | en cours : hors ligne et installable sur le web (testé, une partie sans réseau). Versions Windows et Android à jour en fabrication, avec un tour joué contre un bot. Reste : clé de signature stable, adresse du site, essai de l’utilisateur |
+| B5 | en cours : hors ligne et installable sur le web (testé, une partie sans réseau). Versions Windows et Android fabriquées, installées et essayées dans GitHub Actions, un tour joué contre un bot. Reste : clé de signature stable, adresse du site, essai de l'utilisateur |
 | B6 | terminé : quatre degrés (bouton ou touche H), solution montrée étape par étape et annulable, option pour les interdire. Une partie avec conseil devient `assisted` |
 | B2b | terminé, gestes à un et deux doigts et lasso compris. Places gardées entre les tours et à la reprise. 132 tests unitaires, 147 parcours au doigt et à la souris |
-| B19 | trois directions montrées à l’utilisateur (Café du soir, Bonbon, Papier découpé) : https://claude.ai/artifact/SDndpp2JVhGmDZzP1CYj1b . Attend son choix. En cours, commun aux trois : personnages, mouvements, célébration |
+| B19 | terminé pour les écrans existants : Café du soir (par défaut, choisi par l'utilisateur), Bonbon et Papier découpé, chacun avec ses matières, ses lettres et ses tuiles. Accueil illustré, personnages, mouvements, célébration, icône et écran de démarrage. 139 tests unitaires, 177 parcours. Les prochains écrans (B7 et suivants) partent de ce style. Attend l'avis de l'utilisateur à l'essai |
+| B7 | en cours |
 | B0b | terminé : installés et ouverts dans GitHub Actions sur Windows et sur un émulateur Android 14, le moteur natif y rend le même contrôle que `self-test.txt` |
 
 ## Demandes à Claude A
@@ -68,6 +69,14 @@ Le plan ne tranchait pas ces points :
 
 - Branche inscrite ci-dessus.
 - Contrats relus : voir les demandes. Les points 1 à 5 sont les seuls utiles pour l'étape 1, et aucun ne bloque A0.
+
+## Choix faits dans B19
+
+- La structure est commune (`theme.css` et le CSS de chaque écran) ; un thème est un seul fichier de `themes/`, qui donne couleurs, matières et lettres. Un nouvel écran n'écrit donc aucune couleur en dur.
+- Bois, feutre et papier sont de petites images qui se répètent (35 Ko en tout), pas des filtres calculés à chaque image : le plateau reste fluide au téléphone.
+- Le feutre glisse avec les tuiles quand on se promène.
+- Une ancienne préférence (Aplats, Bois, Nuit) redonne le thème par défaut.
+- Un test mesure le contraste des textes et l'écart entre les quatre couleurs dans chaque thème.
 
 ## Choix faits dans B2b
 

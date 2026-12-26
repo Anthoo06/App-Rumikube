@@ -1,0 +1,37 @@
+/* Papier découpé : des feuilles superposées et leurs ombres. */
+:root[data-theme='papier'] {
+  color-scheme: light;
+  --font: 'Outfit', Arial, sans-serif;
+  --display: 'Dela Gothic One', Impact, sans-serif; --display-weight: 400;
+  --radius: 5px;
+  --page: #f5bd87; --ink: #0c3b3a; --select: #0c3b3a; --wrong: #8f1310; --wrong-ink: #fff6e4;
+  --title: #b9281b; --title-shadow: 1px 3px 2px #46140a59;
+  --page-bg: url('../assets/paper.webp');
+  --card-bg: #fff1d8; --card-ink: #0c3b3a; --card-shadow: 1px 4px 6px #46140a66;
+  --go-bg: #c22e20; --go-ink: #fff6e4; --go-shadow: 1px 4px 6px #46140a80;
+  --btn-bg: #fff1d8; --btn-ink: #0c3b3a; --btn-shadow: 1px 4px 6px #46140a66;
+  --field-bg: #fffaf0; --field-ink: #0c3b3a; --line: #1f7f7a;
+  --bar-bg: #0f4c4a; --bar-ink: #fff1d8; --bar-shadow: 0 4px 7px #46140a80;
+  --board: #f5bd87; --board-texture: url('../assets/paper.webp'); --board-ink: #0c3b3a;
+  --board-light: none; --board-shadow: inset 0 3px 7px #46140a80;
+  --set-bg: #fff1d899; --set-line: #a8542e;
+  --rack-shadow: 0 -4px 7px #46140a80; --ledge: none;
+  --coin-bg: #fff1d8; --coin-radius: 50%; --coin-shadow: 0 3px 4px #1e0a0580;
+  --badge-bg: #c22e20; --badge-ink: #fff6e4; --badge-shadow: 0 2px 3px #1e0a0580;
+  --ghost: drop-shadow(2px 14px 8px #46140a73);
+}
+
+[data-tiles='paper'] .tile {
+  --tile-font: 'Dela Gothic One', Impact, sans-serif;
+  --tile-text: 0.52;
+  --tile-radius: 0.07;
+  --tile-face: var(--sheet);
+  --tile-shadow: inset 0 0 0 calc(var(--width) * 0.075) #fff6e4, calc(var(--width) * 0.03) calc(var(--width) * 0.08) calc(var(--width) * 0.1) #32100599;
+  --tile-engrave: drop-shadow(1px 2px 1px #0006);
+  --tile-K: #fff6e4; --tile-R: #fff6e4; --tile-B: #fff6e4; --tile-O: #fff6e4; --tile-J: #fff6e4;
+}
+[data-tiles='paper'] .tile-K { --sheet: #22262e; }
+[data-tiles='paper'] .tile-R { --sheet: #c41f34; }
+[data-tiles='paper'] .tile-B { --sheet: #1f5fc4; }
+[data-tiles='paper'] .tile-O { --sheet: #cc6d00; }
+[data-tiles='paper'] .tile-J { --sheet: #7c3a94; }

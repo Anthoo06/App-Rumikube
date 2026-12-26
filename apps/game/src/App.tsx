@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useRoute, type Route } from './router';
 import { GameScreen } from './screens/GameScreen';
 import { History } from './screens/History';
@@ -14,18 +14,11 @@ const SCREENS: Record<Route, () => React.JSX.Element | null> = {
   home: Home, new: NewGame, game: GameScreen, table: PracticeTable, history: History, profiles: Profiles, settings: SettingsScreen,
 };
 
-const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
-const subscribeDark = (onChange: () => void) => {
-  darkQuery.addEventListener('change', onChange);
-  return () => darkQuery.removeEventListener('change', onChange);
-};
-
 /** Reporte les réglages sur la page : le CSS s'appuie sur ces attributs. */
 function usePageAttributes() {
   const settings = useSettings();
   const language = useLanguage();
-  const deviceIsDark = useSyncExternalStore(subscribeDark, () => darkQuery.matches);
-  const { theme, tiles } = appearanceOf(settings, deviceIsDark);
+  const { theme, tiles } = appearanceOf(settings);
 
   useLayoutEffect(() => {
     const root = document.documentElement;

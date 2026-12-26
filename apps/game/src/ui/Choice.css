@@ -1,7 +1,7 @@
-.choice { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
-.choice legend { padding: 0 0 8px; font-weight: 700; }
+.choice { display: flex; flex-wrap: wrap; gap: 10px 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.choice legend { padding: 0 0 8px; font-size: 18px; font-weight: 700; }
 .choice label { position: relative; }
 .choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.choice span { display: grid; place-items: center; min-height: 44px; padding: 6px 16px; border: 2px solid var(--ink); border-radius: 10px; }
-.choice input:checked + span { background: var(--ink); color: var(--page); }
-.choice input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 3px; }
+.choice span { display: grid; place-items: center; min-width: 48px; min-height: 46px; padding: 6px 16px; border-radius: var(--radius); background: var(--btn-bg); color: var(--btn-ink); box-shadow: var(--btn-shadow); }
+.choice input:checked + span { background: var(--go-bg); color: var(--go-ink); box-shadow: var(--go-shadow); font-weight: 700; }
+.choice input:focus-visible + span { outline: 3px solid var(--select); outline-offset: 3px; }

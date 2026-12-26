@@ -42,7 +42,7 @@ export function Profiles() {
             onChange={(id) => change(() => storage.selectProfile(id))}
           />
           <ActiveProfile key={active.id} profile={active} isLast={profiles.length === 1} onDelete={() => change(() => storage.deleteProfile(active.id))} />
-          <form onSubmit={onAdd}>
+          <form className="card" onSubmit={onAdd}>
             <label htmlFor="new-name">{text('profiles.new')}</label>
             <input id="new-name" type="text" maxLength={MAX_NAME} autoComplete="off" value={newName} onChange={(event) => setNewName(event.target.value)} />
             <button type="submit" className="button">{text('profiles.add')}</button>
@@ -58,7 +58,7 @@ function ActiveProfile({ profile, isLast, onDelete }: { profile: Profile; isLast
   const [name, setName] = useState(profile.name);
   const [isDeleting, setDeleting] = useState(false);
   return (
-    <section>
+    <section className="card">
       <label htmlFor="name">{text('profiles.name')}</label>
       <input id="name" type="text" maxLength={MAX_NAME} autoComplete="off" value={name} onChange={(event) => {
         setName(event.target.value);

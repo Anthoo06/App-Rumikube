@@ -15,7 +15,7 @@ import {
   beginTurn, canMove, change, isPlaced, nextTurn, problemOf, rackOf, redo, reset, sortRack, undo,
   type SortMode, type Turn, type TurnStart,
 } from './turn';
-import { WORLD_TILE, useCamera } from './useCamera';
+import { WORLD_TILE, useCamera, type CameraControl } from './useCamera';
 import type { Grab } from './grab';
 import { boxOf, finishMoves, measureTiles, useDrag, type Lifted, type Snapshot } from './useDrag';
 import { useFit } from './useFit';
@@ -418,19 +418,26 @@ export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poo
     <section ref={root} className="game" data-waiting={!isMyTurn || undefined} data-dragging={held !== null || undefined}>
       <header className="players">
         {menu}
-        {opponents.map((player) => (
-          <span key={player.name} className="player" data-active={player.active || undefined}>
-            <Avatar face={faceOfPlayer({ kind: 'bot', name: player.name })} />
-            <b>{player.name}</b>{player.level === undefined ? null : ` ${text('table.level', { level: player.level })}`} <b className="count">{player.tiles}</b>
-          </span>
-        ))}
-        <span>{text('table.pool')} <b>{poolCount}</b></span>
-        {lastTiles.length > 0 ? <span className="last-move">{text('table.lastMove')}</span> : null}
+        <div className="seats">
+          {opponents.map((player) => (
+            <span key={player.name} className="player" data-active={player.active || undefined}>
+              <span className="coin">
+                <Avatar face={faceOfPlayer({ kind: 'bot', name: player.name })} />
+                <b className="count">{player.tiles}</b>
+              </span>{' '}
+              <span className="who">
+                <b>{player.name}</b>{player.level === undefined ? null : <small>{text('table.level', { level: player.level })}</small>}
+              </span>
+            </span>
+          ))}
+        </div>
+        <span className="pool">{text('table.pool')} <b className="count">{poolCount}</b></span>
         {clock}
       </header>
 
       <div className="board-area">
         <div ref={board} className="board" role="group" aria-label={text('table.board')} onClick={onClick} onFocus={onFocus}>
+          <Cloth camera={camera} />
           <div ref={world} className="world" style={WORLD_STYLE}>
             {turn.table.map((set) => {
               const check = checks.get(set.id)!;
@@ -449,6 +456,7 @@ export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poo
           </div>
         </div>
         <svg className="lasso" aria-hidden="true"><path ref={lassoPath} /></svg>
+        {lastTiles.length > 0 ? <span className="last-move">{text('table.lastMove')}</span> : null}
         <MiniMap camera={camera} table={turn.table} places={turn.places} isAnimated={isAnimated} />
       </div>
 
@@ -519,6 +527,20 @@ function glide(root: HTMLElement, board: HTMLElement, old: Snapshot, now: Snapsh
       { duration: 170, easing: 'cubic-bezier(.2, .8, .3, 1)' },
     );
   }
+}
+
+/** Le tapis glisse avec les tuiles quand on se promène. Son motif se répète tous les 256 px. */
+function Cloth({ camera }: { camera: CameraControl }) {
+  const cloth = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const follow = () => {
+      const { x, y, size } = camera.get();
+      cloth.current!.style.transform = `translate(${-(x * size) % 256}px, ${-(y * size) % 256}px)`;
+    };
+    follow();
+    return camera.subscribe(follow);
+  }, [camera]);
+  return <><div ref={cloth} className="cloth" /><div className="light" /></>;
 }
 
 /** Au début d'une manche, les tuiles arrivent une par une. */

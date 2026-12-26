@@ -1,6 +1,5 @@
-.profiles form, .profiles section { display: grid; gap: 8px; justify-items: start; width: 100%; padding: 16px; border-radius: 14px; background: var(--surface); }
-.profiles label[for] { font-weight: 700; }
-.profiles input[type='text'] { width: min(100%, 320px); min-height: 48px; padding: 0 12px; border: 2px solid var(--ink); border-radius: 10px; background: var(--page); color: var(--ink); }
-.profiles .button { border: 0; cursor: pointer; }
-.profiles .sure { display: flex; flex-wrap: wrap; gap: 10px; }
+.profiles form, .profiles section { display: grid; gap: 12px; justify-items: start; width: 100%; padding: 20px 18px 22px; }
+.profiles label[for] { font-size: 18px; font-weight: 700; }
+.profiles input[type='text'] { width: min(100%, 340px); min-height: 50px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--field-bg); color: var(--field-ink); }
+.profiles .sure { display: flex; flex-wrap: wrap; gap: 12px; }
 .profiles .sure p { width: 100%; font-weight: 700; }

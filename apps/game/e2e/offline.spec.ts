@@ -8,7 +8,7 @@ test('après une première ouverture, une partie se joue sans réseau', async ({
   await page.goto('/#/gestes');
   await expect(page.locator('.board [data-tile]').first()).toBeVisible();
   // Les polices viennent aussi de l'appareil.
-  expect(await page.evaluate(async () => (await document.fonts.load('600 20px "Lexend Variable"')).length)).toBeGreaterThan(0);
+  expect(await page.evaluate(async () => (await document.fonts.load('700 20px "Zilla Slab"')).length)).toBeGreaterThan(0);
   // Une vraie partie : le moteur et le fil séparé des bots répondent.
   await page.goto('/#/nouvelle-partie');
   await page.getByRole('button', { name: 'Commencer' }).click();
