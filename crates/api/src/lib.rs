@@ -1,7 +1,7 @@
 //! Point d'entrée unique du moteur : une requête JSON, une réponse JSON.
 //! Le natif (Tauri) et le WebAssembly appellent la même fonction `call`.
 
-use rumikube_core::{TileId, TileKind, arrange_set, check_set};
+use rumikube_core::*;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -9,28 +9,89 @@ use serde_json::{Value, json};
 #[serde(tag = "method", content = "params", rename_all = "camelCase")]
 enum Request {
     Info,
-    CheckSet { tiles: Vec<TileId> },
-    ArrangeSet { tiles: Vec<TileId> },
+    CheckSet {
+        tiles: Vec<TileId>,
+    },
+    ArrangeSet {
+        tiles: Vec<TileId>,
+    },
+    #[serde(rename_all = "camelCase")]
+    CreateGame {
+        seed: String,
+        seats: Vec<Seat>,
+        config: GameConfig,
+        first_player: Option<PlayerIndex>,
+    },
+    ApplyAction {
+        state: GameState,
+        action: Action,
+    },
+    ViewFor {
+        state: GameState,
+        player: PlayerIndex,
+        history: Vec<PublicEvent>,
+    },
+    #[serde(rename_all = "camelCase")]
+    Replay {
+        record: GameRecord,
+        up_to: Option<usize>,
+    },
+    FormatPosition {
+        position: Position,
+    },
+    ParsePosition {
+        text: String,
+    },
+    PositionOf {
+        view: PlayerView,
+    },
+    GameFromPosition {
+        position: Position,
+        seats: Vec<Seat>,
+        config: GameConfig,
+        seed: String,
+    },
 }
 
 /// Réponse : `{"ok": valeur}` ou `{"error": "message"}`. Ne panique pas sur une requête invalide.
 pub fn call(request: &str) -> String {
-    match serde_json::from_str(request) {
-        Ok(request) => json!({ "ok": handle(request) }),
-        Err(error) => json!({ "error": error.to_string() }),
+    match serde_json::from_str(request).map_err(|e| e.to_string()).and_then(handle) {
+        Ok(value) => json!({ "ok": value }),
+        Err(error) => json!({ "error": error }),
     }
     .to_string()
 }
 
-fn handle(request: Request) -> Value {
-    match request {
+fn handle(request: Request) -> Result<Value, String> {
+    Ok(match request {
         Request::Info => json!({ "version": env!("CARGO_PKG_VERSION"), "selfTest": self_test() }),
         Request::CheckSet { tiles } => set_check(&tiles),
         Request::ArrangeSet { tiles } => {
             let tiles = arrange_set(&tiles).unwrap_or(tiles);
             json!({ "check": set_check(&tiles), "tiles": tiles })
         }
-    }
+        Request::CreateGame { seed, seats, config, first_player } => {
+            json!(create_game(&seed, seats, config, first_player)?)
+        }
+        Request::ApplyAction { state, action } => {
+            state.validate()?;
+            match apply_action(&state, &action) {
+                Ok((state, events)) => json!({ "ok": true, "state": state, "events": events }),
+                Err(error) => json!({ "ok": false, "error": error }),
+            }
+        }
+        Request::ViewFor { state, player, history } => json!(view_for(&state, player, history)?),
+        Request::Replay { record, up_to } => {
+            let (state, history) = replay(&record, up_to)?;
+            json!({ "state": state, "history": history })
+        }
+        Request::FormatPosition { position } => json!(format_position(&position)),
+        Request::ParsePosition { text } => json!(parse_position(&text)?),
+        Request::PositionOf { view } => json!(position_of(&view)),
+        Request::GameFromPosition { position, seats, config, seed } => {
+            json!(game_from_position(&position, seats, config, &seed)?)
+        }
+    })
 }
 
 fn set_check(tiles: &[TileId]) -> Value {

@@ -78,6 +78,8 @@ export type RuleError =
   | { code: 'table-tile-missing'; tiles: TileId[] }
   | { code: 'unknown-tile'; tiles: TileId[] }
   | { code: 'duplicate-tile'; tiles: TileId[] }
+  | { code: 'duplicate-set-id'; setId: string }
+  | { code: 'unknown-player' }
   | { code: 'opening-too-low'; points: number; required: number }
   | { code: 'opening-touches-table' }
   | { code: 'pool-empty' }

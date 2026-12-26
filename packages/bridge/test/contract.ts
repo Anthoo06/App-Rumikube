@@ -7,7 +7,7 @@ import type {
 
 const table: TableSet[] = [{ id: 's0', tiles: [34, 36, 104] }];
 const config: GameConfig = { openingPoints: 30, turnSeconds: null, timeoutDraw: 1 };
-const result: GameResult = { reason: 'empty-rack', ranks: [1, 2], points: [25, -25], rackPoints: [0, 25] };
+const result: GameResult = { reason: 'empty-rack', ranks: [1, 2], points: [25.5, -25], rackPoints: [0, 25] };
 
 const state: GameState = {
   version: 1,
@@ -68,6 +68,7 @@ const errors: RuleError[] = [
   { code: 'invalid-set', setId: 's0', reason: 'gap' },
   { code: 'invalid-set', setId: 's0', reason: 'out-of-range' },
   { code: 'table-tile-missing', tiles: [1] }, { code: 'unknown-tile', tiles: [2] }, { code: 'duplicate-tile', tiles: [3] },
+  { code: 'duplicate-set-id', setId: 's0' }, { code: 'unknown-player' },
   { code: 'opening-too-low', points: 24, required: 30 },
   { code: 'opening-touches-table' }, { code: 'pool-empty' }, { code: 'pass-not-allowed' },
 ];

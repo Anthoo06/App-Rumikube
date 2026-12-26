@@ -26,6 +26,11 @@ pub struct TileId(u8);
 pub struct TileKind(u8);
 
 impl TileId {
+    /// Les 106 tuiles, dans l'ordre.
+    pub fn all() -> impl Iterator<Item = TileId> {
+        (0..TILE_COUNT).map(TileId)
+    }
+
     pub fn kind(self) -> TileKind {
         TileKind(self.0 >> 1)
     }
