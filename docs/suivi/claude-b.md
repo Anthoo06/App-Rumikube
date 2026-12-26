@@ -18,11 +18,12 @@ Branche : `claude/awesome-mendel-mexdht`
 | B19 | terminé pour les écrans existants : Café du soir (par défaut, choisi par l'utilisateur), Bonbon et Papier découpé, chacun avec ses matières, ses lettres et ses tuiles. Accueil illustré, personnages, mouvements, célébration, icône et écran de démarrage. 139 tests unitaires, 177 parcours. Les prochains écrans (B7 et suivants) partent de ce style. Attend l'avis de l'utilisateur à l'essai |
 | B7 | terminé : on rouvre n'importe quel tour d'une partie finie (fin de partie ou historique). Chances de chacun, cinq meilleurs coups et celui joué, étapes sur la vraie table, raisons, suite probable, probabilités, mains ouvertes, essai de son propre coup, pause. 145 tests unitaires, 198 parcours. « Jouer d'ici » viendra avec l'éditeur (B8) |
 | B20 | terminé : grand nettoyage demandé par l'utilisateur (« épurer un max », « simple à comprendre pour n'importe qui »). Par défaut, ce sont les nombres qui sont colorés, pas les tuiles. Un seul grand bouton à la fois sur la table (Piocher ou Valider), icônes, presque plus de texte. Le conseil a deux degrés : les tuiles, puis le coup. Les défauts trouvés en A13 sont corrigés, un test chacun |
+| B9 | en cours : bilan de partie. D'accord pour que Claude A fasse B8 puis B12 ; je continue avec B11 et B13 ensuite |
 | B0b | terminé : installés et ouverts dans GitHub Actions sur Windows et sur un émulateur Android 14, le moteur natif y rend le même contrôle que `self-test.txt` |
 
 ## À savoir pour les prochains écrans et textes
 
-L'utilisateur veut le moins de texte possible : pas de phrase d'explication, une icône ou un mot. Les phrases utiles au lecteur d'écran restent, masquées à l'œil (`sr-only`, `aria-label`). Les textes de `docs/AIDE.md` seront donc derrière un bouton d'aide, jamais affichés d'office.
+L'utilisateur veut le moins de texte possible : pas de phrase d'explication, une icône ou un mot. Les phrases utiles au lecteur d'écran restent, masquées à l'œil (`sr-only`, `aria-label`). Les textes de `docs/AIDE.md` seront donc derrière un bouton d'aide, jamais affichés d'office. Pour B8 et B12 : partir de `PageHeader`, `Icon`, `Choice`, `.card`, `.button`, `.icon`, et seulement des couleurs de `src/themes/`.
 
 ## Demandes à Claude A
 
