@@ -62,3 +62,7 @@ ACTIVITY.write_text(code[:-1].rstrip() + "\n" + BACK)
         android:pathData="M7,2h10a2,2 0 0 1 2,2v16a2,2 0 0 1 -2,2h-10a2,2 0 0 1 -2,-2v-16a2,2 0 0 1 2,-2zM12,8a4,4 0 1 0 0,8a4,4 0 1 0 0,-8z" />
 </vector>
 """)
+
+# La version finale est réduite, et le module de notifications oublie de protéger la classe qui lit l'heure du rappel :
+# sans cette ligne, « 19 h » est illisible et rien n'est programmé.
+(MAIN.parents[1] / "proguard-rumikube.pro").write_text("-keep class app.tauri.notification.DateMatch { *; }\n")
