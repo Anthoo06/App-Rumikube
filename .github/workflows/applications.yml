@@ -1,0 +1,93 @@
+name: Applications
+
+# Fabrique l'installateur Windows et l'APK, les installe, puis vérifie que le moteur natif répond.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['**']
+    paths:
+      - apps/game/src-tauri/**
+      - apps/game/scripts/**
+      - crates/engine-tauri/**
+      - .github/workflows/applications.yml
+
+concurrency:
+  group: applications-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: apps/game/src-tauri }
+      - run: npm ci
+      - run: npm run build:wasm
+      - run: npm run tauri -w @rumikube/game -- build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rumikube-windows
+          path: apps/game/src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+      - name: Installer, ouvrir et interroger le moteur
+        run: node apps/game/scripts/essai-windows.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: capture-windows, path: capture-windows.png, if-no-files-found: warn }
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 17 }
+      - run: rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown --target aarch64-linux-android --target x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: apps/game/src-tauri }
+      - run: npm ci
+      - run: npm run build:wasm
+      - name: Fabriquer l'APK
+        working-directory: apps/game
+        run: |
+          export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          npx tauri android init --ci
+          npx tauri icon src-tauri/icons/source.svg
+          npx tauri android build --apk --target aarch64 x86_64
+      # Clé d'essai créée à chaque fabrication : il faut désinstaller l'ancienne version avant la nouvelle.
+      # Une clé stable arrive avec les premières versions jouables (B5).
+      - name: Signer avec une clé d'essai
+        run: |
+          tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          keytool -genkeypair -keystore essai.jks -storepass rumikube-essai -alias essai -keyalg RSA -keysize 2048 -validity 365 -dname CN=Essai
+          apk="$(find apps/game/src-tauri/gen/android/app/build/outputs/apk -name '*release-unsigned.apk')"
+          "$tools/zipalign" -p 4 "$apk" aligned.apk
+          "$tools/apksigner" sign --ks essai.jks --ks-pass pass:rumikube-essai --out rumikube-essai.apk aligned.apk
+          ls -l rumikube-essai.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: rumikube-android, path: rumikube-essai.apk, if-no-files-found: error }
+      - name: Autoriser l'émulateur à utiliser KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Installer, ouvrir et interroger le moteur
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          script: bash apps/game/scripts/essai-android.sh rumikube-essai.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: capture-android, path: capture-android.png, if-no-files-found: warn }
