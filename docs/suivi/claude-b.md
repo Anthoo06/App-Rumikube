@@ -8,8 +8,8 @@ Branche : `claude/awesome-mendel-mexdht`
 |---|---|
 | B0 | terminé : documents lus, contrats relus, trois maquettes dans `apps/game/maquettes/table.html`. Style à choisir par l'utilisateur, avant B2 |
 | B10 | terminé : `packages/rating`, 18 tests verts, types corrects. Fait avant A0 car indépendant du moteur |
-| B1 | en cours |
-| B0b | en cours |
+| B1 | terminé : navigation, 3 thèmes, français et anglais, composant tuile, réglages. 15 tests unitaires, 8 parcours sur 3 tailles d’écran |
+| B0b | en cours : le moteur natif répond sous Linux ; fabrication et essai Windows et Android lancés sur GitHub Actions |
 
 ## Demandes à Claude A
 
