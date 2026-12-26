@@ -77,8 +77,11 @@ jobs:
           ls -l rumikube-essai.apk
       - uses: actions/upload-artifact@v4
         with: { name: rumikube-android, path: rumikube-essai.apk, if-no-files-found: error }
-      - name: Autoriser l'émulateur à utiliser KVM
+      - name: Préparer l'émulateur (accès à KVM, place sur le disque)
         run: |
+          # Il lui faut 7,4 Go. Ces outils préinstallés ne servent pas ici.
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
