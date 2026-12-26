@@ -1,6 +1,6 @@
 // La partie ouverte dans l'application.
 import { create } from 'zustand';
-import { initCore, type Position } from '@rumikube/bridge';
+import { initCore, type CoreApi, type Position } from '@rumikube/bridge';
 import { useSettings, type Settings } from '../settings';
 import { storage } from '../storage/storage';
 import { getEngine } from './engine';
@@ -35,6 +35,8 @@ interface CurrentGame {
   isUnreadable: boolean;
   /** `defaultName` : nom affiché si le profil n'en a pas. `position` : là où commence la partie, sinon on distribue. */
   start: (setup: GameSetup, defaultName: string, position?: Position) => Promise<void>;
+  /** Une partie déjà préparée : défi du jour, donne rejouée. */
+  play: (prepare: (core: CoreApi, playerName: string) => Match, defaultName: string) => Promise<void>;
   startNextRound: () => Promise<void>;
   /** Rouvre la partie enregistrée. Rend faux s'il n'y en a pas. */
   resume: () => Promise<boolean>;
@@ -75,15 +77,18 @@ export const useCurrentGame = create<CurrentGame>()((set, get) => {
     saveFailed: false,
     isUnreadable: false,
 
-    async start(setup, defaultName, position) {
+    start: (setup, defaultName, position) => get().play((core, name) => {
+      const id = crypto.randomUUID();
+      return position ? matchFromPosition(core, position, setup, name, id) : startMatch(core, setup, name, id);
+    }, defaultName),
+
+    async play(prepare, defaultName) {
       // Arrêtée avant d'être abandonnée, mais laissée à l'écran jusqu'à la suivante.
       get().session?.dispose();
       const core = await initCore();
       const profile = await activeProfile();
       if (profile) await attempt(() => storage.abandonCurrent(core, profile.id));
-      const name = profile?.name || defaultName;
-      const id = crypto.randomUUID();
-      await open(position ? matchFromPosition(core, position, setup, name, id) : startMatch(core, setup, name, id), profile?.id);
+      await open(prepare(core, profile?.name || defaultName), profile?.id);
     },
 
     async startNextRound() {

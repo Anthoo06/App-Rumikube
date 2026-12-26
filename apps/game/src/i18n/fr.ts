@@ -459,6 +459,9 @@ export const fr = {
   'achievements.brilliant': 'Coups brillants',
   'achievements.turn': 'Tuiles en un tour',
   'achievements.opening': 'Ouvrir au 1er tour',
+
+  'daily.title': 'Défi du jour',
+  'review.repeat': 'Rejouer cette donne',
 } as const;
 
 export type TextKey = keyof typeof fr;

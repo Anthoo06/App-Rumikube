@@ -14,7 +14,7 @@ import './History.css';
 const FILTERS: readonly GameFilter[] = ['all', 'won', 'lost', 'favorite'];
 const PAGE = 30;
 
-function outcomeOf({ ranks }: GameResult): 'won' | 'lost' | 'tied' {
+export function outcomeOf({ ranks }: GameResult): 'won' | 'lost' | 'tied' {
   if (ranks[ME] !== 1) return 'lost';
   return ranks.filter((rank) => rank === 1).length > 1 ? 'tied' : 'won';
 }

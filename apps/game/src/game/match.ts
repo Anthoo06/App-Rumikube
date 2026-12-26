@@ -55,13 +55,13 @@ function newRound(core: CoreApi, seed: string, seats: Seat[], setup: GameSetup, 
   return { version: 1, initial: core.createGame(seed, seats, rulesOf(setup), first), actions: [] };
 }
 
-/** `id` sert aussi de graine : le même identifiant redonne la même distribution. */
-export const startMatch = (core: CoreApi, setup: GameSetup, playerName: string, id: string): Match => ({
+/** La même graine redonne la même distribution. */
+export const startMatch = (core: CoreApi, setup: GameSetup, playerName: string, id: string, seed = id): Match => ({
   version: 1,
   id,
   setup,
   scores: [],
-  record: newRound(core, `${id}:1`, botSeats(playerName, setup.bots), setup),
+  record: newRound(core, `${seed}:1`, botSeats(playerName, setup.bots), setup),
   assisted: false,
 });
 
@@ -70,6 +70,12 @@ export function matchFromPosition(core: CoreApi, position: Position, setup: Game
   const bots = position.racks.slice(1).map((_, i) => setup.bots[i] ?? setup.bots.at(-1)!);
   const initial = core.gameFromPosition(position, botSeats(playerName, bots), rulesOf(setup), `${id}:1`);
   return { version: 1, id, setup: { ...setup, bots, format: 'one' }, scores: [], record: { version: 1, initial, actions: [] }, assisted: true };
+}
+
+/** La même donne, pour jouer autrement. On connaît les tuiles : elle ne compte pas pour l'Elo. */
+export function repeatGame({ initial }: GameRecord, id: string): Match {
+  const bots = initial.seats.flatMap((seat) => (seat.kind === 'bot' ? [{ level: seat.level, persona: seat.persona }] : []));
+  return { version: 1, id, setup: { ...initial.config, bots, format: 'one' }, scores: [], record: { version: 1, initial, actions: [] }, assisted: true };
 }
 
 export function nextRound(core: CoreApi, { places: _, ...match }: Match): Match {

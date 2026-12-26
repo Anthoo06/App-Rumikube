@@ -1,15 +1,36 @@
 import { useState, type FormEvent } from 'react';
 import type { TextKey } from '../i18n';
 import { useCurrentGame } from '../game/current';
+import { dailyOf } from '../game/daily';
 import { BOT_NAMES, isDefaultRules, rulesOf, type BotSetup, type GameSetup } from '../game/match';
 import { DEFAULT_SETUP, MAX_LEVEL, PERSONAS, RULE_VALUES, loadSetup, saveSetup } from '../game/setup';
 import { hrefOf } from '../router';
-import { useSavedMatch } from '../storage/hooks';
+import { useActiveProfile, useSavedGame, useSavedMatch } from '../storage/hooks';
 import { Avatar, faceOfPlayer } from '../ui/Avatar';
 import { Choice } from '../ui/Choice';
+import { Icon } from '../ui/Icon';
 import { PageHeader } from '../ui/PageHeader';
 import { useText } from '../useText';
+import { outcomeOf } from './History';
 import './NewGame.css';
+
+/** Le défi du jour : à jouer, à reprendre, ou son résultat. */
+function DailyGame() {
+  const text = useText();
+  const profile = useActiveProfile();
+  const daily = dailyOf(new Date(), profile?.id ?? '');
+  const done = useSavedGame(`${daily.id}:1`);
+  const match = useSavedMatch();
+  const label = <><Icon name="calendar" /><b>{text('daily.title')}</b></>;
+  if (profile === undefined || done === undefined || match === undefined) return null;
+  if (done) return <a className="card daily-game" href={hrefOf('review', { partie: done.id })}>{label}<span>{text(`history.${outcomeOf(done.result)}`)}</span></a>;
+  if (match?.id === daily.id) return <a className="card daily-game" href={hrefOf('game')}>{label}<span>{text('home.resume')}</span></a>;
+  const onPlay = async () => {
+    await useCurrentGame.getState().play(daily.start, text('game.me'));
+    window.location.hash = hrefOf('game');
+  };
+  return <button type="button" className="card daily-game" onClick={() => void onPlay()}>{label}<span>{text(`level.${daily.level}` as TextKey)}</span></button>;
+}
 
 export function NewGame() {
   const text = useText();
@@ -44,6 +65,8 @@ export function NewGame() {
   return (
     <main className="page">
       <PageHeader title={text('new.title')} />
+      {current ? <p>{text('new.replaces')}</p> : null}
+      <DailyGame />
       <form className="new-game" onSubmit={onSubmit}>
         <Choice
           name="count"
@@ -80,7 +103,6 @@ export function NewGame() {
           {rule('hints', 'new.hints', (value) => text(`new.hints.${value ?? true}`))}
         </details>
         {isDefaultRules(rulesOf(setup)) ? null : <p>{text('over.unranked')}</p>}
-        {current ? <p>{text('new.replaces')}</p> : null}
         <button type="submit" className="button" disabled={starting}>{text('new.start')}</button>
       </form>
     </main>

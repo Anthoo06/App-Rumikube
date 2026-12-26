@@ -15,3 +15,7 @@
 .new-game select { min-height: 48px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--field-bg); color: var(--field-ink); font: inherit; }
 .new-game details .choice { margin-top: 24px; }
 .new-game > .button { width: min(100%, 420px); justify-self: center; min-height: 64px; font-size: 22px; }
+
+.daily-game { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 20px; border: 0; color: var(--card-ink); font: inherit; text-align: start; text-decoration: none; cursor: pointer; }
+.daily-game b { flex: 1; font-size: 21px; }
+.daily-game svg { flex: none; width: 28px; height: 28px; }

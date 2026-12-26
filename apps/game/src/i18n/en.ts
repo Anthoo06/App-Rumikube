@@ -461,4 +461,7 @@ export const en: Record<TextKey, string> = {
   'achievements.brilliant': 'Brilliant moves',
   'achievements.turn': 'Tiles in one turn',
   'achievements.opening': 'Open on turn 1',
+
+  'daily.title': 'Daily challenge',
+  'review.repeat': 'Replay this deal',
 };

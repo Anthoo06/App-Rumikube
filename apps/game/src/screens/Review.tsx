@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { kindOf, type EngineMove, type GameRecord, type GameReview } from '@rumikube/bridge';
-import { ME } from '../game/match';
+import { useCurrentGame } from '../game/current';
+import { ME, repeatGame } from '../game/match';
 import { Curve } from '../review/Curve';
 import { GradeSign } from '../review/Grade';
 import { GRADES, curveOf, gradeCounts, hasMistakes, keyMoments } from '../review/review';
@@ -31,6 +32,10 @@ export function Review() {
 function SavedReview({ id, record }: { id: string; record: GameRecord }) {
   const text = useText();
   const { review, progress, failed } = useReview(id, record);
+  const onRepeat = async () => {
+    await useCurrentGame.getState().play(() => repeatGame(record, crypto.randomUUID()), '');
+    window.location.hash = hrefOf('game');
+  };
   return (
     <>
       {failed ? <p role="alert">{text('analysis.failed')}</p>
@@ -39,6 +44,7 @@ function SavedReview({ id, record }: { id: string; record: GameRecord }) {
         : <Report id={id} review={review} />}
       {review && hasMistakes(review) ? <a className="button" href={hrefOf('exercise', { partie: id })}>{text('training.mistakes')}</a> : null}
       <a className="button quiet" href={hrefOf('analysis', { partie: id })}>{text('analysis.open')}</a>
+      <button type="button" className="button quiet" onClick={() => void onRepeat()}>{text('review.repeat')}</button>
     </>
   );
 }
