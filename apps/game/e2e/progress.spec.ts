@@ -15,6 +15,14 @@ async function lose(page: Page, choose?: () => Promise<void>) {
   await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('button', { name: 'Abandonner' }).click();
   await page.getByRole('button', { name: 'Oui' }).click();
+  // Quitter la page plus tôt perdrait la partie, pas encore enregistrée.
+  await expect.poll(() => page.evaluate(() => new Promise<number>((done) => {
+    const open = indexedDB.open('rumikube');
+    open.onsuccess = () => {
+      const count = open.result.transaction('games').objectStore('games').count();
+      count.onsuccess = () => { open.result.close(); done(count.result); };
+    };
+  }))).toBe(1);
 }
 const isTooWide = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
 

@@ -100,6 +100,22 @@ def main() -> None:
                      lambda nodes: draw(nodes) and tiles(nodes) > before and tiles(nodes))
     print(f"Tuiles à l'écran : {before}, puis {after}")
 
+    # Le retour ramène à l'accueil sans perdre la partie, puis quitte le jeu.
+    resume = button("Reprendre|Resume")
+    for _ in range(4):
+        if resume(read_screen()):
+            break
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        time.sleep(4)
+    wait_for("accueil : la partie peut reprendre", resume, 30)
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    end = time.monotonic() + 30
+    while b"fr.rumikube.jeu" in b"".join(line for line in adb("shell", "dumpsys", "window").splitlines() if b"mCurrentFocus" in line):
+        if time.monotonic() > end:
+            sys.exit("Le retour depuis l'accueil ne quitte pas le jeu")
+        time.sleep(1)
+    print("✓ un retour depuis l'accueil quitte le jeu", flush=True)
+
 
 try:
     main()
