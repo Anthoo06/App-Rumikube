@@ -12,7 +12,7 @@ use std::collections::HashSet;
 
 /// Écart de cote accepté avec la demande, puis ce que l'on ajoute à chaque partie sans succès.
 const CLOSE: f64 = 60.0;
-const PATIENCE: f64 = 15.0;
+const PATIENCE: f64 = 40.0;
 /// Ajout maximum pour le nombre d'étapes.
 const MOST_STEPS: f64 = 420.0;
 const RATINGS: std::ops::RangeInclusive<f64> = 300.0..=2400.0;
@@ -95,7 +95,7 @@ pub fn generate_puzzle(request: &PuzzleRequest) -> Result<Puzzle, String> {
         if maker.done() {
             break;
         }
-        maker.close += if matches!(kind, BestMove | Endgame) { 3.0 * PATIENCE } else { PATIENCE };
+        maker.close += PATIENCE;
     }
     let mut puzzle = maker.best.map(|(_, p)| p).ok_or("aucun exercice trouvé pour cette demande")?;
     puzzle.id = format!("{}-{}", format!("{kind:?}").to_lowercase(), request.seed);
@@ -169,7 +169,7 @@ impl Maker<'_> {
             let puzzle = match self.kind {
                 PuzzleKind::Memory => self.memory(&view, &history),
                 PuzzleKind::Endgame => self.cut_endgame(&state),
-                _ => self.from_view(&view),
+                _ => self.try_view(&view),
             };
             self.offer(puzzle);
             let hand = Hand::new(&view);
@@ -221,7 +221,7 @@ impl Maker<'_> {
         None
     }
 
-    fn from_view(&mut self, view: &PlayerView) -> Option<Puzzle> {
+    fn try_view(&mut self, view: &PlayerView) -> Option<Puzzle> {
         if self.kind != PuzzleKind::Repair
             && self.kind != PuzzleKind::Odds
             && !view.opened[usize::from(view.me)]
@@ -235,7 +235,16 @@ impl Maker<'_> {
                 self.place_tile(view, tile)
             }
             PuzzleKind::FreeJoker => self.free_joker(view),
-            PuzzleKind::Finish => self.finish(view),
+            PuzzleKind::Finish => {
+                // Vider sa main d'un coup est rare : on n'y laisse que ce qui se pose, le reste va à la pioche.
+                let played = Hand::new(view).see(&mut self.solver, Vision::Everything, &most_tiles())?;
+                let mut view = view.clone();
+                view.rack = played.pick(&view.rack);
+                let count = &mut view.rack_counts[usize::from(view.me)];
+                view.pool_count += *count - view.rack.len() as u8;
+                *count = view.rack.len() as u8;
+                self.finish(&view)
+            }
             PuzzleKind::Repair => self.repair(view),
             PuzzleKind::BestMove if self.rng.below(3) == 0 => self.best_move(view),
             PuzzleKind::Odds => self.odds(view),

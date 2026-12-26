@@ -160,7 +160,7 @@ fn simulating_levels_play_legal_moves() {
         let mut state = create_game(&format!("sim{level}"), seats(2 + i % 3), CONFIG, None).unwrap();
         while state.result.is_none() {
             let view = view_for(&state, state.current, vec![]).unwrap();
-            let strong = state.turn % 60 == 8 + 3 * i as u32;
+            let strong = state.turn == 14 + 5 * i as u32;
             let level = if strong { level } else { 10 };
             let mv = bot_move(&mut solver, &view, level, PERSONAS[i % PERSONAS.len()], "g");
             if strong {

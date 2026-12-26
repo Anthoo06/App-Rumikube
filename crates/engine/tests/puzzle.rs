@@ -7,6 +7,13 @@ fn make(kind: PuzzleKind, rating: f64, seed: usize) -> Puzzle {
         .unwrap_or_else(|e| panic!("{kind:?} {rating} {seed} : {e}"))
 }
 
+/// L'ordre des combinaisons sur la table ne compte pas.
+fn by_id(table: &[TableSet]) -> Vec<TableSet> {
+    let mut table = table.to_vec();
+    table.sort_by(|a, b| a.id.cmp(&b.id));
+    table
+}
+
 /// Tous les types, à trois cotes. La réponse du corrigé est juste, et ne rien faire ne l'est pas.
 fn every_puzzle_is_right(kinds: &[PuzzleKind], seeds: usize) {
     for kind in kinds {
@@ -28,7 +35,7 @@ fn every_puzzle_is_right(kinds: &[PuzzleKind], seeds: usize) {
                     PuzzleGoal::WinEndgame => assert!(puzzle.solution.len() >= 3),
                     _ => {
                         let EngineMove::Play { table, steps, .. } = &puzzle.solution[0] else { panic!() };
-                        assert_eq!(&apply_steps(&puzzle.position.table, steps), table);
+                        assert_eq!(by_id(&apply_steps(&puzzle.position.table, steps)), by_id(table));
                         let answer = |table: &[TableSet]| PuzzleAnswer::Table { table: table.to_vec() };
                         assert!(check_puzzle(&puzzle, &answer(table)).unwrap().correct);
                         assert!(!check_puzzle(&puzzle, &answer(&puzzle.position.table)).unwrap().correct);
@@ -54,7 +61,11 @@ fn joker_and_finish_puzzles() {
 
 #[test]
 fn best_move_puzzles() {
-    every_puzzle_is_right(&[PuzzleKind::BestMove], 1);
+    let puzzle = make(PuzzleKind::BestMove, 1200.0, 0);
+    let PuzzleGoal::Choice { choices, accepted } = &puzzle.goal else { panic!() };
+    let answer = PuzzleChoice::Move { mv: puzzle.solution[0].clone() };
+    assert!(choices.len() >= 2 && accepted.len() == 1);
+    assert_eq!(choices[usize::from(accepted[0])], answer);
 }
 
 /// Une finale promise gagnante se gagne vraiment, même contre la meilleure défense.

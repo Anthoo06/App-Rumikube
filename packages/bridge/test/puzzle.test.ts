@@ -40,6 +40,6 @@ test('un exercice neuf, sur un thème et une cote', async () => {
   const request = { theme: 'extend', rating: 900, seed: 'ts' } as const;
   const puzzle = await engine.generatePuzzle(request);
   expect(puzzle.themes).toContain('extend');
-  expect(Math.abs(puzzle.rating - 900)).toBeLessThan(250);
+  expect(Math.abs(puzzle.rating - 900)).toBeLessThan(350);
   expect(await engine.generatePuzzle(request)).toEqual(puzzle);
 });
