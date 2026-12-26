@@ -46,3 +46,32 @@ test('position : texte, partie, texte', async () => {
   expect(core.formatPosition(core.positionOf(core.viewFor(game, 0, [])))).toBe(text);
   expect(() => core.parsePosition('bonjour')).toThrow(/champs/);
 });
+
+test('de vrais bots jouent une partie légale', async () => {
+  const wasmBytes = await readWasm();
+  const core = await initCore(wasmBytes);
+  const engine = await createEngine({ wasmBytes });
+  expect(await engine.levels()).toHaveLength(21);
+  let state = core.createGame('vrais bots', [seats[1]!, seats[1]!, seats[1]!], config);
+  let plays = 0;
+  while (!state.result) {
+    const view = core.viewFor(state, state.current, []);
+    const level = [4, 9, 14][state.current]!;
+    const move = await engine.botMove(view, level, 'balanced', 's');
+    if (move.type === 'play') plays++;
+    const applied = core.applyAction(state, move.type === 'play' ? { type: 'play', table: move.table } : move);
+    if (!applied.ok) throw new Error(applied.error.code);
+    state = applied.state;
+  }
+  expect(plays).toBeGreaterThan(5);
+});
+
+test('un arrêt déjà demandé et une vue abîmée sont refusés', async () => {
+  const wasmBytes = await readWasm();
+  const core = await initCore(wasmBytes);
+  const engine = await createEngine({ wasmBytes });
+  const view = core.viewFor(core.createGame('x', seats, config, 0), 0, []);
+  await expect(engine.botMove(view, 5, 'balanced', 's', AbortSignal.abort())).rejects.toMatchObject({ name: 'AbortError' });
+  await expect(engine.bestPlay({ ...view, me: 3 })).rejects.toThrow(/^Moteur : /);
+  await expect(engine.bestPlay({ ...view, rack: [1, 1] })).rejects.toThrow(/deux fois/);
+});
