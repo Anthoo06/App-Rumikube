@@ -7,7 +7,7 @@
 use crate::deal::Spot;
 use crate::endgame::{EndState, Endgame, Verdict, better};
 use crate::plan::steps;
-use crate::sim::{Outcome, points_of};
+use crate::sim::{Outcome, points_of, settled};
 use crate::solver::nothing_fits;
 use crate::*;
 use rumikube_core::*;
@@ -179,19 +179,29 @@ impl Analysis {
         deals: std::ops::Range<u32>,
         threads: usize,
     ) -> Vec<Vec<(Outcome, Option<Counts>)>> {
-        let moves: Vec<Counts> = self.candidates.iter().filter(|c| c.active).map(|c| c.played).collect();
+        // Chaque coup avec la table qu'il laisse, jokers figés : calculé une fois pour toutes les parties.
+        let moves: Vec<(Counts, Counts)> = self
+            .candidates
+            .iter()
+            .filter(|c| c.active)
+            .map(|c| {
+                let mut table = self.spot.table_counts();
+                table += &c.played;
+                (c.played, settled(&mut self.solver, table))
+            })
+            .collect();
         let (spot, seed) = (&self.spot, self.seed);
         let one = |solver: &mut Solver, deal: u32| {
             let mut rng = Rng::new(seed ^ u64::from(deal).wrapping_mul(0x9e37_79b9_7f4a_7c15));
             let start = spot.deal(solver, &mut rng);
-            let play = |played: &Counts| {
+            let play = |(played, table): &(Counts, Counts)| {
                 let mut sim = start.clone();
                 if let Some(outcome) = sim.play(played) {
                     return (outcome, None);
                 }
-                let reply = sim.greedy(solver);
-                let outcome = sim.play(&reply).unwrap_or_else(|| sim.finish(solver));
-                (outcome, Some(reply))
+                sim.table = *table;
+                let (reply, end) = sim.step(solver);
+                (end.unwrap_or_else(|| sim.finish(solver)), Some(reply))
             };
             moves.iter().map(play).collect::<Vec<_>>()
         };

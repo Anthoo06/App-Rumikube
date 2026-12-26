@@ -114,6 +114,8 @@ pub struct Solution {
     pub played: Counts,
     /// Combinaisons, suites dans l'ordre. Un joker est `JOKER_KIND`.
     pub sets: Vec<Vec<TileKind>>,
+    /// Tuiles que représentent les jokers placés.
+    pub jokers: Vec<TileKind>,
 }
 
 /// État compacté : 9 bits par couleur (nombre de suites de longueur 1, 2, 3+), puis le reste.
@@ -313,7 +315,7 @@ impl Solver {
         let mut played = Counts::EMPTY;
         let mut sets = vec![];
         let mut open: [Vec<Vec<TileKind>>; 4] = Default::default();
-        let mut jokers_used = 0;
+        let mut jokers = vec![];
         for (number, choices) in choices.iter().enumerate() {
             let mut group_tokens: Vec<TileKind> = vec![];
             let mut widest = 0;
@@ -321,7 +323,7 @@ impl Solver {
                 let kind = TileKind::new(Color::ALL[color], number as u8 + 1);
                 let real = choice.runs + choice.group - choice.jokers;
                 played.0[index(kind)] = real - problem.required.0[index(kind)];
-                jokers_used += choice.jokers;
+                jokers.resize(jokers.len() + usize::from(choice.jokers), kind);
                 let mut tokens = vec![kind; usize::from(real)];
                 tokens.resize(usize::from(choice.runs + choice.group), JOKER_KIND);
                 let in_groups = tokens.split_off(usize::from(choice.runs));
@@ -350,8 +352,8 @@ impl Solver {
             }
         }
         sets.extend(open.into_iter().flatten());
-        played.0[52] = jokers_used - problem.required.jokers();
-        Solution { score, played, sets }
+        played.0[52] = jokers.len() as u8 - problem.required.jokers();
+        Solution { score, played, sets, jokers }
     }
 }
 
@@ -401,8 +403,6 @@ fn expand(from: u32, node: Node, step: &Step<'_>, mut emit: impl FnMut(Node)) {
     let most = step.available + step.all_jokers - used;
     for run in must..=most {
         let extended = long.min(run - must);
-        let next_runs =
-            u64::from(run - must - extended) | u64::from(one) << 3 | u64::from(two + extended) << 6;
         for group in 0..=(most - run).min(3) {
             let tokens = run + group;
             if tokens < step.required {
@@ -421,6 +421,9 @@ fn expand(from: u32, node: Node, step: &Step<'_>, mut emit: impl FnMut(Node)) {
             }
             let (max, sum) = if step.color == 3 { (0, 0) } else { (max, sum) };
             let fewest = tokens.saturating_sub(step.available);
+            // Une suite longue que rien ne peut prolonger est terminée : inutile de la distinguer.
+            let next_long = (two + extended).min(room(step.after[0]));
+            let next_runs = u64::from(new) | u64::from(one) << 3 | u64::from(next_long) << 6;
             for jokers in fewest..=(tokens - step.required).min(step.all_jokers - used) {
                 let played = i32::from(tokens - jokers - step.required);
                 let points = if step.min_points > 0 {

@@ -73,11 +73,16 @@ impl Sim {
 
     /// Ce que pose le joueur courant : le plus de tuiles possible.
     pub fn greedy(&self, solver: &mut Solver) -> Counts {
+        self.best(solver).0
+    }
+
+    /// `greedy`, avec la place des jokers de la table obtenue.
+    fn best(&self, solver: &mut Solver) -> (Counts, Vec<TileKind>) {
         let me = self.current;
         let opened = self.opened[me];
         let required = if opened { self.table } else { Counts::EMPTY };
         if nothing_fits(&required, &self.racks[me]) {
-            return Counts::EMPTY;
+            return (Counts::EMPTY, vec![]);
         }
         let problem = Problem {
             required,
@@ -86,16 +91,47 @@ impl Sim {
             min_points: if opened { 0 } else { self.min_points },
             habits: None,
         };
-        solver.solve(&problem).map_or(Counts::EMPTY, |s| s.played)
+        solver.solve(&problem).map_or((Counts::EMPTY, vec![]), |s| (s.played, s.jokers))
+    }
+
+    /// Un tour : le joueur pose le plus possible. Les jokers posés sont figés, voir `settled`.
+    pub fn step(&mut self, solver: &mut Solver) -> (Counts, Option<Outcome>) {
+        let (played, jokers) = self.best(solver);
+        let outcome = self.play(&played);
+        if played.jokers() > 0 {
+            settle(&mut self.table, &jokers);
+        }
+        (played, outcome)
     }
 
     /// Joue jusqu'au bout.
     pub fn finish(mut self, solver: &mut Solver) -> Outcome {
         loop {
-            let played = self.greedy(solver);
-            if let Some(outcome) = self.play(&played) {
+            if let (_, Some(outcome)) = self.step(solver) {
                 return outcome;
             }
         }
     }
+}
+
+/// Une table valide où chaque joker est remplacé par la tuile qu'il représente. Un joker libre multiplie
+/// le temps du solveur par 4 à 8, et les parties simulées peuvent se passer de le déplacer.
+pub fn settled(solver: &mut Solver, mut table: Counts) -> Counts {
+    if table.jokers() > 0 {
+        let problem = Problem {
+            required: table,
+            optional: Counts::EMPTY,
+            weights: &[0; 53],
+            min_points: 0,
+            habits: None,
+        };
+        let solution = solver.solve(&problem).expect("la table est valide");
+        settle(&mut table, &solution.jokers);
+    }
+    table
+}
+
+fn settle(table: &mut Counts, jokers: &[TileKind]) {
+    jokers.iter().for_each(|kind| table.add(*kind));
+    table.0[52] = 0;
 }

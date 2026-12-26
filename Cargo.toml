@@ -21,6 +21,7 @@ serde_json = "1"
 [profile.release]
 lto = true
 codegen-units = 1
+strip = "symbols"
 
 # Les tests jouent des milliers de parties : optimisés, contrôles d'erreur conservés.
 [profile.test]
