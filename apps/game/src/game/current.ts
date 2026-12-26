@@ -15,7 +15,7 @@ const PACES: Record<Settings['botSpeed'], { think: [number, number]; step: numbe
   instant: { think: [0, 0], step: 0 },
 };
 
-function pause(moment: 'thinking' | 'step', signal: AbortSignal): Promise<void> {
+export function pause(moment: 'thinking' | 'step', signal: AbortSignal): Promise<void> {
   const { think: [min, max], step } = PACES[useSettings.getState().botSpeed];
   const ms = moment === 'step' ? step : min + Math.random() * (max - min);
   return new Promise((resolve, reject) => {

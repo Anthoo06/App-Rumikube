@@ -33,3 +33,7 @@ export function curveOf({ turns, winRateCurve }: GameReview): CurvePoint[] {
 
 export const gradeCounts = ({ turns }: GameReview): [MoveGrade, number][] =>
   GRADES.map((grade): [MoveGrade, number] => [grade, turns.filter((turn) => turn.grade === grade).length]).filter(([, count]) => count > 0);
+
+/** Les coups dont le moteur sait faire des exercices. */
+export const hasMistakes = ({ turns }: GameReview): boolean =>
+  turns.some(({ grade }) => grade === 'mistake' || grade === 'blunder' || grade === 'missed-win');

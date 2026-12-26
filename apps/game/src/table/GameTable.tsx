@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type MouseEvent, type ReactNode } from 'react';
-import { kindOf, type EngineMove, type TableSet, type TileId } from '@rumikube/bridge';
+import { kindOf, type EngineMove, type MoveStep, type TableSet, type TileId } from '@rumikube/bridge';
 import { applyStep } from '../game/steps';
 import type { TextKey } from '../i18n';
 import { Avatar, type Face } from '../ui/Avatar';
@@ -40,6 +40,8 @@ interface GameTableProps {
   /** Où étaient les combinaisons à la dernière partie ouverte. */
   places?: Places;
   onPlaces?: (places: Places) => void;
+  /** À la place des joueurs : ce qu'il faut trouver. */
+  goal?: ReactNode;
   /** À gauche et à droite des joueurs. */
   menu?: ReactNode;
   clock?: ReactNode;
@@ -48,10 +50,23 @@ interface GameTableProps {
   /** Absent : on ne pioche pas ici. */
   onDraw?: () => void;
   playLabel?: string;
+  drawLabel?: string;
+  /** À la place des boutons : une question ou un résultat. */
+  footer?: ReactNode;
   /** À côté de la table, ou dessous sur un petit écran. Laisse la place aux boutons pendant un essai. */
   panel?: ReactNode;
   /** Le meilleur coup depuis le début du tour, ou null. Absent : pas de conseils. */
   onHint?: (() => Promise<EngineMove | null>) | undefined;
+  /** Des aides choisies par l'écran, à la place des conseils du moteur. */
+  coach?: Coach;
+}
+
+export interface Coach {
+  /** Absent : plus d'aide. */
+  ask?: (() => void) | undefined;
+  tiles: readonly TileId[];
+  /** Un nouveau tableau remet la table du début du tour, puis montre ces étapes. */
+  steps: readonly MoveStep[];
 }
 
 function IconButton({ icon, label, disabled, onClick }: { icon: IconName; label: string; disabled?: boolean; onClick: () => void }) {
@@ -67,6 +82,8 @@ const ARROW_PAN = 60;
 /** Entre deux étapes de la solution, le temps de suivre. */
 const STEP_PAUSE = 650;
 const NOTICE_TIME = 3500;
+/** Largeur de tuile, en pixels, sous laquelle les nombres se lisent mal. */
+const READABLE = 22;
 /** En largeurs de tuile. */
 const HARMLESS_OVERHANG = 0.6;
 const WORLD_STYLE = { '--tile-width': `${WORLD_TILE}px`, '--tile-scale': 1, '--gap': GAP, '--pad-x': PAD_X, '--pad-y': PAD_Y } as CSSProperties;
@@ -75,7 +92,7 @@ const RACK_WIDTHS = [54, 51, 48, 45, 42, 39, 36];
 const isAnimated = () =>
   document.documentElement.dataset.motion !== 'reduced' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poolCount, lastTiles, drawn, places: savedPlaces, onPlaces, menu, clock, onPlay, onDraw, playLabel, panel, onHint }: GameTableProps) {
+export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poolCount, lastTiles, drawn, places: savedPlaces, onPlaces, goal, menu, clock, onPlay, onDraw, playLabel, drawLabel, footer, panel, onHint, coach }: GameTableProps) {
   const text = useText();
   const root = useRef<HTMLElement>(null);
   const board = useRef<HTMLDivElement>(null);
@@ -96,7 +113,7 @@ export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poo
   /** Le coup conseillé : ses tuiles sont marquées, puis il se montre. */
   const [hint, setHint] = useState<Play | null>(null);
   /** Étapes de la solution encore à montrer. Pendant ce temps, on regarde. */
-  const [solution, setSolution] = useState<Play['steps']>([]);
+  const [solution, setSolution] = useState<readonly MoveStep[]>([]);
   const myTurn = isMyTurn && solution.length === 0;
 
   if (turn.start !== start) {
@@ -286,10 +303,19 @@ export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poo
     setOrder(sortRack(order, mode));
   };
 
+  const coachSteps = coach?.steps;
+  useEffect(() => {
+    if (!coachSteps?.length) return;
+    update(reset(turn));
+    setSolution(coachSteps);
+    // Seules de nouvelles étapes relancent la démonstration.
+  }, [coachSteps]);
+
   const latestStart = useRef(start);
   latestStart.current = start;
   const isAsking = useRef(false);
   const askHint = async () => {
+    if (myTurn && coach) return coach.ask?.();
     if (!myTurn || !onHint || isAsking.current) return;
     if (hint) {
       // Les étapes partent de la table du début du tour.
@@ -369,6 +395,16 @@ export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poo
     before.current = null;
     finishMoves(root.current!);
 
+    // Une table découverte d'un coup se range si l'on n'y lit rien et que les tuiles y gagnent. Sinon, elle garde ses espaces libres.
+    if (isFirst && !savedPlaces && turn.table.length > 0) {
+      const { width, height } = camera.screen();
+      const tileSize = (places: Places) => {
+        const { left, top, right, bottom } = boundsOf(turn.table, places)!;
+        return Math.min(width / (right - left), height / (bottom - top), comfortableSize());
+      };
+      const places = tidy(turn.table, turn.places, width / height);
+      if (tileSize(turn.places) < READABLE && tileSize(places) > tileSize(turn.places)) return setTurn(beginTurn(start, places));
+    }
     camera.content = boundsOf(turn.table, turn.places);
     if (isFirst) camera.showAll(false);
     const now: Snapshot = { boxes: measureTiles(root.current!), camera: camera.get() };
@@ -399,7 +435,7 @@ export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poo
   const isHinted = (tile: TileId) => isMyTurn && (hinted?.has(tile) ?? false) && !isPlaced(turn, tile);
   const mark = (tile: TileId) => (isHinted(tile) ? 'hint' as const : isPlaced(turn, tile) ? 'new' as const : lastTiles.includes(tile) ? 'last' as const : undefined);
   const isHeld = (tile: TileId) => held?.tiles.includes(tile) ?? false;
-  const hinted = hint ? hintTiles(hint) : null;
+  const hinted = hint ? hintTiles(hint) : coach ? new Set(coach.tiles) : null;
   const problemText = problem ? text(`table.problem.${problem.code}`, { ...problem }) : null;
   // Affiché seulement quand le jeu ne peut pas le montrer autrement ; le reste est pour le lecteur d'écran.
   const shownText = notice ? text(notice) : myTurn && problem?.code === 'opening-too-low' ? problemText : null;
@@ -410,7 +446,7 @@ export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poo
       data-panel={panel ? 'yes' : undefined} data-draft={turn.table !== start.table || selected.length > 0 || undefined}>
       <header className="players">
         {menu}
-        <div className="seats">
+        {goal ? <div className="goal">{goal}</div> : <><div className="seats">
           {opponents.map((player) => (
             <span key={player.name} className="player" data-active={player.active || undefined}>
               <span className="coin">
@@ -421,7 +457,7 @@ export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poo
             </span>
           ))}
         </div>
-        <span className="pool" role="img" aria-label={text('table.pool', { count: poolCount })}><Icon name="pool" /><b>{poolCount}</b></span>
+        <span className="pool" role="img" aria-label={text('table.pool', { count: poolCount })}><Icon name="pool" /><b>{poolCount}</b></span></>}
         {clock}
       </header>
 
@@ -450,11 +486,11 @@ export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poo
         <p role="status" className={shownText ? 'toast' : 'sr-only'}>{shownText ?? spoken}</p>
       </div>
 
-      <div ref={rackArea} className="rack" role="group" aria-label={text('table.rack')} onClick={onClick}>
+      <div ref={rackArea} className="rack" data-unused={start.rack.length === 0 || undefined} role="group" aria-label={text('table.rack')} onClick={onClick}>
         {rack.map((tile) => <Tile key={tile} id={tile} kind={kindOf(tile)} selected={selected.includes(tile)} held={isHeld(tile)} mark={isHinted(tile) ? 'hint' : drawn.includes(tile) ? 'drawn' : undefined} />)}
       </div>
 
-      <div className="actions">
+      {footer ? <div className="answer">{footer}</div> : <div className="actions">
         {selected.length > 0 ? (
           <>
             <button type="button" className="when-focused" onClick={() => { refocus.current = selected[0]!; placeAlone(); }}>{text('table.placeAlone')}</button>
@@ -463,16 +499,16 @@ export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poo
         ) : null}
         <div className="tools">
           <IconButton icon={sort === 'color' ? 'number' : 'color'} label={text(sort === 'color' ? 'table.sort.number' : 'table.sort.color')} onClick={changeSort} />
-          {onHint ? <IconButton icon="hint" label={text('table.hint')} disabled={!myTurn} onClick={() => void askHint()} /> : null}
+          {onHint || coach ? <IconButton icon="hint" label={text('table.hint')} disabled={!myTurn || (coach && !coach.ask)} onClick={() => void askHint()} /> : null}
           {myTurn && turn.past.length > 0 ? <IconButton icon="undo" label={text('table.undo')} onClick={() => update(undo(turn))} /> : null}
           {myTurn && turn.future.length > 0 ? <IconButton icon="redo" label={text('table.redo')} onClick={() => update(redo(turn))} />
             : myTurn && turn.table !== start.table ? <IconButton icon="reset" label={text('table.reset')} onClick={() => update(reset(turn))} />
             : <IconButton icon="tidy" label={text('table.tidy')} disabled={!myTurn} onClick={tidyUp} />}
         </div>
         {/* Un seul bouton à la fois : piocher tant que rien n'est posé, valider ensuite. */}
-        {panel && !myTurn ? null : placedSome ? <button key="play" type="button" className="play" disabled={!myTurn || problem !== null} onClick={play}>{playLabel ?? text('table.play')}</button>
-          : onDraw ? <button key="draw" type="button" className="draw" disabled={!myTurn} onClick={draw}>{text(poolCount > 0 ? 'table.draw' : 'table.pass')}</button> : null}
-      </div>
+        {panel && !myTurn ? null : placedSome || (start.repair && turn.table !== start.table) ? <button key="play" type="button" className="play" disabled={!myTurn || problem !== null} onClick={play}>{playLabel ?? text('table.play')}</button>
+          : onDraw ? <button key="draw" type="button" className="draw" disabled={!myTurn} onClick={draw}>{drawLabel ?? text(poolCount > 0 ? 'table.draw' : 'table.pass')}</button> : null}
+      </div>}
 
       {panel}
 

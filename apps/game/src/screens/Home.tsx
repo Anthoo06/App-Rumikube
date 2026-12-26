@@ -32,6 +32,7 @@ export function Home() {
             </a>
           ) : null}
           <a className={match ? 'button main quiet' : 'button main'} href={hrefOf('new')}>{text(match ? 'new.title' : 'home.play')}</a>
+          <a className="button main quiet" href={hrefOf('training')}>{text('home.training')}</a>
           <a className="link" href={hrefOf('history')}><Icon name="history" />{text('home.history')}</a>
           <a className="link" href={hrefOf('profiles')} aria-label={text('home.profiles.active', { name: profile?.name ?? '' })}><Icon name="profile" />{profile?.name || text('home.profiles')}</a>
           <a className="link" href={hrefOf('settings')}><Icon name="settings" />{text('home.settings')}</a>

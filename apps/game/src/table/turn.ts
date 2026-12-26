@@ -8,6 +8,8 @@ export interface TurnStart {
   table: TableSet[];
   opened: boolean;
   openingPoints: number;
+  /** Une table à réparer : rien à poser, tout à remettre en ordre. */
+  repair?: boolean;
 }
 
 export interface Turn extends Draft {
@@ -71,7 +73,7 @@ export const canMove = (turn: Turn, tiles: readonly TileId[]): boolean =>
 /** Ce qui empêche de valider, ou null. Le moteur garde le dernier mot au moment de valider. */
 export function problemOf(rules: Rules, turn: Turn): TurnProblem | null {
   const placed = new Set(turn.start.rack.filter((tile) => isPlaced(turn, tile)));
-  if (placed.size === 0) return { code: 'nothing-played' };
+  if (placed.size === 0 && !turn.start.repair) return { code: 'nothing-played' };
 
   const checks = turn.table.map((set) => ({ set, check: rules.checkSet(set.tiles) }));
   const count = checks.filter(({ check }) => !check.ok).length;

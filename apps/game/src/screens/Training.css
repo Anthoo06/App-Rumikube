@@ -1,0 +1,54 @@
+.training { grid-template-columns: minmax(0, 1fr); justify-items: stretch; }
+.training .rating { margin-left: auto; padding: 6px 14px; border-radius: 99px; background: var(--badge-bg); color: var(--badge-ink); box-shadow: var(--badge-shadow); font-size: 20px; font-variant-numeric: lining-nums tabular-nums; }
+.training .all { min-height: 60px; font-size: 21px; }
+.kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.kinds a { display: grid; place-items: center; min-height: 68px; height: 100%; padding: 8px 12px; color: var(--card-ink); font-size: 18px; font-weight: 700; line-height: 1.2; text-align: center; text-decoration: none; }
+.score { min-height: 80dvh; align-content: center; justify-items: center; }
+.score h1 { font-size: clamp(36px, 11vw, 64px); }
+.score .button { min-width: min(100%, 230px); min-height: 60px; font-size: 21px; }
+@media (max-width: 380px) {
+  .training .page-header { gap: 10px; }
+  .training .page-header h1 { font-size: 25px; }
+  .training .rating { padding-inline: 10px; font-size: 17px; }
+}
+
+.goal { flex: 1; display: grid; justify-items: center; gap: 4px; min-width: 0; min-height: 48px; align-content: center; text-align: center; --tile-width: 26px; --tile-scale: 1; }
+.goal > b { display: flex; align-items: center; gap: 9px; font-size: 19px; }
+.goal small { font-size: 15px; }
+.goal .theirs { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 3px; --tile-width: 23px; }
+.goal .avatar { width: 34px; height: 34px; margin-right: 5px; }
+.goal [data-active] .avatar { animation: hop 0.9s ease-in-out infinite; }
+/* Ce qui vient d'être posé est ce qu'il faut regarder. */
+.game:has(.goal) .tile[data-mark='last'] { outline: 3px solid var(--select); outline-offset: 1px; }
+.lives { display: flex; gap: 2px; }
+.lives svg { width: 22px; height: 22px; fill: currentColor; }
+.lives [data-lost] svg { fill: none; opacity: 0.5; }
+
+.answer { position: relative; z-index: 1; display: grid; gap: 12px; padding: 10px 12px 14px; background: var(--bar-bg); color: var(--bar-ink); }
+.answer > .play { justify-self: center; width: min(100%, 300px); }
+.verdict { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; }
+.verdict p { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin: 0; font-size: 18px; line-height: 1.2; }
+.verdict .play { flex: 0 1 200px; }
+.sign { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #22762f; color: #fff; }
+[data-correct='false'] .sign, [data-sign='wrong'] .sign { background: #c62334; }
+.sign svg { width: 20px; height: 20px; }
+.gain { font-weight: 700; font-variant-numeric: lining-nums tabular-nums; }
+
+.choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 10px; --tile-width: 44px; --tile-scale: 1; }
+.choices button { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 5px 3px; min-width: 62px; min-height: 60px; padding: 8px; border: 0; border-radius: var(--radius); background: var(--btn-bg); color: var(--btn-ink); box-shadow: var(--btn-shadow); font-size: 20px; font-weight: 700; cursor: pointer; }
+.choices button:not(:has(.tile)) { flex: 0 1 130px; }
+.choices[data-moves] { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 9px; --tile-width: 26px; }
+.choices[data-moves] button { min-height: 50px; padding-block: 6px; }
+.choices[data-moves] .sign { position: static; margin-left: 6px; }
+.choices button[aria-disabled] { cursor: default; }
+.choices button[data-sign] { outline: 3px solid #22762f; }
+.choices button[data-sign='wrong'] { outline-color: #c62334; }
+.choices .sign { position: absolute; right: -9px; top: -11px; width: 27px; height: 27px; }
+.choices .sign svg { width: 16px; height: 16px; }
+
+@media (max-height: 500px) {
+  .answer { padding-block: 5px 8px; gap: 6px; }
+  .choices { --tile-width: 34px; }
+  .choices button, .choices[data-moves] button { min-height: 44px; padding-block: 4px; }
+  .choices[data-moves] { --tile-width: 22px; gap: 6px 9px; }
+}

@@ -58,3 +58,11 @@ test('l’aide explique les signes, puis se ferme', async ({ page }) => {
   await page.getByRole('button', { name: 'Compris' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
+
+test('mes erreurs de la partie deviennent des exercices', async ({ page }) => {
+  await expect(curve(page)).toBeVisible({ timeout: 25_000 });
+  await page.getByRole('link', { name: 'Rejouer mes erreurs' }).click();
+  await expect(page.getByText(/^1\/\d+$/)).toBeVisible();
+  await page.getByRole('group', { name: 'Réponses' }).getByRole('button').first().click();
+  await expect(page.getByRole('status', { name: 'Résultat' })).toContainText(/Réussi|Raté/);
+});

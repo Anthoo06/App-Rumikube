@@ -1,7 +1,7 @@
 import { useMemo, useSyncExternalStore } from 'react';
 
 const PATHS = {
-  home: '#/', new: '#/nouvelle-partie', game: '#/partie', table: '#/gestes', history: '#/historique', profiles: '#/profils', settings: '#/reglages', analysis: '#/analyse', review: '#/bilan',
+  home: '#/', new: '#/nouvelle-partie', game: '#/partie', table: '#/gestes', history: '#/historique', profiles: '#/profils', settings: '#/reglages', analysis: '#/analyse', review: '#/bilan', training: '#/entrainement', exercise: '#/exercice',
 } as const;
 export type Route = keyof typeof PATHS;
 

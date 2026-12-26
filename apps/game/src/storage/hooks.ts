@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { Match } from '../game/match';
-import { storage, type GameFilter, type Profile, type SavedGame } from './storage';
+import { storage, type GameFilter, type Profile, type SavedGame, type Training } from './storage';
 
 /** Rend `fallback` si l'appareil refuse le stockage. */
 const orElse = async <T>(work: Promise<T>, fallback: T): Promise<T> => {
@@ -32,3 +32,9 @@ export const useSavedGames = (filter: GameFilter, limit: number): SavedGame[] | 
 
 export const useSavedGame = (id: string): SavedGame | null | undefined =>
   useLiveQuery(async () => await orElse(storage.game(id), undefined) ?? null, [id]);
+
+export const useTraining = (): Training | null | undefined =>
+  useLiveQuery(() => orElse((async () => {
+    const profile = await storage.activeProfile();
+    return storage.training(profile?.id ?? '');
+  })(), null), []);

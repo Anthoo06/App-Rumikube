@@ -3,7 +3,7 @@ import { kindOf, type EngineMove, type GameRecord, type GameReview } from '@rumi
 import { ME } from '../game/match';
 import { Curve } from '../review/Curve';
 import { GradeSign } from '../review/Grade';
-import { GRADES, curveOf, gradeCounts, keyMoments } from '../review/review';
+import { GRADES, curveOf, gradeCounts, hasMistakes, keyMoments } from '../review/review';
 import { useReview } from '../review/useReview';
 import { hrefOf, useParams } from '../router';
 import { useSavedGame } from '../storage/hooks';
@@ -37,6 +37,7 @@ function SavedReview({ id, record }: { id: string; record: GameRecord }) {
         : !review ? <progress value={progress} aria-label={text('analysis.thinking')} />
         : review.turns.length === 0 ? <p>{text('review.empty')}</p>
         : <Report id={id} review={review} />}
+      {review && hasMistakes(review) ? <a className="button" href={hrefOf('exercise', { partie: id })}>{text('training.mistakes')}</a> : null}
       <a className="button quiet" href={hrefOf('analysis', { partie: id })}>{text('analysis.open')}</a>
     </>
   );
