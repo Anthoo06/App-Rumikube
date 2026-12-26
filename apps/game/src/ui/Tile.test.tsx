@@ -25,6 +25,6 @@ test('les quatre couleurs se distinguent par leur symbole', () => {
 
 test('une tuile est une image nommée, ou un bouton si on peut la toucher', () => {
   expect(renderToStaticMarkup(<Tile kind={kind('R', 7)} />)).toMatch(/^<span role="img" aria-label="7 rouge"/);
-  const button = renderToStaticMarkup(<Tile kind={kind('R', 7)} selected onClick={() => {}} />);
+  const button = renderToStaticMarkup(<Tile kind={kind('R', 7)} id={42} selected />);
   expect(button).toMatch(/^<button type="button" aria-pressed="true" aria-label="7 rouge"/);
 });

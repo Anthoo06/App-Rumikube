@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { useRoute, type Route } from './router';
 import { Home } from './screens/Home';
+import { PracticeTable } from './screens/PracticeTable';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { appearanceOf, useSettings } from './settings';
 import { useLanguage } from './useText';
 
-const SCREENS: Record<Route, () => React.JSX.Element> = { home: Home, settings: SettingsScreen };
+const SCREENS: Record<Route, () => React.JSX.Element> = { home: Home, table: PracticeTable, settings: SettingsScreen };
 
 const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 const subscribeDark = (onChange: () => void) => {

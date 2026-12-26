@@ -27,8 +27,8 @@ export function SettingsScreen() {
   );
 
   return (
-    <main className="settings">
-      <nav><a className="button" href={hrefOf('home')}>{text('app.back')}</a></nav>
+    <main className="page settings">
+      <nav><a className="button quiet" href={hrefOf('home')}>{text('app.back')}</a></nav>
       <h1 tabIndex={-1}>{text('settings.title')}</h1>
       <section className="preview" aria-label={text('settings.preview')}>
         {PREVIEW.map((kind) => <Tile key={kind} kind={kind} />)}

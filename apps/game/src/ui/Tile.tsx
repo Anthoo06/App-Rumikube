@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { faceOf, type Color, type TileKind } from '@rumikube/bridge';
+import { faceOf, type Color, type TileId, type TileKind } from '@rumikube/bridge';
 import { translate, type Language } from '../i18n';
 import { useLanguage } from '../useText';
 import './Tile.css';
@@ -19,15 +19,21 @@ export function tileName(language: Language, kind: TileKind): string {
   return translate(language, 'tile.label', { number: face.number, color: translate(language, `color.${face.color}`) });
 }
 
+export type TileMark = 'new' | 'last';
+
 interface TileProps {
   kind: TileKind;
+  /** Rend la tuile touchable. Le geste est traité par la table, grâce à `data-tile`. */
+  id?: TileId;
   selected?: boolean;
-  /** Rend la tuile touchable. */
-  onClick?: () => void;
+  held?: boolean;
+  mark?: TileMark | undefined;
 }
 
-export function Tile({ kind, selected = false, onClick }: TileProps) {
-  const name = tileName(useLanguage(), kind);
+export function Tile({ kind, id, selected = false, held = false, mark }: TileProps) {
+  const language = useLanguage();
+  const plain = tileName(language, kind);
+  const name = mark ? translate(language, `table.mark.${mark}`, { tile: plain }) : plain;
   const face = faceOf(kind);
   const className = `tile tile-${face.joker ? 'J' : face.color}`;
   const content = (
@@ -36,9 +42,9 @@ export function Tile({ kind, selected = false, onClick }: TileProps) {
       <svg viewBox="0 0 20 20" aria-hidden="true">{face.joker ? STAR : SYMBOLS[face.color]}</svg>
     </>
   );
-  if (!onClick) return <span role="img" aria-label={name} className={className}>{content}</span>;
+  if (id === undefined) return <span role="img" aria-label={name} className={className}>{content}</span>;
   return (
-    <button type="button" aria-pressed={selected} aria-label={name} className={className} onClick={onClick}>
+    <button type="button" aria-pressed={selected} aria-label={name} className={className} data-tile={id} data-mark={mark} data-held={held || undefined}>
       {content}
     </button>
   );
