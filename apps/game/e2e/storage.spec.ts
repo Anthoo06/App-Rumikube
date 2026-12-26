@@ -164,7 +164,7 @@ test('nouveaux écrans : rien ne dépasse et tout se touche au doigt', async ({ 
     await page.goto(path);
     await expect(page.locator('h1')).toBeVisible();
     await page.waitForTimeout(200);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     const small = await page.locator('a, button, label:has(input[type=radio]), input:not([type=radio])').evaluateAll((all) =>
       all.filter((el) => el.getBoundingClientRect().height < 44).map((el) => el.outerHTML.slice(0, 80)));
     expect(small).toEqual([]);

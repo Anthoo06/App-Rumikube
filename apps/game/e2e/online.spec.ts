@@ -44,7 +44,7 @@ async function join(browser: Browser, relay: Relay, info: { project: { use: obje
 const codeOf = async (page: Page) => (await page.locator('p.code').textContent())!;
 const draw = (page: Page) => page.getByRole('button', { name: 'Piocher' });
 const tilesOf = (page: Page) => page.locator('.rack [data-tile]').evaluateAll((all) => all.map((tile) => tile.getAttribute('data-tile')!));
-const isTooWide = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+const isTooWide = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
 
 /** Celui dont c'est le tour. */
 async function active(pages: Page[]): Promise<Page> {

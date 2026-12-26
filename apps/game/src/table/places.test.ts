@@ -147,3 +147,5 @@ test('ranger profite de la forme de l’écran', () => {
 });
 
 test('une table vide n’a pas d’étendue', () => expect(boundsOf([], {})).toBeNull());
+
+test('ranger un plateau vide ne fait rien', () => expect(tidy([], {}, 1.5)).toEqual({}));

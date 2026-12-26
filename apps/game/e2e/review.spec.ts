@@ -26,7 +26,7 @@ test('le bilan montre la courbe, la précision et les moments clés, qui mènent
   const moments = page.getByRole('list', { name: 'Moments clés' }).getByRole('listitem');
   expect(await moments.count()).toBeGreaterThan(0);
   expect(await moments.count()).toBeLessThanOrEqual(3);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 
   // Parcourue au clavier, la courbe change le lien.
   const slider = curve(page).getByRole('slider');

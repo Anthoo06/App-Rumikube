@@ -55,8 +55,13 @@ export const useCurrentGame = create<CurrentGame>()((set, get) => {
     }
   }
 
-  async function open(match: Match, profileId: string | undefined) {
-    const core = await initCore();
+  /** Change à chaque demande. Ouvrir prend du temps : entre-temps, une autre partie a pu être demandée. */
+  let asked = {};
+  const ask = () => { const mine = asked = {}; return () => mine === asked; };
+
+  async function open(match: Match, profileId: string | undefined, isWanted: () => boolean) {
+    const [core, engine] = await Promise.all([initCore(), getEngine()]);
+    if (!isWanted()) return;
     get().session?.dispose();
     const onChange: SessionOptions['onChange'] = (next, result) => {
       if (profileId) void attempt(async () => {
@@ -64,7 +69,7 @@ export const useCurrentGame = create<CurrentGame>()((set, get) => {
         if (get().saveFailed) set({ saveFailed: false });
       });
     };
-    const session = new GameSession({ core, engine: await getEngine(), match, pause, onChange });
+    const session = new GameSession({ core, engine, match, pause, onChange });
     onChange(match, session.view().state.result);
     set({ session, isUnreadable: false });
     session.start();
@@ -83,25 +88,28 @@ export const useCurrentGame = create<CurrentGame>()((set, get) => {
     }, defaultName),
 
     async play(prepare, defaultName) {
+      const isWanted = ask();
       // Arrêtée avant d'être abandonnée, mais laissée à l'écran jusqu'à la suivante.
       get().session?.dispose();
       const core = await initCore();
       const profile = await activeProfile();
       if (profile) await attempt(() => storage.abandonCurrent(core, profile.id));
-      await open(prepare(core, profile?.name || defaultName), profile?.id);
+      await open(prepare(core, profile?.name || defaultName), profile?.id, isWanted);
     },
 
     async startNextRound() {
+      const isWanted = ask();
       const { session } = get();
-      if (session) await open(nextRound(await initCore(), session.view().match), (await activeProfile())?.id);
+      if (session) await open(nextRound(await initCore(), session.view().match), (await activeProfile())?.id, isWanted);
     },
 
     async resume() {
+      const isWanted = ask();
       const profile = await activeProfile();
       const match = profile && await attempt(() => storage.currentMatch(profile.id));
       if (!match) return false;
       try {
-        await open(match, profile.id);
+        await open(match, profile.id, isWanted);
         return true;
       } catch (error) {
         console.error(error);
@@ -112,6 +120,7 @@ export const useCurrentGame = create<CurrentGame>()((set, get) => {
     },
 
     close() {
+      ask();
       get().session?.dispose();
       set({ session: null });
     },

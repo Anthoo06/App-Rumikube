@@ -24,7 +24,7 @@ async function lose(page: Page, choose?: () => Promise<void>) {
     };
   }))).toBe(1);
 }
-const isTooWide = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+const isTooWide = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
 
 test('sans partie, on part de 1000', async ({ page }) => {
   await page.goto('/');

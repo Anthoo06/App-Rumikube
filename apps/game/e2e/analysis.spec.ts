@@ -126,7 +126,7 @@ test('l’historique ouvre aussi l’analyse ; une partie inconnue se dit', asyn
   await page.getByRole('listitem').getByRole('link').click();
   await page.getByRole('link', { name: 'Analyser', exact: true }).click();
   await expect(lines(page).first()).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   await page.goto('/#/analyse?partie=rien');
   await expect(page.getByText('Cette partie n’est plus sur l’appareil.')).toBeVisible();
 });

@@ -141,3 +141,10 @@ test('les tuiles sont distribuées une par une, et ma main se range pendant le t
   await page.mouse.up();
   await expect.poll(names).not.toEqual(before);
 });
+
+test('plateau vide : rien à ranger', async ({ page }) => {
+  await page.goto(`/#/position?${new URLSearchParams({ p: 'v1/-/R1.R2.R3.K9;?14/88/0/00' })}`);
+  await page.getByRole('button', { name: 'Jouer' }).click();
+  await myTurn(page);
+  await expect(page.getByRole('button', { name: 'Ranger le plateau' })).toBeDisabled();
+});

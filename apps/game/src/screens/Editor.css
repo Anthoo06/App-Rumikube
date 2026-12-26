@@ -1,8 +1,9 @@
-.editor { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); --tile-scale: 1; }
+.editor { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); --tile-scale: 1; }
 .editor .top { display: flex; align-items: center; gap: 10px; padding: 12px 14px 10px; }
 .editor .work { display: flex; flex-direction: column; gap: 14px; overflow: hidden auto; padding: 6px 14px 16px; }
 .editor .top, .editor .work > * { flex: none; width: 100%; max-width: 760px; margin-inline: auto; }
 .editor .top .page-header { flex: 1; min-width: 0; }
+@media (max-width: 359px) { .editor .top { gap: 8px; } .editor .page-header { gap: 10px; } .editor .page-header h1 { font-size: 21px; } }
 .editor .icon svg, .editor .chip svg { display: block; }
 
 .editor .table { --tile-width: 34px; justify-content: flex-start; align-items: center; min-height: 92px; padding: 14px 12px; gap: 10px; color: var(--board-ink); }

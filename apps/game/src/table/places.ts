@@ -183,6 +183,7 @@ function flow(sets: readonly TableSet[], limit: number): Places {
 
 /** Tout aligner, dans l'ordre où l'on lit le plateau. `aspect` : largeur ÷ hauteur de l'écran. */
 export function tidy(table: readonly TableSet[], places: Places, aspect: number): Places {
+  if (table.length === 0) return {};
   const row = (id: string) => Math.round(places[id]!.y / (TILE_HEIGHT + PAD_Y));
   const sets = [...table].sort((a, b) => row(a.id) - row(b.id) || places[a.id]!.x - places[b.id]!.x);
   const widths = sets.map(({ tiles }) => sizeOf(tiles.length).width);

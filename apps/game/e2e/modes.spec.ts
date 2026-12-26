@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
 
 const tiles = (page: Page) => page.locator('.rack [data-tile]').evaluateAll((all) => all.map((tile) => tile.getAttribute('data-tile')!).sort());
 const draw = (page: Page) => page.getByRole('button', { name: 'Piocher' });
-const isTooWide = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+const isTooWide = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
 async function resign(page: Page) {
   await draw(page).click();
   await page.getByRole('button', { name: 'Menu' }).click();

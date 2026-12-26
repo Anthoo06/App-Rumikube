@@ -206,11 +206,11 @@ test('la course enchaîne seule et s’arrête à la fin du temps', async ({ pag
 test('chaque type d’exercice tient à l’écran', async ({ page }) => {
   await page.goto('/#/entrainement');
   await expect(page.getByRole('list', { name: 'Exercices' }).getByRole('link')).toHaveCount(KINDS.length);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   for (const kind of KINDS) {
     await page.goto(`/#/exercice?type=${kind}`);
     await expect(page.locator('.goal')).toBeVisible();
-    expect(await page.evaluate(() => [document.documentElement.scrollWidth - innerWidth, document.documentElement.scrollHeight - innerHeight]), kind).toEqual([0, 0]);
+    expect(await page.evaluate(() => [document.documentElement.scrollWidth - document.documentElement.clientWidth, document.documentElement.scrollHeight - innerHeight]), kind).toEqual([0, 0]);
     // Rien d'important ne sort de l'écran.
     for (const button of await page.locator('.answer button, .actions button:visible').all()) await expect(button).toBeInViewport({ ratio: 0.99 });
   }

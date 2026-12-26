@@ -24,7 +24,7 @@ test('composer, corriger, puis analyser', async ({ page }) => {
   await add(page, '1 rouge', '2 rouge', '3 rouge', '9 noir');
   await page.getByRole('button', { name: 'Léo : une tuile de moins' }).click();
   expect(await notation(page)).toBe('v1/K7.B7.O7/R1.R2.R3.K9;?13/86/0/11');
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 
   await page.getByRole('link', { name: 'Analyser' }).click();
   await expect(page.getByRole('list', { name: 'Meilleurs coups' }).locator('> li').first()).toBeVisible();

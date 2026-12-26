@@ -1,4 +1,5 @@
 .achievements > * { width: 100%; }
+@media (max-width: 359px) { .achievements .page-header { flex-wrap: wrap; } }
 .medals { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: 24px; font-variant-numeric: lining-nums tabular-nums; }
 .medals small { margin-left: -4px; font-size: 16px; font-weight: 500; }
 .medals svg, .rewards svg, .earned svg { width: 24px; height: 24px; }

@@ -64,7 +64,7 @@ test('chaque leçon tient à l’écran', async ({ page }) => {
   for (const id of ['basics', 'moves', 'advanced', 'strategy', 'reading', 'endgame']) {
     await page.goto(`/#/lecon?id=${id}`);
     await expect(page.locator('.goal b')).toBeVisible();
-    expect(await page.evaluate(() => [document.documentElement.scrollWidth - innerWidth, document.documentElement.scrollHeight - innerHeight]), id).toEqual([0, 0]);
+    expect(await page.evaluate(() => [document.documentElement.scrollWidth - document.documentElement.clientWidth, document.documentElement.scrollHeight - innerHeight]), id).toEqual([0, 0]);
     expect(await page.locator('.goal').evaluate((goal) => goal.scrollWidth - goal.clientWidth), id).toBeLessThanOrEqual(0);
   }
 });

@@ -96,6 +96,9 @@ def back() -> None:
 
 
 def main() -> None:
+    # Au démarrage de l'émulateur, les services Google se mettent à jour, et Android ferme alors les applications qui s'en servent.
+    subprocess.run(["adb", "shell", "pm", "disable-user", "--user", "0", "com.google.android.gms"], timeout=60)
+    time.sleep(5)
     home, settings = button("Reprendre|Resume"), button("Réglages|Settings")
     adb("install", "-r", sys.argv[1])
     adb("shell", "am", "start", "-W", "-n", "fr.rumikube.jeu/.MainActivity")

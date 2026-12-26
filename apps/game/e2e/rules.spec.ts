@@ -16,7 +16,7 @@ test('par défaut : tierce franche, 30 points, et la pioche termine le tour', as
   await expect(choice(page, 'Points pour ouvrir', '30')).toBeChecked();
   await expect(choice(page, 'Tierce pour ouvrir', 'Franche')).toBeChecked();
   await expect(choice(page, 'Après avoir pioché', 'Tour fini')).toBeChecked();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
 
 test('jouer après avoir pioché : le même bouton finit ensuite le tour', async ({ page }) => {
@@ -72,7 +72,7 @@ test('les règles s’ouvrent pendant une partie, qui reprend ensuite', async ({
   await page.getByRole('link', { name: 'Règles' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Règles' })).toBeVisible();
   await expect(page.locator('.rules li')).toHaveCount(8);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
   await page.getByRole('link', { name: 'Reprendre' }).click();
   await expect(page.locator('.rack [data-tile]')).toHaveCount(count);
 });

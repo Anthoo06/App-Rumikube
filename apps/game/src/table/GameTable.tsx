@@ -521,7 +521,7 @@ export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poo
           {myTurn && turn.past.length > 0 ? <IconButton icon="undo" label={text('table.undo')} onClick={() => update(undo(turn))} /> : null}
           {myTurn && turn.future.length > 0 ? <IconButton icon="redo" label={text('table.redo')} onClick={() => update(redo(turn))} />
             : myTurn && turn.table !== start.table ? <IconButton icon="reset" label={text('table.reset')} onClick={() => update(reset(turn))} />
-            : <IconButton icon="tidy" label={text('table.tidy')} disabled={!myTurn} onClick={tidyUp} />}
+            : <IconButton icon="tidy" label={text('table.tidy')} disabled={!myTurn || turn.table.length === 0} onClick={tidyUp} />}
         </div>
         {/* Un seul bouton à la fois : piocher tant que rien n'est posé, valider ensuite. */}
         {panel && !myTurn ? null : placedSome || (start.repair && turn.table !== start.table) ? <button key="play" type="button" className="play" disabled={!myTurn || problem !== null} onClick={play}>{playLabel ?? text('table.play')}</button>

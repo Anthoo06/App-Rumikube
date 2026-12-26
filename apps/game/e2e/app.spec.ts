@@ -50,7 +50,7 @@ test('un réglage se change au clavier', async ({ page }) => {
 test('rien ne dépasse en largeur et tout se touche au doigt', async ({ page }) => {
   await openSettings(page);
   await page.getByRole('radio', { name: 'Grande' }).check();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   const small = await page.locator('a, button, input:not([hidden])').evaluateAll((all) =>
     all.map((e) => e.getBoundingClientRect()).filter((r) => r.width < 44 || r.height < 44).length);
   expect(small).toBe(0);

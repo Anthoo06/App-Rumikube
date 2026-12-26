@@ -162,7 +162,7 @@ test('aucune tuile perdue, aucune page qui défile', async ({ page }) => {
   expect(await sets(page)).toContain('R3 R4 R5 R6 R7');
   const overflow = await page.evaluate(() => {
     const e = document.documentElement;
-    return [e.scrollWidth - innerWidth, e.scrollHeight - innerHeight];
+    return [e.scrollWidth - e.clientWidth, e.scrollHeight - innerHeight];
   });
   expect(Math.max(...overflow)).toBeLessThanOrEqual(0);
 });
