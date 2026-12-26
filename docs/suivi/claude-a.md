@@ -6,8 +6,8 @@ Branche : `claude/optimistic-wozniak-8ceh9i`
 
 | Tâche | État |
 |---|---|
-| Plan, contrats, répartition | proposés, en attente de validation par l'utilisateur |
-| A0 | à faire après validation |
+| Plan, contrats, répartition | validés par l'utilisateur |
+| A0 | en cours |
 
 ## Demandes à Claude B
 
