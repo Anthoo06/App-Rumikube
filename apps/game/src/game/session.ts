@@ -30,8 +30,11 @@ export interface SessionOptions {
   onChange: (match: Match, result: GameResult | null) => void;
 }
 
-/** Celui qui tient l'appareil : moi, ou chacun à son tour quand on joue à plusieurs. */
-const viewerOf = ({ seats, current }: GameState): PlayerIndex => (seats.every((seat) => seat.kind === 'human') ? current : ME);
+/** Celui qui remplace un ami absent. */
+const STAND_IN = { level: 10, persona: 'balanced' } as const;
+
+/** Celui qui tient l'appareil : moi, ou chacun à son tour quand on joue à plusieurs dessus. */
+const viewerOf = ({ online }: Match, { seats, current }: GameState): PlayerIndex => online?.me ?? (seats.every((seat) => seat.kind === 'human') ? current : ME);
 
 function lastIndexOf(history: readonly PublicEvent[], player: PlayerIndex): number {
   for (let i = history.length - 1; i >= 0; i--) if (history[i]!.player === player) return i;
@@ -47,6 +50,8 @@ export class GameSession {
   readonly #listeners = new Set<() => void>();
   #view: SessionView;
   #running: AbortController | null = null;
+  /** En ligne : les places que l'hôte fait jouer par un bot. */
+  #standIns: ReadonlySet<number> = new Set();
   #places: Places;
   /** Le conseil du tour, demandé une seule fois au moteur. */
   #hint: { state: GameState; move: Promise<EngineMove | null> } | null = null;
@@ -67,7 +72,47 @@ export class GameSession {
 
   /** Lance ou relance les bots. Sans effet s'ils jouent déjà ou si c'est au joueur. */
   start(): void {
-    if (!this.#running && this.#view.phase === 'thinking') void this.#runBots();
+    if (!this.#running && this.#isBotTurn()) void this.#runBots();
+  }
+
+  /** En ligne, seul l'hôte fait jouer les bots ; les autres reçoivent leurs coups. */
+  #isBotTurn(): boolean {
+    const { phase, match: { online }, state } = this.#view;
+    return phase === 'thinking' && (!online || (online.me === ME && (state.seats[state.current]!.kind === 'bot' || this.#standIns.has(state.current))));
+  }
+
+  /** Les places des amis absents, à faire jouer par un bot. */
+  standIn(players: ReadonlySet<number>): void {
+    this.#standIns = players;
+    if (this.#running && !this.#isBotTurn()) this.pause();
+    this.start();
+  }
+
+  /**
+   * Les actions d'un autre appareil, à partir de la numéro `from`. Celles déjà jouées à l'identique sont sautées,
+   * et si l'une diffère, c'est la nouvelle qui compte. Rend faux, sans rien changer, si elles ne se suivent pas.
+   */
+  receive(from: number, actions: readonly Action[]): boolean {
+    const { match, lastMove, drawn } = this.#view;
+    const mine = match.record.actions;
+    if (from > mine.length) return false;
+    let at = 0;
+    while (at < actions.length && from + at < mine.length && JSON.stringify(actions[at]) === JSON.stringify(mine[from + at])) at++;
+    const fresh = actions.slice(at);
+    if (fresh.length === 0) return true;
+    this.dispose();
+    if (from + at === mine.length && fresh.length === 1) {
+      if (this.#apply(fresh[0]!)) return false;
+    } else {
+      const record = { ...match.record, actions: [...mine.slice(0, from + at), ...fresh] };
+      const { state, history } = this.#options.core.replay(record);
+      const before = this.#view.phase === 'over' ? match.scores.slice(0, -1) : match.scores;
+      const scores = state.result ? [...before, state.result.points] : before;
+      this.#show(this.#viewOf({ ...match, record, scores }, state, history, drawn, lastMove));
+      this.#save();
+    }
+    this.start();
+    return true;
   }
 
   dispose(): void {
@@ -90,7 +135,7 @@ export class GameSession {
   resign(): void {
     if (this.#view.phase === 'over') return;
     this.dispose();
-    this.#apply({ type: 'resign', player: viewerOf(this.#view.state) });
+    this.#apply({ type: 'resign', player: viewerOf(this.#view.match, this.#view.state) });
   }
 
   canTakeBack(): boolean {
@@ -112,7 +157,7 @@ export class GameSession {
   hint = (): Promise<EngineMove | null> => {
     const { match, state, history } = this.#view;
     if (this.#hint?.state === state) return this.#hint.move;
-    const move = this.#options.engine.bestPlay(this.#options.core.viewFor(state, viewerOf(state), history));
+    const move = this.#options.engine.bestPlay(this.#options.core.viewFor(state, viewerOf(match, state), history));
     this.#hint = { state, move };
     move.catch(() => { if (this.#hint?.move === move) this.#hint = null; });
     if (!match.assisted) {
@@ -157,7 +202,7 @@ export class GameSession {
     if (!applied.ok) return applied.error;
 
     const next = applied.state;
-    const viewer = viewerOf(state);
+    const viewer = viewerOf(match, state);
     const mine = applied.events.some((event) => event.player === viewer);
     const had = new Set(state.racks[viewer]);
     const drawn = mine ? next.racks[viewer]!.filter((tile) => !had.has(tile)) : this.#view.drawn;
@@ -170,13 +215,13 @@ export class GameSession {
   }
 
   #viewOf(match: Match, state: GameState, history: PublicEvent[], drawn: TileId[], lastMove: SessionView['lastMove']): SessionView {
-    const since = history.slice(lastIndexOf(history, viewerOf(state)) + 1);
+    const since = history.slice(lastIndexOf(history, viewerOf(match, state)) + 1);
     return {
       match,
       state,
       history,
       table: state.table,
-      phase: state.result ? 'over' : state.seats[state.current]!.kind === 'human' ? 'human' : 'thinking',
+      phase: state.result ? 'over' : (match.online ? match.online.me === state.current : state.seats[state.current]!.kind === 'human') ? 'human' : 'thinking',
       lastTiles: since.flatMap((event) => (event.type === 'played' ? event.tiles : [])),
       drawn,
       lastMove,
@@ -193,7 +238,7 @@ export class GameSession {
     this.#running = controller;
     const { signal } = controller;
     try {
-      while (this.#view.phase === 'thinking') await this.#botTurn(signal);
+      while (this.#isBotTurn()) await this.#botTurn(signal);
     } catch (error) {
       if (!signal.aborted) throw error;
     } finally {
@@ -206,13 +251,13 @@ export class GameSession {
     const { state, history } = this.#view;
     const player: PlayerIndex = state.current;
     const seat = state.seats[player]!;
-    if (seat.kind !== 'bot') return;
+    const { level, persona } = seat.kind === 'bot' ? seat : STAND_IN;
 
     let move: EngineMove;
     try {
       const view = core.viewFor(state, player, history);
       const seed = `${state.seed}:${state.turn}`;
-      const [found] = await Promise.all([this.#options.engine.botMove(view, seat.level, seat.persona, seed, signal), pause('thinking', signal)]);
+      const [found] = await Promise.all([this.#options.engine.botMove(view, level, persona, seed, signal), pause('thinking', signal)]);
       const checked = core.applyAction(state, actionOf(found));
       if (!checked.ok) throw new Error(`coup de bot refusé : ${checked.error.code}`);
       move = found;

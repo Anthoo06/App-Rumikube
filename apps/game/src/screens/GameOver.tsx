@@ -6,6 +6,7 @@ import { ME, isMatchOver, isSolo, totals, winnersOf } from '../game/match';
 import type { SessionView } from '../game/session';
 import { isAscent } from '../modes/ascent';
 import { isTournament } from '../modes/tournament';
+import { useOnline } from '../online/store';
 import { isRanked, poolOf, type Pool } from '../progress/progress';
 import { earnedBetween } from '../progress/achievements';
 import { useAchievements, useElo } from '../progress/useElo';
@@ -35,11 +36,13 @@ export function GameOver({ view: { match, state } }: { view: SessionView }) {
   const winners = isFinished && hasTotal ? winnersOf(match) : result.ranks.flatMap((rank, i) => (rank === 1 ? [i] : []));
   const scope = isFinished ? 'match' : 'round';
   const solo = isSolo(match.record);
+  const { online } = match;
+  const me = online ? online.me : solo ? ME : null;
   const title = winners.length > 1 ? text(`over.${scope}Tied`)
-    : solo && winners[0] === ME ? text(`over.${scope}Won`)
+    : me !== null && winners[0] === me ? text(`over.${scope}Won`)
     : text(`over.${scope}Lost`, { name: state.seats[winners[0]!]!.name });
 
-  const isHappy = solo ? winners.includes(ME) : !match.setup.watch;
+  const isHappy = me !== null ? winners.includes(me) : !match.setup.watch;
   useEffect(() => feel(isHappy ? 'win' : 'lose'), [isHappy]);
 
   const players = state.seats.map((seat, i) => ({ seat, i })).sort((a, b) => result.ranks[a.i]! - result.ranks[b.i]!);
@@ -70,6 +73,8 @@ export function GameOver({ view: { match, state } }: { view: SessionView }) {
       <nav>
         {isAscent(match.id) ? <a className="button" href={hrefOf('ascent')}>{text('over.next')}</a>
           : isTournament(match.id) ? <a className="button" href={hrefOf('tournament')}>{text('over.next')}</a>
+          : online && online.me !== ME ? <p role="status">{text('online.waiting', { name: state.seats[ME]!.name })}</p>
+          : online && isFinished ? <button type="button" className="button" onClick={() => void useOnline.getState().start(match.setup)}>{text('over.again')}</button>
           : isFinished ? <button type="button" className="button" onClick={() => void start(match.setup, state.seats[ME]!.name)}>{text('over.again')}</button>
           : <button type="button" className="button" onClick={() => void startNextRound()}>{text('over.nextRound')}</button>}
         {solo ? <a className="button quiet" href={hrefOf('review', { partie: `${match.id}:${match.scores.length}` })}>{text('review.title')}</a> : null}

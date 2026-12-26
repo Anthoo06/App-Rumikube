@@ -1,0 +1,145 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Browser, type Page, type WebSocketRoute } from '@playwright/test';
+
+/** Un relais MQTT minuscule, à la place de ceux d'internet. Il ne garde que le premier : les autres sont en panne. */
+class Relay {
+  readonly #open = new Map<Page, Set<WebSocketRoute>>();
+  readonly seen: Buffer[] = [];
+  async serve(page: Page) {
+    this.#open.set(page, new Set());
+    await page.routeWebSocket(/\/mqtt$/, (socket) => {
+      if (!socket.url().includes('emqx')) return void socket.close();
+      socket.onMessage((data) => {
+        const bytes = Buffer.from(data as Buffer);
+        const kind = bytes[0]! >> 4;
+        if (kind === 1) socket.send(Buffer.from([0x20, 2, 0, 0]));
+        if (kind === 8) { this.#open.get(page)!.add(socket); socket.send(Buffer.from([0x90, 3, 0, 1, 0])); }
+        if (kind === 12) socket.send(Buffer.from([0xd0, 0]));
+        if (kind === 3) { this.seen.push(bytes); for (const sockets of this.#open.values()) for (const other of sockets) other.send(bytes); }
+      });
+      socket.onClose(() => { this.#open.get(page)!.delete(socket); });
+    });
+  }
+  /** La connexion tombe : l'application doit revenir seule. */
+  async cut(page: Page) {
+    const sockets = [...this.#open.get(page)!];
+    this.#open.get(page)!.clear();
+    for (const socket of sockets) await socket.close();
+  }
+}
+
+test.beforeEach(({}, info) => { test.setTimeout(60_000); test.skip(info.project.name === 'petit' && info.title.startsWith('à trois'), 'la taille de l’écran n’y change rien'); });
+
+async function join(browser: Browser, relay: Relay, info: { project: { use: object } }, name: string, code?: string) {
+  const context = await browser.newContext(info.project.use);
+  const page = await context.newPage();
+  page.on('pageerror', (error) => { throw error; });
+  await page.addInitScript(() => localStorage.setItem('rumikube.settings', '{"botSpeed":"instant","motion":"reduced"}'));
+  await relay.serve(page);
+  await page.goto(`/#/en-ligne${code ? `?code=${code}` : ''}`);
+  await page.getByRole('textbox', { name: 'Ton nom' }).fill(name);
+  await page.getByRole('button', { name: code ? 'Rejoindre' : 'Créer une table' }).click();
+  return page;
+}
+const codeOf = async (page: Page) => (await page.locator('p.code').textContent())!;
+const draw = (page: Page) => page.getByRole('button', { name: 'Piocher' });
+const tilesOf = (page: Page) => page.locator('.rack [data-tile]').evaluateAll((all) => all.map((tile) => tile.getAttribute('data-tile')!));
+const isTooWide = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+
+/** Celui dont c'est le tour. */
+async function active(pages: Page[]): Promise<Page> {
+  let found: Page | undefined;
+  await expect.poll(async () => { for (const page of pages) if (await draw(page).isEnabled().catch(() => false)) found = page; return found !== undefined; }, { timeout: 15_000 }).toBe(true);
+  return found!;
+}
+
+test('à deux : entrer avec le code, jouer, perdre la connexion, recharger, abandonner et rejouer', async ({ browser }, info) => {
+  const relay = new Relay();
+  const ana = await join(browser, relay, info, 'Ana');
+  const code = await codeOf(ana);
+  expect(code).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  await expect(ana.getByRole('button', { name: 'Commencer' })).toBeDisabled();
+  const tom = await join(browser, relay, info, 'Tom', code);
+  for (const page of [ana, tom]) {
+    await expect(page.getByRole('list', { name: 'Joueurs' }).getByRole('listitem')).toHaveText(['Ana', 'Tom']);
+    expect(await isTooWide(page)).toBe(false);
+    expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations.map(({ id }) => id)).toEqual([]);
+  }
+  await expect(tom.getByText('Ana lance la partie…')).toBeVisible();
+  if (process.env.SHOTS) for (const [page, name] of [[ana, 'hote'], [tom, 'ami']] as const) await page.screenshot({ path: `${process.env.SHOTS}/${info.project.name}-${name}.png`, fullPage: true });
+  await ana.getByRole('button', { name: 'Commencer' }).click();
+
+  const pages = [ana, tom];
+  const first = await active(pages);
+  const second = first === ana ? tom : ana;
+  const hands = await Promise.all(pages.map(tilesOf));
+  expect(hands.map(({ length }) => length)).toEqual([14, 14]);
+  expect(hands[0]!.filter((tile) => hands[1]!.includes(tile))).toEqual([]);
+
+  await draw(first).click();
+  expect(await active([second])).toBe(second);
+  await relay.cut(first);
+  await draw(second).click();
+  expect(await active([first])).toBe(first);
+  await second.reload();
+  await expect.poll(() => tilesOf(second)).toHaveLength(15);
+  await draw(first).click();
+  await expect(draw(second)).toBeEnabled({ timeout: 15_000 });
+  if (process.env.SHOTS) await second.screenshot({ path: `${process.env.SHOTS}/${info.project.name}-partie.png` });
+
+  await tom.getByRole('button', { name: 'Menu' }).click();
+  await tom.getByRole('button', { name: 'Abandonner' }).click();
+  await tom.getByRole('button', { name: 'Oui' }).click();
+  await expect(ana.getByRole('heading', { name: 'Tu gagnes la partie !' })).toBeVisible();
+  await expect(tom.getByRole('heading', { name: 'Ana gagne la partie.' })).toBeVisible();
+  await ana.getByRole('button', { name: 'Rejouer' }).click();
+  await active(pages);
+  expect((await Promise.all(pages.map(tilesOf))).map(({ length }) => length)).toEqual([14, 14]);
+
+  // Les relais ne voient passer ni noms, ni tuiles.
+  const all = Buffer.concat(relay.seen).toString('latin1');
+  for (const word of ['Ana', 'Tom', 'actions', code, code.replace('-', '')]) expect(all).not.toContain(word);
+  for (const page of pages) await page.context().close();
+});
+
+test('à trois avec un bot : un ami s’en va, un bot finit pour lui, puis il revient', async ({ browser }, info) => {
+  const relay = new Relay();
+  const ana = await join(browser, relay, info, 'Ana');
+  const code = await codeOf(ana);
+  const tom = await join(browser, relay, info, 'Tom', code);
+  const eva = await join(browser, relay, info, 'Eva', code);
+  await expect(ana.getByRole('list', { name: 'Joueurs' }).getByRole('listitem')).toHaveCount(3);
+  await ana.getByRole('radio', { name: '1' }).check();
+  await expect(eva.getByRole('list', { name: 'Joueurs' }).getByRole('listitem')).toHaveCount(4);
+  await ana.getByRole('button', { name: 'Commencer' }).click();
+  for (let turn = 0; turn < 3; turn++) await draw(await active([ana, tom, eva])).click();
+
+  await expect(tom.locator('.rack [data-tile]').first()).toBeVisible();
+  await tom.getByRole('button', { name: 'Menu' }).click();
+  await tom.getByRole('button', { name: 'Abandonner' }).click();
+  await tom.getByRole('button', { name: 'Oui' }).click();
+  await expect(tom.getByRole('link', { name: 'Reprendre' })).toBeVisible();
+  for (let turn = 0; turn < 4; turn++) await draw(await active([ana, eva])).click();
+
+  const late = await join(browser, relay, info, 'Zoé', code);
+  await expect(late.getByText('La partie a déjà commencé.')).toBeVisible();
+
+  await tom.getByRole('link', { name: 'Reprendre' }).click();
+  for (let turn = 0; turn < 6 && !(await draw(tom).isEnabled()); turn++) await draw(await active([ana, tom, eva])).click();
+  await expect(draw(tom)).toBeEnabled({ timeout: 15_000 });
+  for (const page of [ana, tom, eva, late]) await page.context().close();
+});
+
+test('un code faux ou une table fermée se disent', async ({ browser }, info) => {
+  const relay = new Relay();
+  const ana = await join(browser, relay, info, 'Ana');
+  const tom = await join(browser, relay, info, 'Tom', await codeOf(ana));
+  await expect(tom.getByText('Ana lance la partie…')).toBeVisible();
+  await ana.getByRole('button', { name: 'Quitter la table' }).click();
+  await expect(tom.getByText('Ana a fermé la table.')).toBeVisible();
+  await tom.getByRole('button', { name: 'Quitter la table' }).click();
+  await tom.getByRole('textbox', { name: 'Code' }).fill('ABCD-2345');
+  await tom.getByRole('button', { name: 'Rejoindre' }).click();
+  await expect(tom.getByText('Personne à cette table. Vérifie le code.')).toBeVisible({ timeout: 20_000 });
+  for (const page of [ana, tom]) await page.context().close();
+});

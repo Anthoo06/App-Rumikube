@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { useCurrentGame } from '../game/current';
-import { isSolo } from '../game/match';
+import { ME, isSolo } from '../game/match';
 import type { GameSession } from '../game/session';
+import { useOnline } from '../online/store';
 import { hrefOf } from '../router';
 import { Icon } from '../ui/Icon';
 import { useText } from '../useText';
@@ -12,7 +13,9 @@ export function GameMenu({ session }: { session: GameSession }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [isResigning, setResigning] = useState(false);
   const saveFailed = useCurrentGame((game) => game.saveFailed);
-  const { setup, record } = session.view().match;
+  const { setup, record, online } = session.view().match;
+  /** En ligne à trois ou quatre, un invité s'en va et un bot finit pour lui : la partie des autres continue. */
+  const resign = () => (record.initial.seats.length > 2 && online && online.me !== ME ? useOnline.getState().quit() : session.resign());
   const close = () => dialog.current!.close();
 
   return (
@@ -25,7 +28,7 @@ export function GameMenu({ session }: { session: GameSession }) {
         {isResigning ? (
           <>
             <p>{text('game.menu.resignSure')}</p>
-            <button type="button" className="button" onClick={() => { close(); session.resign(); }}>{text('game.menu.resignYes')}</button>
+            <button type="button" className="button" onClick={() => { close(); resign(); }}>{text('game.menu.resignYes')}</button>
             <button type="button" className="button quiet" onClick={close}>{text('game.menu.resume')}</button>
           </>
         ) : (

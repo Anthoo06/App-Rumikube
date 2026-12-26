@@ -22,6 +22,14 @@ export interface GameSetup extends GameConfig {
   watch?: boolean;
 }
 
+/** Une partie avec des amis, chacun sur son appareil. */
+export interface OnlineSeats {
+  code: string;
+  me: PlayerIndex;
+  /** Qui tient chaque place, dans l'ordre ; null pour un bot. L'hôte a la première. */
+  people: (string | null)[];
+}
+
 export interface Match {
   version: 1;
   id: string;
@@ -34,6 +42,7 @@ export interface Match {
   assisted: boolean;
   /** Où le joueur a mis les combinaisons sur le plateau. */
   places?: Places;
+  online?: OnlineSeats;
 }
 
 /** Les règles qui comptent pour l'Elo, suivies aussi par les exercices et les leçons. */

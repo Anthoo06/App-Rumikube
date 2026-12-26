@@ -2,12 +2,13 @@ import { useState, type FormEvent } from 'react';
 import type { TextKey } from '../i18n';
 import { useCurrentGame } from '../game/current';
 import { BOT_NAMES, isDefaultRules, rulesOf, type BotSetup, type GameSetup } from '../game/match';
-import { DEFAULT_SETUP, MAX_LEVEL, PERSONAS, RULE_VALUES, loadSetup, saveSetup } from '../game/setup';
+import { DEFAULT_SETUP, MAX_LEVEL, PERSONAS, loadSetup, saveSetup } from '../game/setup';
 import { hrefOf, useParams } from '../router';
 import { useActiveProfile, useSavedMatch } from '../storage/hooks';
 import { Avatar, faceOfPlayer } from '../ui/Avatar';
 import { Choice } from '../ui/Choice';
 import { PageHeader } from '../ui/PageHeader';
+import { RuleChoice, RuleChoices } from '../ui/RuleChoices';
 import { useText } from '../useText';
 import './NewGame.css';
 
@@ -32,16 +33,6 @@ export function NewGame() {
     setSetup({ ...setup, bots: Array.from({ length: count }, (_, i) => setup.bots[i] ?? setup.bots.at(-1) ?? DEFAULT_SETUP.bots[0]!) });
   const setBot = (index: number, changes: Partial<BotSetup>) =>
     setSetup({ ...setup, bots: setup.bots.map((bot, i) => (i === index ? { ...bot, ...changes } : bot)) });
-
-  const rule = <Name extends keyof typeof RULE_VALUES>(name: Name, title: TextKey, label: (value: GameSetup[Name]) => string) => (
-    <Choice
-      name={name}
-      title={text(title)}
-      value={String(setup[name])}
-      options={(RULE_VALUES[name] as readonly unknown[] as readonly GameSetup[Name][]).map((value) => ({ value: String(value), label: label(value) }))}
-      onChange={(chosen) => setSetup({ ...setup, [name]: RULE_VALUES[name].find((value) => String(value) === chosen) })}
-    />
-  );
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -94,14 +85,9 @@ export function NewGame() {
               </select>
             </p>
           ))}
-          {rule('format', 'new.format', (value) => text(`new.format.${value}`))}
-          {rule('openingPoints', 'new.opening', String)}
-          {rule('openingRun', 'new.run', (value) => text(`new.run.${value ?? 'none'}`))}
-          {rule('playAfterDraw', 'new.afterDraw', (value) => text(`new.afterDraw.${value ?? false}`))}
-          {rule('turnSeconds', 'new.time', (seconds) => (seconds === null ? text('new.time.none') : text('new.time.seconds', { seconds })))}
-          {setup.turnSeconds === null ? null : rule('timeoutDraw', 'new.penalty', String)}
-          {isWatching ? null : rule('hints', 'new.hints', (value) => text(`new.hints.${value ?? true}`))}
-          {isWatching || isShared ? null : rule('guided', 'new.guided', (value) => text(`new.hints.${value ?? false}`))}
+          <RuleChoices setup={setup} onChange={setSetup} />
+          {isWatching ? null : <RuleChoice setup={setup} onChange={setSetup} name="hints" title="new.hints" label={(value) => text(`new.hints.${value ?? true}`)} />}
+          {isWatching || isShared ? null : <RuleChoice setup={setup} onChange={setSetup} name="guided" title="new.guided" label={(value) => text(`new.hints.${value ?? false}`)} />}
         </details>
         {isWatching || isShared || (isDefaultRules(rulesOf(setup)) && !setup.guided) ? null : <p>{text('over.unranked')}</p>}
         <button type="submit" className="button" disabled={starting}>{text('new.start')}</button>

@@ -40,7 +40,14 @@ Vérifié : même empreinte du moteur en natif Linux, sous Node et dans Chromium
 - À garder : chiffres lisibles, quatre couleurs bien distinctes, mode daltonien éteint par défaut, très peu de texte.
 - Je n'y touche pas. Je travaille sur le jeu en ligne, et l'écran que j'ajoute reprend les styles communs : il suivra le thème choisi.
 
-**Jeu en ligne entre amis : je le prends** (demande directe de l'utilisateur, 26 décembre). Dossier `src/online/`, écran `OnlineScreen`, une entrée dans Modes. Je touche un peu `session.ts`, `current.ts`, `match.ts` (`setup.online`), `GameScreen`, `GameMenu` et `GameOver`. Merci de ne pas y faire de grands changements en attendant.
+**Jeu en ligne entre amis : fait** (demande directe de l'utilisateur, 26 décembre). Modes → En ligne, `#/en-ligne`.
+
+- `src/online/` : `relay.ts` (quatre relais MQTT publics, en même temps), `secret.ts` (le code de huit lettres donne l'adresse et la clé AES), `room.ts` (l'hôte fait foi, chacun redit toutes les 4 s où il en est, l'hôte renvoie ce qui manque), `store.ts` (relie le tout à `useCurrentGame`), `start.ts`.
+- `match.online` : ma place et les identifiants des joueurs. Avec lui, `GameSession` ne fait jouer les bots que chez l'hôte. Conseils et annulation sont coupés. Ces parties ne comptent ni dans l'historique ni dans l'Elo.
+- Un nouveau relais se met aussi dans `connect-src` de `tauri.conf.json`.
+- Chaque appareil connaît toute la partie, mains comprises ; les relais n'en voient rien. Un ami qui modifierait l'application pourrait donc tricher.
+- Les règles communes de Nouvelle partie sont maintenant dans `ui/RuleChoices.tsx`.
+- `e2e/online.spec.ts` joue avec un faux relais ; `relais.yml` essaie les vrais.
 
 **B8 est terminé** : `apps/game/src/editor/`, `screens/EditorScreen.tsx`. On compose la table et les mains en touchant les tuiles, elles se collent seules quand elles vont ensemble. Puis analyser, jouer d'ici (partie `assisted`), ou partager par lien, texte ou QR code. La position est dans l'adresse (`#/position?p=…`). L'accueil a un lien « Position », et chaque tour analysé un bouton pour l'ouvrir dans l'éditeur. Touché chez toi : `match.ts` (`matchFromPosition`), `current.ts` (`start` accepte une position), `AnalysisScreen` et `AnalysisPanel` (`turns`, `hands` et `hasOdds` facultatifs), `Home`, `Icon`, `App`, `router`. Dépendance ajoutée : `qrcode-generator` (MIT).
 

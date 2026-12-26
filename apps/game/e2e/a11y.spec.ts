@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
-const SCREENS = ['', 'nouvelle-partie', 'nouvelle-partie?mode=plusieurs', 'nouvelle-partie?mode=regarder', 'modes', 'ascension', 'tournoi', 'bac-a-sable', 'regles', 'entrainement', 'lecons', 'historique', 'progres', 'succes', 'profils', 'reglages', 'position', 'gestes'];
+const SCREENS = ['', 'nouvelle-partie', 'nouvelle-partie?mode=plusieurs', 'nouvelle-partie?mode=regarder', 'modes', 'ascension', 'tournoi', 'bac-a-sable', 'en-ligne', 'regles', 'entrainement', 'lecons', 'historique', 'progres', 'succes', 'profils', 'reglages', 'position', 'gestes'];
 
 async function problems(page: Page) {
   // Les chiffres des tuiles ont leur propre contrôle dans app.spec.ts : le contraste, et l'écart entre les quatre couleurs.

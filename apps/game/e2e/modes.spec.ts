@@ -19,7 +19,7 @@ async function resign(page: Page) {
 test('tous les modes s’ouvrent depuis l’accueil, sans déborder', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: 'Modes' }).click();
-  for (const name of [/^Ascension/, /^Tournoi/, /^À plusieurs/, /^Regarder/]) {
+  for (const name of [/^Ascension/, /^Tournoi/, /^En ligne/, /^À plusieurs/, /^Regarder/]) {
     await page.getByRole('link', { name }).click();
     await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
     expect(await isTooWide(page)).toBe(false);

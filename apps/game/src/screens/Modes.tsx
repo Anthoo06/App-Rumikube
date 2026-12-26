@@ -23,6 +23,7 @@ export function Modes() {
         <DailyMode />
         <Mode icon="climb" title="ascent.title" href={hrefOf('ascent')}>{text(`level.${ascent}` as TextKey)}</Mode>
         <Mode icon="trophy" title="tournament.title" href={hrefOf('tournament')} />
+        <Mode icon="online" title="online.title" href={hrefOf('online')} />
         <Mode icon="people" title="modes.shared" href={hrefOf('new', { mode: 'plusieurs' })} />
         <Mode icon="eye" title="modes.watch" href={hrefOf('new', { mode: 'regarder' })} />
         <Mode icon="sandbox" title="modes.sandbox" href={hrefOf('sandbox')} />

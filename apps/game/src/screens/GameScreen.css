@@ -5,3 +5,4 @@
 .watch { display: flex; justify-content: center; gap: 14px; }
 .watch .button { display: grid; place-items: center; min-width: 88px; }
 .watch svg { width: 28px; height: 28px; }
+.away { display: grid; justify-items: center; gap: 10px; }

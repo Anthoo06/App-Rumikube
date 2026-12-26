@@ -517,6 +517,23 @@ export const fr = {
   'rules.win.how': 'Pose ta dernière tuile avant les autres.',
   'rules.ranked': 'Elo',
   'rules.ranked.how': 'Un conseil, un tour annulé ou d’autres règles : la partie ne compte pas.',
+  'online.title': 'En ligne',
+  'online.name': 'Ton nom',
+  'online.code': 'Code de la table',
+  'online.create': 'Créer une table',
+  'online.join': 'Rejoindre',
+  'online.leave': 'Quitter la table',
+  'online.bots': 'Bots',
+  'online.invite': 'Viens jouer au Rumikube avec moi : {code}',
+  'online.connecting': 'Connexion…',
+  'online.nobody': 'Personne à cette table. Vérifie le code.',
+  'online.offline': 'Connexion impossible. Vérifie ton réseau.',
+  'online.waiting': '{name} lance la partie…',
+  'online.away': '{name} est absent',
+  'online.replace': 'Faire jouer un bot',
+  'online.refused.full': 'La table est complète.',
+  'online.refused.started': 'La partie a déjà commencé.',
+  'online.refused.closed': '{name} a fermé la table.',
 } as const;
 
 export type TextKey = keyof typeof fr;

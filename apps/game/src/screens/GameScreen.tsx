@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { PlayerIndex, PublicEvent } from '@rumikube/bridge';
 import { useCurrentGame } from '../game/current';
-import { ME } from '../game/match';
+import { ME, type OnlineSeats } from '../game/match';
 import type { GameSession, SessionView } from '../game/session';
 import { useCountdown } from '../game/useCountdown';
+import { useRoom } from '../online/store';
 import { Verdict } from '../review/Verdict';
 import { hrefOf } from '../router';
 import { GameTable } from '../table/GameTable';
@@ -62,10 +63,34 @@ function OpenGame({ session }: { session: GameSession }) {
   }, [isOver]);
 
   if (isOver) return <div ref={over}><GameOver view={view} /></div>;
-  const { watch, players, guided } = view.match.setup;
+  const { online, setup: { watch, players, guided } } = view.match;
+  if (online) return <OnlineGame session={session} view={view} online={online} />;
   if (watch) return <WatchedGame session={session} view={view} />;
   if (players) return <SharedGame session={session} view={view} />;
   return <Board session={session} view={view} seat={ME} isMyTurn={view.phase === 'human'} aside={guided ? <Verdict session={session} lastMove={view.lastMove} /> : null} />;
+}
+
+/** Chacun sur son appareil. Quand ce n'est pas mon tour, dit pourquoi la partie attend. */
+function OnlineGame({ session, view, online }: { session: GameSession; view: SessionView; online: OnlineSeats }) {
+  const text = useText();
+  const open = useRoom();
+  const isMyTurn = view.phase === 'human';
+  const wait = (): ReactNode => {
+    if (!open || isMyTurn) return null;
+    const { room, view: { isOnline, isHost, people, refused } } = open;
+    if (refused) return <p role="alert">{text('online.refused.closed', { name: people[0]?.name ?? '' })}</p>;
+    if (!isOnline) return <p role="status">{text('online.connecting')}</p>;
+    // Sans l'hôte, rien n'avance.
+    const away = [people[0], people.find(({ id }) => id === online.people[view.state.current])].find((person) => person && !person.isHere);
+    if (!away || room.isReplaced(away.id)) return null;
+    return (
+      <div className="away">
+        <p role="status">{text('online.away', { name: away.name })}</p>
+        {isHost ? <button type="button" className="button" onClick={() => room.replace(away.id)}>{text('online.replace')}</button> : null}
+      </div>
+    );
+  };
+  return <Board session={session} view={view} seat={online.me} isMyTurn={isMyTurn} footer={wait()} />;
 }
 
 /** On se passe l'appareil : après son tour, chacun le tend au suivant, qui découvre sa main. */

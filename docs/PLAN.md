@@ -505,7 +505,7 @@ Quatre degrés, pour aider sans donner la réponse : « tu peux jouer », puis l
 - **Profils** : plusieurs joueurs sur le même appareil.
 - **Sauvegarde** : export et import d'un fichier, pour passer du téléphone au PC.
 
-Aucune donnée ne quitte l'appareil.
+Aucune donnée ne quitte l'appareil, sauf en ligne : le prénom choisi et les coups passent chiffrés par des relais publics.
 
 ## 12. Qualité
 
@@ -539,6 +539,6 @@ Chaque étape donne une version utilisable.
 
 La PWA et les premières versions Windows et Android jouables sont fabriquées dès la fin de l'étape 1, pour tester tôt sur de vrais appareils.
 
-**Après la V1, si tu le souhaites :** jeu en ligne, lecture d'une vraie table avec l'appareil photo, règle stricte du joker, parties en équipe.
+**Après la V1, si tu le souhaites :** lecture d'une vraie table avec l'appareil photo, règle stricte du joker, parties en équipe.
 
 Le découpage en tâches est dans [REPARTITION.md](REPARTITION.md).
