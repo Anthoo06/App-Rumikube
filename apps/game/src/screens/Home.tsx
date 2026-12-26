@@ -19,6 +19,7 @@ export function Home() {
   return (
     <main className="home">
       <Scene />
+      <a className="button quiet trophy" href={hrefOf('progress')} aria-label={text('progress.title')}><Icon name="trophy" /></a>
       <div className="stage">
         <h1 tabIndex={-1}>{text('app.name')}</h1>
         <div className="fan" aria-hidden="true">{FAN.map((kind, i) => <span key={kind} style={{ '--i': i } as CSSProperties}><Tile kind={kind} /></span>)}</div>

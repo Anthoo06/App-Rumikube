@@ -45,3 +45,17 @@ export const updatePuzzle: RatingApi['updatePuzzle'] = (me, puzzleRating, correc
   const surplus = correct ? (1 - expected) * (1 - HINT_COST * hintsUsed) : -expected;
   return { rating: me.rating + kFactor(me) * surplus, games: me.games + 1 };
 };
+
+/** Chaque titre commence à peu près à la force du bot qui porte le même nom. */
+const TITLES = [
+  ['novice', 0], ['amateur', 850], ['player', 1050], ['confirmed', 1300], ['expert', 1650], ['master', 1850], ['grandmaster', 2000],
+] as const;
+export type Title = (typeof TITLES)[number][0];
+
+/** `next` : l'Elo du titre suivant ; `progress` : le chemin parcouru entre les deux, de 0 à 1. */
+export function titleOf(rating: number): { title: Title; next: number | null; progress: number } {
+  const index = Math.max(0, TITLES.filter(([, from]) => rating >= from).length - 1);
+  const [title, from] = TITLES[index]!;
+  const next = TITLES[index + 1]?.[1] ?? null;
+  return { title, next, progress: next === null ? 1 : Math.max(0, (rating - from) / (next - from)) };
+}

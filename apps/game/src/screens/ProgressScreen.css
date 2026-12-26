@@ -1,0 +1,25 @@
+.progress > * { width: 100%; }
+.rating > p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin: 0; padding: 18px 22px 10px; font-size: 21px; font-weight: 700; }
+.rating > p b { font-size: 56px; line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
+.rating > p small { margin-left: auto; font-size: 15px; font-weight: 500; }
+.rating progress { display: block; width: calc(100% - 44px); height: 8px; margin: 0 22px 18px; appearance: none; border: 0; border-radius: 4px; overflow: hidden; background: color-mix(in srgb, var(--card-ink) 18%, transparent); }
+.rating progress::-webkit-progress-bar { background: none; }
+.rating progress::-webkit-progress-value { border-radius: 4px; background: var(--chart); }
+.rating progress::-moz-progress-bar { border-radius: 4px; background: var(--chart); }
+.rating .curve { border-top: 1px solid color-mix(in srgb, var(--card-ink) 22%, transparent); }
+.progress .figures { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+.progress .figures > div { padding: 12px 14px; }
+.progress .figures dt { font-size: 15px; }
+.progress .figures dd { font-size: 32px; }
+.scores, .faults { display: grid; gap: 14px; margin: 0; padding: 18px 20px; list-style: none; }
+.scores li { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 5px 14px; }
+.scores b, .faults b { font-size: 19px; font-variant-numeric: lining-nums tabular-nums; }
+.scores b small { font-size: 15px; font-weight: 500; }
+.scores i { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: linear-gradient(var(--chart), var(--chart)) 0 / calc(var(--share) * 100%) 100% no-repeat color-mix(in srgb, var(--card-ink) 18%, transparent); }
+.faults li { display: flex; align-items: center; gap: 12px; }
+.faults b { margin-left: auto; }
+
+.progress details .scores { margin-top: 14px; }
+
+.elo { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 18px; border-radius: 24px; color: inherit; font-size: 19px; font-weight: 700; text-decoration: none; font-variant-numeric: lining-nums tabular-nums; }
+.elo svg { width: 24px; height: 24px; }

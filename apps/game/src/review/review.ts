@@ -4,7 +4,7 @@ import { ME } from '../game/match';
 
 /** De la meilleure à la pire. */
 export const GRADES: readonly MoveGrade[] = ['brilliant', 'best', 'good', 'inaccuracy', 'mistake', 'blunder', 'missed-win'];
-const FAULTS: readonly MoveGrade[] = ['inaccuracy', 'mistake', 'blunder', 'missed-win'];
+export const FAULTS: readonly MoveGrade[] = ['inaccuracy', 'mistake', 'blunder', 'missed-win'];
 
 /** Une victoire manquée passe avant tout, un coup brillant après les fautes. */
 const weightOf = ({ grade, loss }: ReviewedTurn): number =>

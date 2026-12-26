@@ -30,6 +30,10 @@ export interface Match {
 /** Les règles qui comptent pour l'Elo, suivies aussi par les exercices et les leçons. */
 export const DEFAULT_RULES: GameConfig = { openingPoints: 30, openingRun: 'pure', playAfterDraw: false, turnSeconds: null, timeoutDraw: 1 };
 
+/** Seules ces parties sont classées. Le temps par tour ne change pas les règles : il ne compte pas ici. */
+export const isDefaultRules = ({ openingPoints, openingRun = 'none', playAfterDraw = false }: GameConfig): boolean =>
+  openingPoints === DEFAULT_RULES.openingPoints && openingRun === DEFAULT_RULES.openingRun && playAfterDraw === DEFAULT_RULES.playAfterDraw;
+
 /** La part des choix qui regarde le moteur. Une règle absente d'une ancienne partie le reste. */
 export const rulesOf = ({ openingPoints, openingRun, playAfterDraw, turnSeconds, timeoutDraw }: GameSetup): GameConfig => ({
   openingPoints, turnSeconds, timeoutDraw, ...(openingRun && { openingRun }), ...(playAfterDraw !== undefined && { playAfterDraw }),

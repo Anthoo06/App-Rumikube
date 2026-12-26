@@ -3,13 +3,17 @@ import { kindOf } from '@rumikube/bridge';
 import { useCurrentGame } from '../game/current';
 import { ME, isMatchOver, totals, winnersOf } from '../game/match';
 import type { SessionView } from '../game/session';
+import { isRanked, poolOf, type Pool } from '../progress/progress';
+import { useElo } from '../progress/useElo';
 import { hrefOf } from '../router';
 import { sortRack } from '../table/turn';
 import { Avatar, faceOfPlayer } from '../ui/Avatar';
+import { Icon } from '../ui/Icon';
 import { signed } from '../ui/signed';
 import { Tile } from '../ui/Tile';
 import { useText } from '../useText';
 import './GameOver.css';
+import './ProgressScreen.css';
 
 const CONFETTI = Array.from({ length: 24 }, (_, i): CSSProperties => ({
   left: `${(i * 37) % 100}%`, animationDelay: `${(i * 0.17) % 1.6}s`, animationDuration: `${2.6 + (i % 5) * 0.4}s`,
@@ -37,6 +41,7 @@ export function GameOver({ view: { match, state } }: { view: SessionView }) {
       <div className="winners">{winners.map((i) => <Avatar key={i} face={faceOfPlayer(state.seats[i]!)} crowned />)}</div>
       <h1 tabIndex={-1}>{title}</h1>
       {result.reason === 'blocked' ? <p>{text('over.blocked')}</p> : null}
+      <EloChange id={`${match.id}:${match.scores.length}`} isRanked={isRanked(match)} pool={poolOf(match)} />
       <ol>
         {players.map(({ seat, i }) => (
           <li key={i} className="card" value={result.ranks[i]}>
@@ -61,4 +66,15 @@ export function GameOver({ view: { match, state } }: { view: SessionView }) {
       </nav>
     </main>
   );
+}
+
+/** Mon Elo après cette manche, qui vient d'être gardée. */
+function EloChange({ id, isRanked, pool }: { id: string; isRanked: boolean; pool: Pool }) {
+  const text = useText();
+  const point = useElo()?.elo[pool].points.find((other) => other.id === id);
+  if (!isRanked) return <p className="elo">{text('over.unranked')}</p>;
+  if (!point) return null;
+  const rating = Math.round(point.rating);
+  const change = signed(rating - Math.round(point.rating - point.change));
+  return <a className="elo card" href={hrefOf('progress')} aria-label={text('over.elo', { rating, change })}><Icon name="trophy" />{rating} <span>{change}</span></a>;
 }

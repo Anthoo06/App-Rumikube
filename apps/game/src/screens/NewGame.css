@@ -13,8 +13,5 @@
 .new-game .persona { display: flex; align-items: center; gap: 14px; margin-top: 18px; }
 .new-game .persona label { min-width: 70px; font-weight: 700; }
 .new-game select { min-height: 48px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--field-bg); color: var(--field-ink); font: inherit; }
-.new-game summary { display: inline-flex; align-items: center; min-height: 46px; padding: 0 18px; border-radius: var(--radius); background: var(--btn-bg); color: var(--btn-ink); box-shadow: var(--btn-shadow); font-weight: 700; cursor: pointer; }
-.new-game summary::after { content: ''; width: 9px; height: 9px; margin: -5px 0 0 12px; border: solid currentColor; border-width: 0 2.5px 2.5px 0; rotate: 45deg; }
-.new-game details[open] summary::after { margin-top: 5px; rotate: 225deg; }
 .new-game details .choice { margin-top: 24px; }
 .new-game > .button { width: min(100%, 420px); justify-self: center; min-height: 64px; font-size: 22px; }

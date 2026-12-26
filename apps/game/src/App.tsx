@@ -11,6 +11,7 @@ import { Lessons } from './screens/Lessons';
 import { NewGame } from './screens/NewGame';
 import { PracticeTable } from './screens/PracticeTable';
 import { Profiles } from './screens/Profiles';
+import { ProgressScreen } from './screens/ProgressScreen';
 import { Review } from './screens/Review';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { Training } from './screens/Training';
@@ -19,7 +20,7 @@ import { ErrorBoundary } from './ui/ErrorBoundary';
 import { useLanguage, useText } from './useText';
 
 const SCREENS: Record<Route, () => React.JSX.Element | null> = {
-  home: Home, new: NewGame, game: GameScreen, table: PracticeTable, history: History, profiles: Profiles, settings: SettingsScreen, analysis: AnalysisScreen, position: EditorScreen, review: Review, training: Training, exercise: Exercise, lessons: Lessons, lesson: Lesson,
+  home: Home, new: NewGame, game: GameScreen, table: PracticeTable, history: History, profiles: Profiles, settings: SettingsScreen, analysis: AnalysisScreen, position: EditorScreen, review: Review, training: Training, exercise: Exercise, lessons: Lessons, lesson: Lesson, progress: ProgressScreen,
 };
 
 /** Reporte les réglages sur la page : le CSS s'appuie sur ces attributs. */

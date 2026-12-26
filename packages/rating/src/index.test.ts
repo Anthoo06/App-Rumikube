@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { INITIAL_RATING, isProvisional, updateGame, updatePuzzle } from './index';
+import { INITIAL_RATING, isProvisional, updateGame, updatePuzzle, titleOf } from './index';
 
 const player = (rating: number, games = 30) => ({ rating, games });
 
@@ -101,4 +101,14 @@ describe('état et entrées', () => {
     expect(() => updateGame(player(1000), [], 1, [])).toThrow(RangeError);
     expect(() => updateGame(player(1000), [1000, 1000], 1, [2])).toThrow(RangeError);
   });
+});
+
+test('le titre suit l’Elo, avec le chemin jusqu’au suivant', () => {
+  expect(titleOf(INITIAL_RATING)).toEqual({ title: 'amateur', next: 1050, progress: 0.75 });
+  expect(titleOf(0)).toEqual({ title: 'novice', next: 850, progress: 0 });
+  expect(titleOf(849.9).title).toBe('novice');
+  expect(titleOf(850)).toMatchObject({ title: 'amateur', progress: 0 });
+  expect(titleOf(1050).title).toBe('player');
+  expect(titleOf(2600)).toEqual({ title: 'grandmaster', next: null, progress: 1 });
+  expect(titleOf(-50).progress).toBe(0);
 });

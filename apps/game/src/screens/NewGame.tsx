@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import type { TextKey } from '../i18n';
 import { useCurrentGame } from '../game/current';
-import { BOT_NAMES, type BotSetup, type GameSetup } from '../game/match';
+import { BOT_NAMES, isDefaultRules, rulesOf, type BotSetup, type GameSetup } from '../game/match';
 import { DEFAULT_SETUP, MAX_LEVEL, PERSONAS, RULE_VALUES, loadSetup, saveSetup } from '../game/setup';
 import { hrefOf } from '../router';
 import { useSavedMatch } from '../storage/hooks';
@@ -79,6 +79,7 @@ export function NewGame() {
           {setup.turnSeconds === null ? null : rule('timeoutDraw', 'new.penalty', String)}
           {rule('hints', 'new.hints', (value) => text(`new.hints.${value ?? true}`))}
         </details>
+        {isDefaultRules(rulesOf(setup)) ? null : <p>{text('over.unranked')}</p>}
         {current ? <p>{text('new.replaces')}</p> : null}
         <button type="submit" className="button" disabled={starting}>{text('new.start')}</button>
       </form>

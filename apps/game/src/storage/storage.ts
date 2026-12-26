@@ -47,6 +47,15 @@ export interface Training {
   recent: string[];
 }
 
+export interface PastAttempt extends Attempt {
+  at: number;
+  /** L'Elo d'exercices après celui-ci. Absent des plus anciens. */
+  rating?: number;
+}
+
+/** De quoi recalculer l'Elo et les statistiques. Du plus ancien au plus récent. */
+export interface Progress { games: SavedGame[]; reviews: SavedReview[]; attempts: PastAttempt[]; puzzles: RatingState }
+
 export type GameFilter = 'all' | 'won' | 'lost' | 'favorite';
 
 // Une donnée abîmée ne doit jamais empêcher l'application de s'ouvrir.
@@ -54,6 +63,7 @@ const isRecord = (record: GameRecord | undefined): boolean =>
   record?.version === 1 && Array.isArray(record.actions) && Array.isArray(record.initial?.seats) && Array.isArray(record.initial.racks);
 const isMatch = (match: Match | undefined): match is Match =>
   match?.version === 1 && Array.isArray(match.setup?.bots) && Array.isArray(match.scores) && isRecord(match.record);
+const isReview = (review: GameReview | undefined): review is GameReview => Array.isArray(review?.turns) && Array.isArray(review.winRateCurve);
 const isGame = (game: SavedGame | undefined): game is SavedGame =>
   isRecord(game?.record) && Array.isArray(game?.result?.ranks) && Array.isArray(game.result.points);
 
@@ -61,8 +71,8 @@ const isGame = (game: SavedGame | undefined): game is SavedGame =>
 const asideOf = (profileId: string): string => `${profileId}:illisible`;
 
 interface CurrentGame { profileId: string; match: Match; savedAt: number }
-interface SavedReview { id: string; review: GameReview }
-interface SavedAttempt extends Attempt { profileId: string; at: number }
+export interface SavedReview { id: string; review: GameReview }
+interface SavedAttempt extends PastAttempt { profileId: string }
 interface PuzzleRating { profileId: string; rating: RatingState }
 interface DoneLessons { profileId: string; done: LessonId[] }
 interface Setting { key: 'activeProfile'; value: string }
@@ -208,7 +218,7 @@ export class Storage {
   /** Le bilan d'une manche, long à calculer. */
   async review(gameId: string): Promise<GameReview | undefined> {
     const review = (await this.#reviews.get(gameId))?.review;
-    return Array.isArray(review?.turns) && Array.isArray(review.winRateCurve) ? review : undefined;
+    return isReview(review) ? review : undefined;
   }
 
   async saveReview(gameId: string, review: GameReview): Promise<void> {
@@ -217,6 +227,14 @@ export class Storage {
 
   async setFavorite(gameId: string, favorite: boolean): Promise<void> {
     await this.#games.update(gameId, { favorite: favorite ? 1 : 0 });
+  }
+
+  async progress(profileId: string): Promise<Progress> {
+    const games = (await this.games(profileId, 'all', Infinity)).reverse();
+    const [reviews, attempts, { rating }] = await Promise.all([
+      this.#reviews.bulkGet(games.map(({ id }) => id)), this.#attemptsOf(profileId).toArray(), this.training(profileId),
+    ]);
+    return { games, reviews: reviews.filter((row) => row !== undefined && isReview(row.review)) as SavedReview[], attempts, puzzles: rating };
   }
 
   // Exercices
@@ -229,7 +247,7 @@ export class Storage {
 
   saveAttempt(profileId: string, attempt: Attempt, rating: RatingState): Promise<void> {
     return this.#db.transaction('rw', this.#attempts, this.#puzzleRatings, async () => {
-      await this.#attempts.add({ ...attempt, profileId, at: this.#now() });
+      await this.#attempts.add({ ...attempt, profileId, at: this.#now(), rating: rating.rating });
       await this.#puzzleRatings.put({ profileId, rating });
     });
   }

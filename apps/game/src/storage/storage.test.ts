@@ -258,3 +258,24 @@ test('les leçons finies se gardent par profil', async () => {
   await storage.deleteProfile(me.id);
   expect(await storage.lessons(me.id)).toEqual([]);
 });
+
+// Progression
+
+test('la progression rend toutes les parties du profil, leurs bilans et ses exercices', async () => {
+  const { id } = await storage.ensureProfile();
+  expect(await storage.progress(id)).toEqual({ games: [], reviews: [], attempts: [], puzzles: { rating: 1000, games: 0 } });
+  for (const name of ['a', 'b']) await save(id, finish(start({}, name)));
+  const review = { turns: [], accuracy: [80, 0], winRateCurve: [[0.5, 0.5]], luck: [0, 0] } as GameReview;
+  await storage.saveReview('b:1', review);
+  const attempt = { puzzleId: 'x', kind: 'opening', themes: ['joker'], correct: true, hints: 0, mode: 'normal' } as const;
+  await storage.saveAttempt(id, { ...attempt, themes: ['joker'] }, { rating: 1010, games: 1 });
+  const other = await storage.addProfile('Zoé');
+  await save(other.id, finish(start({}, 'c')));
+
+  const found = await storage.progress(id);
+  expect(found.games.map((game) => game.id)).toEqual(['a:1', 'b:1']);
+  expect(found.reviews).toEqual([{ id: 'b:1', review }]);
+  // L'Elo après l'exercice est gardé avec lui, pour la courbe.
+  expect(found.attempts).toMatchObject([{ correct: true, rating: 1010 }]);
+  expect(found.puzzles).toEqual({ rating: 1010, games: 1 });
+});

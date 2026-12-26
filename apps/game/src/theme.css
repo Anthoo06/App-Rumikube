@@ -60,3 +60,8 @@ p { margin: 0; max-width: 60ch; }
 :root[data-motion='reduced'] *, :root[data-motion='reduced'] ::before { transition: none !important; animation: none !important; }
 @media (prefers-reduced-motion: reduce) { *, ::before { transition: none !important; animation: none !important; } }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+
+/* Une partie repliée. */
+.page summary { display: inline-flex; align-items: center; min-height: 46px; padding: 0 18px; border-radius: var(--radius); background: var(--btn-bg); color: var(--btn-ink); box-shadow: var(--btn-shadow); font-weight: 700; cursor: pointer; }
+.page summary::after { content: ''; width: 9px; height: 9px; margin: -5px 0 0 12px; border: solid currentColor; border-width: 0 2.5px 2.5px 0; rotate: 45deg; }
+.page details[open] summary::after { margin-top: 5px; rotate: 225deg; }

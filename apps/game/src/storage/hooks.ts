@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { LessonId } from '../training/lessons';
 import type { Match } from '../game/match';
-import { storage, type GameFilter, type Profile, type SavedGame, type Training } from './storage';
+import { storage, type GameFilter, type Profile, type Progress, type SavedGame, type Training } from './storage';
 
 /** Rend `fallback` si l'appareil refuse le stockage. */
 const orElse = async <T>(work: Promise<T>, fallback: T): Promise<T> => {
@@ -39,6 +39,9 @@ export const useTraining = (): Training | null | undefined =>
     const profile = await storage.activeProfile();
     return storage.training(profile?.id ?? '');
   })(), null), []);
+
+export const useProgress = (): Progress | null | undefined =>
+  useLiveQuery(() => orElse<Progress | null>((async () => storage.progress((await storage.activeProfile())?.id ?? ''))(), null), []);
 
 export const useDoneLessons = (): LessonId[] | undefined =>
   useLiveQuery(() => orElse((async () => {
