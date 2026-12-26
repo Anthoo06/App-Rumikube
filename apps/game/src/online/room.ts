@@ -14,7 +14,8 @@ const GONE = 40_000;
 const CHUNK = 20;
 const NAME_LENGTH = 20;
 
-export interface Person { id: string; name: string; isHere: boolean }
+/** `tag` : pour l'ajouter en ami d'un geste. */
+export interface Person { id: string; name: string; isHere: boolean; tag?: string }
 
 /** La manche sans ses actions, telle que l'hôte l'envoie. */
 interface Round { id: string; setup: GameSetup; scores: number[][]; initial: GameRecord['initial']; people: (string | null)[] }
@@ -25,7 +26,7 @@ type Body =
   | { type: 'table'; people: Person[]; bots: number; isOpen: boolean; game: Progress | null }
   | { type: 'round'; round: Round }
   | { type: 'actions'; key: string; start: number; actions: Action[] }
-  | { type: 'here'; name: string; game: Progress | null }
+  | { type: 'here'; name: string; tag?: string; game: Progress | null }
   | { type: 'bye' };
 /** `n` : grandit toujours, même après un redémarrage. `to` : pour un seul joueur. */
 type Message = Body & { from: string; n: number; to?: string };
@@ -47,6 +48,7 @@ export interface RoomOptions {
   isHost: boolean;
   me: string;
   name: string;
+  tag?: string;
   send: (message: unknown) => void;
   /** Une nouvelle manche arrive de l'hôte. L'appel attend qu'elle soit ouverte, avec `attach`. */
   onRound: (match: Match) => Promise<void>;
@@ -78,8 +80,8 @@ export class Room {
   constructor(options: RoomOptions) {
     this.#options = options;
     this.#now = options.now ?? Date.now;
-    const { code, isHost, me, name } = options;
-    const people = isHost ? [{ id: me, name, isHere: true }, ...(options.people ?? []).filter(({ id }) => id !== me)] : [];
+    const { code, isHost, me, name, tag } = options;
+    const people = isHost ? [{ id: me, name, isHere: true, ...(tag && { tag }) }, ...(options.people ?? []).filter(({ id }) => id !== me)] : [];
     for (const { id } of people) this.#heardAt.set(id, this.#now());
     this.#view = { code, isHost, me, isOnline: false, people, bots: options.bots ?? 0, refused: null };
     this.#beat = setInterval(() => this.beat(), BEAT);
@@ -113,7 +115,7 @@ export class Room {
       this.#sendTable();
     } else {
       this.#lookAround();
-      this.#send({ type: 'here', name: this.#options.name, game: this.#progress() });
+      this.#send({ type: 'here', name: this.#options.name, tag: this.#options.tag, game: this.#progress() });
     }
   }
 
@@ -179,19 +181,19 @@ export class Room {
 
   #asHost(message: Message): void {
     const { from } = message;
-    if (message.type === 'here') this.#welcome(from, String(message.name).trim().slice(0, NAME_LENGTH) || '?', message.game);
+    if (message.type === 'here') this.#welcome(from, String(message.name).trim().slice(0, NAME_LENGTH) || '?', message.game, message.tag);
     else if (message.type === 'bye') this.#farewell(from);
     else if (message.type === 'actions' && message.key === this.#progress()?.key) this.#accept(from, message.start, message.actions);
   }
 
-  #welcome(id: string, name: string, game: Progress | null): void {
+  #welcome(id: string, name: string, game: Progress | null, tag?: string): void {
     const { people, bots } = this.#view;
     const known = people.some((person) => person.id === id);
     if (!known) {
       // Trop tard ou complet : la liste envoyée le lui dira.
       if (this.isPlaying() || people.length >= MAX_PEOPLE) return this.#sendTable(id);
       this.#heardAt.set(id, this.#now());
-      this.#show({ people: [...people, { id, name, isHere: true }], bots: Math.min(bots, MAX_PEOPLE - people.length - 1) });
+      this.#show({ people: [...people, { id, name, isHere: true, ...(tag && { tag: String(tag) }) }], bots: Math.min(bots, MAX_PEOPLE - people.length - 1) });
       return this.#sendTable();
     }
     this.#heardAt.set(id, this.#now());

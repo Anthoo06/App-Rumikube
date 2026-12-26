@@ -17,6 +17,7 @@ import { isTauri } from '@tauri-apps/api/core';
 import { App } from './App';
 import { listenToBackButton } from './back';
 import { resolveLanguage, translate } from './i18n';
+import { openFriendsIfAny } from './online/friends-store';
 import { canRemind, remindEveryDay } from './reminder';
 import { useSettings } from './settings';
 import { storage } from './storage/storage';
@@ -27,6 +28,7 @@ storage.ensureProfile().catch(console.warn);
 void navigator.storage?.persist?.();
 
 if (isTauri()) listenToBackButton();
+openFriendsIfAny();
 // Une mise à jour du jeu efface les rappels programmés, et la langue a pu changer.
 const { reminder, language } = useSettings.getState();
 if (reminder === 'on' && canRemind()) remindEveryDay(translate(resolveLanguage(language, navigator.languages), 'reminder.body')).catch(console.warn);

@@ -1,6 +1,7 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import { useCurrentGame } from '../game/current';
 import type { TextKey } from '../i18n';
+import { friendsBackup, restoreFriends } from '../online/friends-store';
 import { saveFile } from '../storage/file';
 import { storage } from '../storage/storage';
 import { useText } from '../useText';
@@ -21,14 +22,16 @@ export function BackupButtons() {
   };
   const onExport = () => run(async () => {
     const day = new Date().toLocaleDateString('sv'); // 2026-12-26
-    return await saveFile(`rumikube-${day}.json`, JSON.stringify(await storage.backup())) ? 'backup.exported' : null;
+    return await saveFile(`rumikube-${day}.json`, JSON.stringify({ ...await storage.backup(), friends: friendsBackup() })) ? 'backup.exported' : null;
   });
   const onImport = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = ''; // le même fichier peut être choisi deux fois
     if (!file) return;
     run(async () => {
-      if (!await storage.restore(await file.text())) return 'backup.unreadable';
+      const content = await file.text();
+      if (!await storage.restore(content)) return 'backup.unreadable';
+      await restoreFriends((JSON.parse(content) as { friends?: unknown }).friends);
       useCurrentGame.getState().close(); // elle est enregistrée, et la plus avancée a pu changer
       return 'backup.imported';
     });

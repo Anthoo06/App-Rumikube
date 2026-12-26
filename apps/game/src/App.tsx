@@ -5,6 +5,7 @@ import { AnalysisScreen } from './screens/AnalysisScreen';
 import { AscentScreen } from './screens/AscentScreen';
 import { EditorScreen } from './screens/EditorScreen';
 import { Exercise } from './screens/Exercise';
+import { FriendsScreen } from './screens/FriendsScreen';
 import { GameScreen } from './screens/GameScreen';
 import { History } from './screens/History';
 import { Home } from './screens/Home';
@@ -23,11 +24,12 @@ import { SettingsScreen } from './screens/SettingsScreen';
 import { TournamentScreen } from './screens/TournamentScreen';
 import { Training } from './screens/Training';
 import { useSettings } from './settings';
+import { FriendBanner } from './ui/FriendBanner';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import { useLanguage, useText } from './useText';
 
 const SCREENS: Record<Route, () => React.JSX.Element | null> = {
-  home: Home, new: NewGame, game: GameScreen, table: PracticeTable, history: History, profiles: Profiles, settings: SettingsScreen, analysis: AnalysisScreen, position: EditorScreen, review: Review, training: Training, exercise: Exercise, lessons: Lessons, lesson: Lesson, progress: ProgressScreen, achievements: Achievements, modes: Modes, ascent: AscentScreen, tournament: TournamentScreen, sandbox: Sandbox, rules: Rules, online: OnlineScreen,
+  home: Home, new: NewGame, game: GameScreen, table: PracticeTable, history: History, profiles: Profiles, settings: SettingsScreen, analysis: AnalysisScreen, position: EditorScreen, review: Review, training: Training, exercise: Exercise, lessons: Lessons, lesson: Lesson, progress: ProgressScreen, achievements: Achievements, modes: Modes, ascent: AscentScreen, tournament: TournamentScreen, sandbox: Sandbox, rules: Rules, online: OnlineScreen, friends: FriendsScreen,
 };
 
 /** Reporte les réglages sur la page : le CSS s'appuie sur ces attributs. */
@@ -73,5 +75,5 @@ export function App() {
 
   const Screen = SCREENS[route];
   // La clé : changer d'écran efface l'erreur.
-  return <ErrorBoundary key={route} fallback={<Failure />}><Screen /></ErrorBoundary>;
+  return <><ErrorBoundary key={route} fallback={<Failure />}><Screen /></ErrorBoundary><FriendBanner /></>;
 }

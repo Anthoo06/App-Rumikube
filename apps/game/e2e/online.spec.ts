@@ -143,3 +143,72 @@ test('un code faux ou une table fermée se disent', async ({ browser }, info) =>
   await expect(tom.getByText('Personne à cette table. Vérifie le code.')).toBeVisible({ timeout: 20_000 });
   for (const page of [ana, tom]) await page.context().close();
 });
+
+test('amis : s’ajouter par le tag, inviter à sa table, s’ajouter depuis la table', async ({ browser }, info) => {
+  const relay = new Relay();
+  const enter = async (name: string) => {
+    const page = await (await browser.newContext(info.project.use)).newPage();
+    page.on('pageerror', (error) => { throw error; });
+    await relay.serve(page);
+    await page.goto('/#/amis');
+    await page.getByRole('textbox', { name: 'Ton nom' }).fill(name);
+    await expect(page.locator('p.tag')).toContainText(`${name}#`);
+    return { page, tag: (await page.locator('p.tag').textContent())! };
+  };
+  const [{ page: ana, tag }, { page: tom }, { page: eva }] = [await enter('Ana'), await enter('Tom'), await enter('Eva')];
+  const clean = async (page: Page) => {
+    expect(await isTooWide(page)).toBe(false);
+    expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations.map(({ id, nodes }) => `${id} ${nodes[0]!.target}`)).toEqual([]);
+  };
+
+  // Son propre tag ne marche pas.
+  await ana.getByRole('textbox', { name: 'Tag' }).fill(tag);
+  await expect(ana.getByText('C’est ton tag.')).toBeVisible();
+  await ana.getByRole('textbox', { name: 'Tag' }).fill('');
+
+  await tom.getByRole('textbox', { name: 'Tag' }).fill(tag);
+  await tom.getByRole('button', { name: 'Ajouter' }).click();
+  await expect(tom.getByRole('listitem')).toContainText('Demande envoyée');
+  await expect(ana.getByRole('listitem')).toContainText('Demande reçue');
+  await clean(ana);
+  await ana.getByRole('button', { name: 'Accepter' }).click();
+  for (const page of [ana, tom]) await expect(page.getByRole('listitem')).toContainText('Connecté');
+  if (process.env.SHOTS) await ana.screenshot({ path: `${process.env.SHOTS}/${info.project.name}-amis.png`, fullPage: true });
+
+  // Ana crée une table ; Tom est sur l'accueil et n'a aucun code à taper.
+  await tom.goto('/');
+  await tom.reload();
+  await ana.getByRole('link', { name: 'En ligne' }).click();
+  await ana.getByRole('button', { name: 'Créer une table' }).click();
+  await ana.getByRole('button', { name: 'Inviter Tom' }).click();
+  await expect(tom.getByText('Ana t’invite à sa table.')).toBeVisible();
+  await expect(ana.getByText('Invité', { exact: true })).toBeVisible();
+  await clean(tom);
+  if (process.env.SHOTS) for (const [page, name] of [[ana, 'inviter'], [tom, 'invite']] as const) await page.screenshot({ path: `${process.env.SHOTS}/${info.project.name}-${name}.png` });
+  await tom.getByRole('button', { name: 'Rejoindre' }).click();
+  const seats = ana.getByRole('list', { name: 'Joueurs' }).getByRole('listitem');
+  await expect(seats).toHaveCount(2);
+  await expect(ana.getByRole('button', { name: 'Inviter Tom' })).toHaveCount(0);
+
+  // Eva entre avec le code ; Tom l'ajoute depuis la table, et elle reçoit la demande.
+  const code = await codeOf(ana);
+  await eva.goto(`/#/en-ligne?code=${code}`);
+  await eva.getByRole('button', { name: 'Rejoindre' }).click();
+  await expect(seats).toHaveCount(3);
+  await tom.getByRole('button', { name: 'Ajouter Eva en ami' }).click();
+  await expect(eva.getByText('Tom veut être ton ami.')).toBeVisible();
+  await eva.getByRole('button', { name: 'Accepter' }).click();
+  await expect(tom.getByRole('button', { name: 'Ajouter Eva en ami' })).toHaveCount(0);
+  await clean(tom);
+  await ana.getByRole('button', { name: 'Commencer' }).click();
+  await active([ana, tom, eva]);
+
+  // Tom retire Ana : elle disparaît des deux listes.
+  await tom.goto('/#/amis');
+  await tom.getByRole('button', { name: 'Retirer Ana' }).click();
+  await tom.getByRole('button', { name: 'Retirer', exact: true }).click();
+  await expect(tom.getByRole('listitem')).toHaveText([/Eva/]);
+  await ana.goto('/#/amis');
+  await expect(ana.getByRole('listitem')).toHaveCount(0);
+  for (const page of [ana, tom, eva]) await page.context().close();
+});

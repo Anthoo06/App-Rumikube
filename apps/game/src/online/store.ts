@@ -5,6 +5,7 @@ import { useCurrentGame } from '../game/current';
 import type { GameSetup, OnlineSeats } from '../game/match';
 import type { GameSession } from '../game/session';
 import { hrefOf, routeOf } from '../router';
+import { useFriends } from './friends-store';
 import { connectRelays, type Relay } from './relay';
 import { Room, type RoomOptions } from './room';
 import { newCode, seal, secretOf, unseal } from './secret';
@@ -41,6 +42,9 @@ export const useOnline = create<OnlineStore>()((set, get) => {
 
   function enter(options: Pick<RoomOptions, 'code' | 'isHost' | 'me' | 'name' | 'people' | 'bots'>): Room {
     get().leave();
+    const { friends } = useFriends.getState();
+    friends?.forgetInvited();
+    const tag = friends?.view().tag;
     const secret = secretOf(options.code);
     let relay: Relay | null = null;
     // L'ordre doit rester celui de la partie, malgré le chiffrement.
@@ -49,6 +53,7 @@ export const useOnline = create<OnlineStore>()((set, get) => {
     const isOpen = () => get().room === room;
     const room = new Room({
       ...options,
+      ...(tag && { tag }),
       send: (message) => { sending = sending.then(async () => relay?.send(await seal(await secret, message))).catch(console.warn); },
       onRound: async (match) => { if (isOpen()) await useCurrentGame.getState().play(() => match, ''); },
     });
@@ -62,7 +67,7 @@ export const useOnline = create<OnlineStore>()((set, get) => {
       if (!isOpen()) return;
       relay = connectRelays(
         topic,
-        (payload) => { reading = reading.then(async () => { if (isOpen()) void room.receive(await unseal({ topic, key }, payload)); }); },
+        (payload) => { reading = reading.then(async () => { if (isOpen()) void room.receive(await unseal({ key }, payload)); }); },
         (isOnline) => { if (isOpen()) room.setOnline(isOnline); },
       );
     }).catch(console.error);

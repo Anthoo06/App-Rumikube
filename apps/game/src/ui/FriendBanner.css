@@ -1,0 +1,2 @@
+.friend-banner { position: fixed; z-index: 10; inset: max(10px, env(safe-area-inset-top)) 10px auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 12px; max-width: 520px; margin: 0 auto; padding: 14px 16px 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--page); color: var(--ink); box-shadow: 0 10px 30px #000a; }
+.friend-banner p { flex: 1 1 100%; margin: 0; text-align: center; overflow-wrap: anywhere; }

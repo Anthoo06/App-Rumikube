@@ -10,7 +10,8 @@ export const RELAYS = [
 ];
 
 export interface Relay {
-  send: (payload: Uint8Array<ArrayBuffer>) => void;
+  /** `to` : une autre adresse que celle que l'on écoute. */
+  send: (payload: Uint8Array<ArrayBuffer>, to?: string) => void;
   /** L'application revient à l'écran : le téléphone a pu couper les connexions. */
   wake: () => void;
   close: () => void;
@@ -131,7 +132,7 @@ function connect(url: string, topic: string, onMessage: (payload: Uint8Array<Arr
 
   open();
   return {
-    send: (payload) => { if (isReady && socket?.readyState === WebSocket.OPEN) socket.send(packet(0x30, field(topic), payload)); },
+    send: (payload, to = topic) => { if (isReady && socket?.readyState === WebSocket.OPEN) socket.send(packet(0x30, field(to), payload)); },
     wake() {
       if (isClosed || (isReady && Date.now() - lastHeard < KEEP_ALIVE * 700)) return;
       failures = 0;
@@ -158,7 +159,7 @@ export function connectRelays(topic: string, onMessage: (payload: Uint8Array<Arr
     if (isReady || ready === 0) onOnline(ready > 0);
   }));
   return {
-    send: (payload) => { for (const relay of relays) relay.send(payload); },
+    send: (payload, to) => { for (const relay of relays) relay.send(payload, to); },
     wake: () => { for (const relay of relays) relay.wake(); },
     close: () => { for (const relay of relays) relay.close(); },
   };

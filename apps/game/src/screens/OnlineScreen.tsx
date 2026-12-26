@@ -1,19 +1,20 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { isTauri } from '@tauri-apps/api/core';
 import type { TextKey } from '../i18n';
 import { useCurrentGame } from '../game/current';
 import { BOT_NAMES } from '../game/match';
 import { MAX_LEVEL, loadSetup, saveSetup } from '../game/setup';
-import { MAX_PEOPLE, type RoomView } from '../online/room';
+import { openFriends, useFriendsView } from '../online/friends-store';
+import { MAX_PEOPLE, type Person, type RoomView } from '../online/room';
 import { readCode, showCode } from '../online/secret';
 import { useOnline, useRoom } from '../online/store';
 import { hrefOf, useParams } from '../router';
-import { useActiveProfile, useSavedMatch } from '../storage/hooks';
-import { storage } from '../storage/storage';
+import { useSavedMatch } from '../storage/hooks';
 import { Avatar, faceOfPlayer } from '../ui/Avatar';
 import { Choice } from '../ui/Choice';
+import { MyName, useMyName } from '../ui/MyName';
 import { PageHeader } from '../ui/PageHeader';
 import { RuleChoices } from '../ui/RuleChoices';
+import { ShareText } from '../ui/ShareText';
 import { useText } from '../useText';
 import './OnlineScreen.css';
 
@@ -23,6 +24,8 @@ export function OnlineScreen() {
   const open = useRoom();
   const session = useCurrentGame((game) => game.session);
   const code = open?.view.code;
+  // Mon tag, pour ceux de la table qui voudraient m'ajouter.
+  useEffect(() => void openFriends(), []);
   // Dès que la partie commence, elle prend la place de cet écran.
   useEffect(() => {
     if (code && session?.view().match.online?.code === code && session.view().phase !== 'over') window.location.replace(hrefOf('game'));
@@ -38,30 +41,24 @@ export function OnlineScreen() {
 /** Créer une table, ou entrer dans celle d'un ami. */
 function Door() {
   const text = useText();
-  const profile = useActiveProfile();
   const saved = useSavedMatch();
-  const asked = useParams().get('code') ?? '';
-  const [typedName, setTypedName] = useState<string | null>(null);
-  const [typedCode, setTypedCode] = useState(asked);
-  const name = (typedName ?? profile?.name ?? '').trim();
+  const me = useMyName();
+  const { name } = me;
+  const [typedCode, setTypedCode] = useState(useParams().get('code') ?? '');
   const code = readCode(typedCode);
 
-  /** Le nom choisi ici devient celui du profil, s'il n'en avait pas. */
-  const keepName = () => { if (profile && !profile.name) storage.renameProfile(profile.id, name).catch(console.warn); };
-  const onCreate = () => { keepName(); useOnline.getState().create(name); };
+  const onCreate = () => { me.keep(); useOnline.getState().create(name); };
   const onJoin = (event: FormEvent) => {
     event.preventDefault();
     if (!code || !name) return;
-    keepName();
+    me.keep();
     useOnline.getState().join(code, name);
   };
 
   return (
     <>
       {saved ? <p>{text('new.replaces')}</p> : null}
-      <label className="named">{text('online.name')}
-        <input type="text" value={typedName ?? profile?.name ?? ''} maxLength={20} autoComplete="off" onChange={(event) => setTypedName(event.target.value)} />
-      </label>
+      <MyName {...me} />
       <button type="button" className="button" disabled={!name} onClick={onCreate}>{text('online.create')}</button>
       <form className="card" onSubmit={onJoin}>
         <label className="named">{text('online.code')}
@@ -70,6 +67,7 @@ function Door() {
         </label>
         <button type="submit" className="button" disabled={!name || !code}>{text('online.join')}</button>
       </form>
+      <a className="button quiet" href={hrefOf('friends')}>{text('friends.title')}</a>
     </>
   );
 }
@@ -124,16 +122,17 @@ function Lobby({ view: { code, isHost, isOnline, people, bots } }: { view: RoomV
   return (
     <>
       <p className="code">{showCode(code)}</p>
-      <ShareCode code={code} />
+      <ShareText shown={showCode(code)} href={hrefOf('online', { code: showCode(code) })} message="online.invite" />
       {isOnline ? null : <p role="status">{text('online.connecting')}</p>}
       <ul className="people" aria-label={text('new.players')}>
-        {people.map(({ id, name, isHere }, i) => (
-          <li key={id} className="card" data-away={!isHere || undefined}><Avatar face={faceOfPlayer({ kind: 'human', name }, i)} />{name}</li>
+        {people.map((person, i) => (
+          <li key={person.id} className="card" data-away={!person.isHere || undefined}><Avatar face={faceOfPlayer({ kind: 'human', name: person.name }, i)} /><span>{person.name}</span><AddPerson person={person} /></li>
         ))}
         {Array.from({ length: Math.min(bots, MAX_PEOPLE - people.length) }, (_, i) => (
           <li key={`bot-${i}`} className="card"><Avatar face={faceOfPlayer({ kind: 'bot', name: BOT_NAMES[i]! })} />{BOT_NAMES[i]}</li>
         ))}
       </ul>
+      <InviteFriends code={code} people={people} />
       {isHost ? (
         <>
           {people.length === MAX_PEOPLE ? null : (
@@ -154,16 +153,35 @@ function Lobby({ view: { code, isHost, isOnline, people, bots } }: { view: RoomV
   );
 }
 
-function ShareCode({ code }: { code: string }) {
+/** Chacun à la table peut inviter ses propres amis, pas seulement l'hôte. */
+function InviteFriends({ code, people }: { code: string; people: readonly Person[] }) {
   const text = useText();
-  const [isCopied, setCopied] = useState(false);
-  // L'application installée n'a pas d'adresse : le code seul.
-  const shown = showCode(code);
-  const content = isTauri() ? shown : window.location.href.split('#')[0] + hrefOf('online', { code: shown });
+  const open = useFriendsView();
+  if (!open || people.length >= MAX_PEOPLE) return null;
+  const { friends, view: { contacts, online, invited } } = open;
+  const seated = new Set(people.map(({ tag }) => tag));
+  const shown = contacts.filter(({ tag, state }) => state === 'friend' && !seated.has(tag)).sort((a, b) => Number(online.has(b.tag)) - Number(online.has(a.tag)) || a.name.localeCompare(b.name));
+  if (shown.length === 0) return null;
   return (
-    <div className="share-code">
-      <button type="button" className="button quiet" onClick={() => void navigator.clipboard.writeText(content).then(() => setCopied(true), () => setCopied(false))}>{text(isCopied ? 'editor.copied' : 'editor.copy')}</button>
-      {'share' in navigator ? <button type="button" className="button quiet" onClick={() => void navigator.share({ text: text('online.invite', { code: content }) }).catch(() => {})}>{text('editor.send')}</button> : null}
-    </div>
+    <ul className="friends" aria-label={text('friends.title')}>
+      {shown.map(({ tag, name }) => (
+        <li key={tag} className="card">
+          <span className="who"><b>{name}</b> <small>{text(online.has(tag) ? 'friends.here' : 'friends.away')}</small></span>
+          {!online.has(tag) ? null : invited.has(tag) ? <span role="status">{text('friends.invited')}</span>
+            : <button type="button" className="button" aria-label={text('friends.inviteName', { name })} onClick={() => friends.invite(tag, code)}>{text('friends.invite')}</button>}
+        </li>
+      ))}
+    </ul>
   );
+}
+
+/** Ajouter en ami quelqu'un de la table, sans taper son tag. */
+function AddPerson({ person: { tag, name } }: { person: Person }) {
+  const text = useText();
+  const open = useFriendsView();
+  if (!open || !tag || readCode(tag) !== tag || tag === open.view.tag) return null;
+  const state = open.view.contacts.find((contact) => contact.tag === tag)?.state;
+  if (state === 'friend') return null;
+  if (state === 'sent') return <small>{text('friends.sent')}</small>;
+  return <button type="button" className="button quiet" aria-label={text('friends.addName', { name })} onClick={() => open.friends.add(tag, name)}>{text('friends.add')}</button>;
 }

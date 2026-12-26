@@ -4,6 +4,9 @@
 const LETTERS = 'ABCDEFGHJKMNPQRSTVWXYZ23456789';
 export const CODE_LENGTH = 8;
 
+/** Un code de même forme, tiré d'octets quelconques. */
+export const codeFrom = (bytes: Uint8Array): string => [...bytes.slice(0, CODE_LENGTH)].map((byte) => LETTERS[byte % LETTERS.length]).join('');
+
 export function newCode(): string {
   let code = '';
   while (code.length < CODE_LENGTH) {
@@ -37,7 +40,7 @@ export async function secretOf(code: string): Promise<Secret> {
 
 const IV = 12;
 
-export async function seal({ key }: Secret, message: unknown): Promise<Uint8Array<ArrayBuffer>> {
+export async function seal({ key }: Pick<Secret, 'key'>, message: unknown): Promise<Uint8Array<ArrayBuffer>> {
   const iv = crypto.getRandomValues(new Uint8Array(IV));
   const body = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, encoder.encode(JSON.stringify(message))));
   const sealed = new Uint8Array(IV + body.length);
@@ -47,7 +50,7 @@ export async function seal({ key }: Secret, message: unknown): Promise<Uint8Arra
 }
 
 /** `null` : ce n'est pas un message de cette table. */
-export async function unseal({ key }: Secret, sealed: Uint8Array<ArrayBuffer>): Promise<unknown> {
+export async function unseal({ key }: Pick<Secret, 'key'>, sealed: Uint8Array<ArrayBuffer>): Promise<unknown> {
   try {
     const body = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: sealed.slice(0, IV) }, key, sealed.slice(IV));
     return JSON.parse(new TextDecoder().decode(body));
