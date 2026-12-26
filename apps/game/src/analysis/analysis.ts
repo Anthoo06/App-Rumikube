@@ -1,5 +1,5 @@
 // Ce que l'analyseur montre d'une partie : un tour, ses coups et leurs étapes.
-import type { Action, AnalysisInput, CoreApi, EngineMove, GameRecord, GameState, MoveStep, PlayerIndex, PlayerView, TableSet, TileId } from '@rumikube/bridge';
+import type { Action, AnalysisInput, CoreApi, EngineMove, GameConfig, GameRecord, GameState, MoveStep, PlayerIndex, PlayerView, Position, Seat, TableSet, TileId } from '@rumikube/bridge';
 import { applyStep } from '../game/steps';
 import type { Language } from '../i18n';
 import { describeStep } from '../table/hint';
@@ -29,6 +29,12 @@ export function momentAt(core: CoreApi, record: GameRecord, index: number): Mome
   }
   const isMove = action?.type === 'play' || action?.type === 'draw' || action?.type === 'pass';
   return { state, player, view: core.viewFor(state, player, history), played: isMove ? action : null, lastTiles };
+}
+
+/** Une position composée. Les mains cachées de `state` sont tirées au sort : seule leur taille compte. */
+export function momentOf(core: CoreApi, position: Position, seats: Seat[], config: GameConfig): Moment {
+  const state = core.gameFromPosition(position, seats, config, 'position');
+  return { state, player: state.current, view: core.viewFor(state, state.current, []), played: null, lastTiles: [] };
 }
 
 export const inputOf = ({ state, view }: Moment, mode: AnalysisMode): AnalysisInput =>

@@ -45,6 +45,8 @@ for (const bots of [1, 2, 3]) {
 }
 
 test('les bots posent des tuiles sur la table', async ({ page }) => {
+  // Une partie sur 400 finit sans aucune tuile posée : toujours la même distribution.
+  await page.addInitScript(() => { crypto.randomUUID = () => 'bots-1' as ReturnType<Crypto['randomUUID']>; });
   await startGame(page, 3);
   const played = page.getByRole('group', { name: 'Table', exact: true }).getByRole('button');
   await expect(async () => {

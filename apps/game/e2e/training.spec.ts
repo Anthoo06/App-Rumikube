@@ -28,6 +28,8 @@ test.beforeEach(async ({ page }) => {
 
 test('de l’accueil à un exercice réussi, qui fait monter le niveau', async ({ page }) => {
   await page.goto('/');
+  // Tout le menu se voit sans défiler.
+  for (const link of await page.locator('.home nav a').all()) await expect(link).toBeInViewport({ ratio: 0.99 });
   await page.getByRole('link', { name: 'S’entraîner' }).click();
   await expect(page.getByLabel('Ton niveau')).toHaveText('1000');
   await page.getByRole('link', { name: 'Valide ou non' }).click();
