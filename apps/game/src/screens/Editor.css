@@ -1,0 +1,55 @@
+.editor { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); --tile-scale: 1; }
+.editor .top { display: flex; align-items: center; gap: 10px; padding: 12px 14px 10px; }
+.editor .work { display: flex; flex-direction: column; gap: 14px; overflow: hidden auto; padding: 6px 14px 16px; }
+.editor .top, .editor .work > * { flex: none; width: 100%; max-width: 760px; margin-inline: auto; }
+.editor .top .page-header { flex: 1; min-width: 0; }
+.editor .icon svg, .editor .chip svg { display: block; }
+
+.editor .table { --tile-width: 34px; justify-content: flex-start; align-items: center; min-height: 92px; padding: 14px 12px; gap: 10px; color: var(--board-ink); }
+.editor .set { position: static; display: flex; flex-wrap: wrap; gap: 5px 2px; max-width: 100%; padding: 6px; border-radius: 12px; background: var(--set-bg); cursor: pointer; }
+.editor .set[data-invalid] { box-shadow: 0 0 0 2.5px var(--wrong); }
+.editor .set[data-active] { outline: 3px solid var(--select); outline-offset: 2px; }
+.editor .slot { display: grid; place-items: center; width: 48px; height: 58px; padding: 0; border: 2.5px dashed currentColor; border-radius: 12px; background: none; color: inherit; cursor: pointer; }
+.editor .slot[aria-pressed='true'] { border-style: solid; border-color: var(--select); }
+
+.editor .work > .hands { margin-block: 0; }
+.editor .hands { display: grid; gap: 9px; padding: 0; list-style: none; --tile-width: 30px; }
+.editor .hands li { display: flex; align-items: center; gap: 12px; padding: 7px 10px; }
+.editor .hands li[data-active] { outline: 3px solid var(--select); }
+.editor .who { position: relative; flex: none; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.editor .who .avatar { width: 48px; height: 48px; }
+.editor .who .count { position: absolute; right: -8px; bottom: -3px; }
+.editor .tiles { flex: 1; display: flex; flex-wrap: wrap; gap: 6px 3px; min-width: 0; }
+.editor .stepper { flex: 1; display: flex; gap: 10px; }
+.editor .stepper .icon { width: 44px; height: 44px; }
+.editor .flags { flex: none; display: grid; gap: 6px; }
+@media (min-width: 400px) { .editor .stepper + .flags { display: flex; } }
+.editor .chip { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; min-width: 74px; padding: 0 12px; border: 0; border-radius: var(--radius); background: var(--btn-bg); color: var(--btn-ink); box-shadow: var(--btn-shadow); font-size: 15px; font-weight: 700; cursor: pointer; }
+.editor .chip[aria-pressed='true'] { background: var(--go-bg); color: var(--go-ink); box-shadow: var(--go-shadow); }
+.editor .chip:disabled { cursor: default; }
+.editor .rules { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px; }
+
+/* Les tuiles à prendre restent sous le pouce. */
+.editor .palette { display: grid; align-content: center; gap: 6px; padding: 10px 4px; container-type: inline-size; background: var(--bar-bg); color: var(--bar-ink); box-shadow: var(--rack-shadow); }
+.editor .palette > * { width: 100%; max-width: 640px; margin-inline: auto; }
+.editor .go { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 50px; padding: 0 10px; }
+.editor .go .button { flex: 1; }
+.editor .go p { font-weight: 700; text-align: center; line-height: 1.25; }
+.editor .replaces { font-size: 14px; text-align: center; }
+.editor .grid { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); justify-items: center; --tile-width: min(40px, 7.1cqw); }
+.editor .grid button, .editor .joker { display: grid; place-items: center; width: 100%; min-height: 44px; padding: 3px 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+.editor .palette button:not(.button):disabled { opacity: 0.25; cursor: default; }
+.editor .joker { flex: none; width: 48px; --tile-width: 34px; }
+.editor .go p { flex: 1; }
+@media (hover: hover) { .editor .grid button:hover:not(:disabled) .tile { transform: translateY(-6%); } }
+
+/* Téléphone couché : les tuiles à droite. */
+@media (max-height: 500px) and (min-width: 560px) {
+  .editor { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); }
+  .editor .palette { grid-area: 1 / 2 / 3 / 3; }
+}
+
+.share .qr { display: block; width: 100%; border-radius: 10px; }
+.share input { width: 100%; min-height: 48px; padding: 0 14px; border: 2px solid var(--line); border-radius: var(--radius); background: var(--field-bg); color: var(--field-ink); }
+.share input::placeholder { color: inherit; opacity: 0.75; }
+.share input[aria-invalid='true'] { border-color: var(--wrong); }

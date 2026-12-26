@@ -127,3 +127,12 @@ test('l’historique ouvre aussi l’analyse ; une partie inconnue se dit', asyn
   await page.goto('/#/analyse?partie=rien');
   await expect(page.getByText('Cette partie n’est plus sur l’appareil.')).toBeVisible();
 });
+
+test('un tour s’ouvre dans l’éditeur, avec les mains des autres cachées', async ({ page }) => {
+  await page.getByRole('link', { name: 'Ouvrir dans l’éditeur' }).click();
+  await expect(page.getByRole('heading', { name: 'Position' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ta main' })).toContainText('14');
+  await expect(page.getByRole('button', { name: 'Léo : une tuile de plus' })).toBeEnabled();
+  await page.goBack();
+  await expect(lines(page).first()).toBeVisible();
+});

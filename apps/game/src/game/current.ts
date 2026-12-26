@@ -1,10 +1,10 @@
 // La partie ouverte dans l'application.
 import { create } from 'zustand';
-import { initCore } from '@rumikube/bridge';
+import { initCore, type Position } from '@rumikube/bridge';
 import { useSettings, type Settings } from '../settings';
 import { storage } from '../storage/storage';
 import { getEngine } from './engine';
-import { nextRound, startMatch, type GameSetup, type Match } from './match';
+import { matchFromPosition, nextRound, startMatch, type GameSetup, type Match } from './match';
 import { GameSession, type SessionOptions } from './session';
 
 /** Millisecondes : réflexion minimale et maximale d'un bot, puis durée de chaque étape de son coup. */
@@ -33,8 +33,8 @@ interface CurrentGame {
   saveFailed: boolean;
   /** Vrai si la dernière partie enregistrée n'a pas pu être rouverte. */
   isUnreadable: boolean;
-  /** `defaultName` : nom affiché si le profil n'en a pas. */
-  start: (setup: GameSetup, defaultName: string) => Promise<void>;
+  /** `defaultName` : nom affiché si le profil n'en a pas. `position` : là où commence la partie, sinon on distribue. */
+  start: (setup: GameSetup, defaultName: string, position?: Position) => Promise<void>;
   startNextRound: () => Promise<void>;
   /** Rouvre la partie enregistrée. Rend faux s'il n'y en a pas. */
   resume: () => Promise<boolean>;
@@ -75,13 +75,15 @@ export const useCurrentGame = create<CurrentGame>()((set, get) => {
     saveFailed: false,
     isUnreadable: false,
 
-    async start(setup, defaultName) {
+    async start(setup, defaultName, position) {
       // Arrêtée avant d'être abandonnée, mais laissée à l'écran jusqu'à la suivante.
       get().session?.dispose();
       const core = await initCore();
       const profile = await activeProfile();
       if (profile) await attempt(() => storage.abandonCurrent(core, profile.id));
-      await open(startMatch(core, setup, profile?.name || defaultName, crypto.randomUUID()), profile?.id);
+      const name = profile?.name || defaultName;
+      const id = crypto.randomUUID();
+      await open(position ? matchFromPosition(core, position, setup, name, id) : startMatch(core, setup, name, id), profile?.id);
     },
 
     async startNextRound() {

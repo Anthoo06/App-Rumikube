@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { Action, CoreApi, GameRecord, TableSet } from '@rumikube/bridge';
-import { AnalysisPanel, type Shown } from '../analysis/AnalysisPanel';
-import { inputOf, keyOf, momentAt, tablesOf, type AnalysisMode } from '../analysis/analysis';
+import type { Action, AnalysisInput, CoreApi, GameRecord, Position, TableSet } from '@rumikube/bridge';
+import { AnalysisPanel, type PanelProps, type Shown } from '../analysis/AnalysisPanel';
+import { inputOf, keyOf, momentAt, momentOf, tablesOf, type AnalysisMode, type Moment } from '../analysis/analysis';
 import { useAnalysis } from '../analysis/useAnalysis';
-import { ME } from '../game/match';
+import { isKnown, problemOf, readPosition } from '../editor/position';
+import { ME, botSeats } from '../game/match';
+import { loadSetup } from '../game/setup';
 import { hrefOf, useParams } from '../router';
 import { useSavedGame } from '../storage/hooks';
 import { GameTable } from '../table/GameTable';
@@ -18,6 +20,36 @@ const STEP_PAUSE = 700;
 const NOTHING: never[] = [];
 
 export function AnalysisScreen() {
+  return useParams().has('position') ? <PositionScreen /> : <GameScreen />;
+}
+
+/** Une position venue de l'éditeur. */
+function PositionScreen() {
+  const text = useText();
+  const core = useCore();
+  const shared = useParams().get('position') ?? '';
+  const me = text('game.me');
+  const found = useMemo(() => {
+    const position = core && readPosition(core, shared);
+    if (!position || problemOf(core, position)) return null;
+    const { bots, openingPoints, turnSeconds, timeoutDraw } = loadSetup();
+    const config = { openingPoints, turnSeconds, timeoutDraw };
+    const seats = botSeats(me, position.racks.slice(1).map(() => bots[0]!));
+    return { moment: momentOf(core, position, seats, config), input: { mode: 'position' as const, position, config }, hasOdds: position.racks.every((rack, i) => i === position.current || !isKnown(rack)) };
+  }, [core, shared, me]);
+  if (!core) return null;
+  if (!found) {
+    return (
+      <main className="page">
+        <PageHeader title={text('analysis.title')} back="position" />
+        <p role="alert">{text('editor.unreadable')}</p>
+      </main>
+    );
+  }
+  return <MomentAnalysis core={core} moment={found.moment} input={found.input} hasOdds={found.hasOdds} back={{ href: hrefOf('position', { p: shared }), label: text('editor.title') }} />;
+}
+
+function GameScreen() {
   const text = useText();
   const core = useCore();
   const params = useParams();
@@ -46,8 +78,32 @@ function RecordAnalysis({ core, id, record, index }: { core: CoreApi; id: string
   const text = useText();
   const [mode, setMode] = useState<AnalysisMode>('player');
   const moment = useMemo(() => momentAt(core, record, index), [core, record, index]);
-  const { state, player, played, lastTiles } = moment;
   const input = useMemo(() => inputOf(moment, mode), [moment, mode]);
+  // Sans nouvelle entrée dans l'historique : le bouton retour quitte l'analyse.
+  const onIndex = useCallback((next: number) => window.location.replace(hrefOf('analysis', { partie: id, coup: next })), [id]);
+  return (
+    <MomentAnalysis
+      core={core} moment={moment} input={input}
+      turns={{ index, count: record.actions.length, onIndex }} hands={{ mode, onMode: setMode }}
+      back={{ href: hrefOf('history'), label: text('history.title') }}
+      position={core.positionOf(moment.view)}
+    />
+  );
+}
+
+interface MomentProps extends Pick<PanelProps, 'turns' | 'hands' | 'hasOdds'> {
+  core: CoreApi;
+  /** `moment` et `input` doivent garder leur identité. */
+  moment: Moment;
+  input: AnalysisInput;
+  back: { href: string; label: string };
+  /** À ouvrir dans l'éditeur, pour la changer, la jouer ou la partager. */
+  position?: Position;
+}
+
+function MomentAnalysis({ core, moment, input, back, position, ...panel }: MomentProps) {
+  const text = useText();
+  const { state, player, played, lastTiles } = moment;
 
   const [draft, setDraft] = useState<{ moment: typeof moment; tried: TableSet[][]; shown: Shown | null; isPlaying: boolean }>({ moment, tried: NOTHING, shown: null, isPlaying: false });
   const { tried, shown, isPlaying } = draft.moment === moment ? draft : { tried: NOTHING, shown: null, isPlaying: false };
@@ -71,8 +127,6 @@ function RecordAnalysis({ core, id, record, index }: { core: CoreApi; id: string
     return () => clearTimeout(timer);
   }, [isPlaying, step, tables]);
 
-  // Sans nouvelle entrée dans l'historique : le bouton retour quitte l'analyse.
-  const onIndex = useCallback((next: number) => window.location.replace(hrefOf('analysis', { partie: id, coup: next })), [id]);
   const onShow = (next: Shown | null, play = false) => setDraft({ moment, tried, shown: next, isPlaying: play });
 
   const onPlay = (table: TableSet[]) => {
@@ -98,7 +152,7 @@ function RecordAnalysis({ core, id, record, index }: { core: CoreApi; id: string
         lastTiles={lastTiles}
         drawn={NOTHING}
         menu={(
-          <a className="round" href={hrefOf('history')} aria-label={text('history.title')} title={text('history.title')}>
+          <a className="round" href={back.href} aria-label={back.label} title={back.label}>
             <Icon name="back" />
           </a>
         )}
@@ -106,8 +160,8 @@ function RecordAnalysis({ core, id, record, index }: { core: CoreApi; id: string
         onPlay={onPlay}
         panel={(
           <AnalysisPanel
-            moment={moment} index={index} count={record.actions.length} onIndex={onIndex}
-            mode={mode} onMode={setMode}
+            {...panel} moment={moment}
+            {...(position && { editHref: hrefOf('position', { p: core.formatPosition(position) }) })}
             lines={lines} simulations={update?.simulations ?? 0} isRunning={isRunning} failed={failed} onToggle={toggle}
             tried={tried.map((table) => keyOf({ type: 'play', table }, state.table))}
             shown={shown && { ...shown, step }} onShow={onShow} tables={tables}

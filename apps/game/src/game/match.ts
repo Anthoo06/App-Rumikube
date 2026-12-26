@@ -1,5 +1,5 @@
 // Une rencontre : une ou plusieurs manches entre les mêmes joueurs.
-import type { CoreApi, GameConfig, GameRecord, Persona, PlayerIndex, Seat } from '@rumikube/bridge';
+import type { CoreApi, GameConfig, GameRecord, Persona, PlayerIndex, Position, Seat } from '@rumikube/bridge';
 import type { Places } from '../table/places';
 
 export type MatchFormat = 'one' | 'three' | 'five' | 'points200';
@@ -53,6 +53,14 @@ export const startMatch = (core: CoreApi, setup: GameSetup, playerName: string, 
   record: newRound(core, `${id}:1`, botSeats(playerName, setup.bots), setup),
   assisted: false,
 });
+
+/** Une manche depuis une position composée. Elle ne compte pas pour l'Elo. */
+export function matchFromPosition(core: CoreApi, position: Position, setup: GameSetup, playerName: string, id: string): Match {
+  const bots = position.racks.slice(1).map((_, i) => setup.bots[i] ?? setup.bots.at(-1)!);
+  const { openingPoints, turnSeconds, timeoutDraw } = setup;
+  const initial = core.gameFromPosition(position, botSeats(playerName, bots), { openingPoints, turnSeconds, timeoutDraw }, `${id}:1`);
+  return { version: 1, id, setup: { ...setup, bots, format: 'one' }, scores: [], record: { version: 1, initial, actions: [] }, assisted: true };
+}
 
 export function nextRound(core: CoreApi, { places: _, ...match }: Match): Match {
   const { seats, current } = match.record.initial;

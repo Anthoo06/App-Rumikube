@@ -12,14 +12,14 @@ import './Analysis.css';
 
 export interface Shown { key: string; step: number }
 
-interface PanelProps {
+export interface PanelProps {
   moment: Moment;
-  /** Numéro du tour, à partir de 0. */
-  index: number;
-  count: number;
-  onIndex: (index: number) => void;
-  mode: AnalysisMode;
-  onMode: (mode: AnalysisMode) => void;
+  /** Les tours d'une partie. `index` part de 0. */
+  turns?: { index: number; count: number; onIndex: (index: number) => void };
+  /** Pour ouvrir les mains, si on les connaît. */
+  hands?: { mode: AnalysisMode; onMode: (mode: AnalysisMode) => void };
+  hasOdds?: boolean;
+  editHref?: string;
   lines: Line[];
   simulations: number;
   isRunning: boolean;
@@ -34,33 +34,27 @@ interface PanelProps {
 }
 
 export function AnalysisPanel(props: PanelProps) {
-  const { moment, index, count, onIndex, mode, onMode, lines, simulations, isRunning, failed, onToggle, shown } = props;
+  const { moment, turns, hands, hasOdds = true, editHref, lines, simulations, isRunning, failed, onToggle, shown } = props;
   const { seats } = moment.state;
   const text = useText();
   const language = useLanguage();
   const [isOdds, setOdds] = useState(false);
-  const open = mode === 'open';
+  const open = hands?.mode === 'open';
   const about = lines.find((line) => keyOf(line.move, moment.state.table) === shown?.key) ?? lines[0];
   const isExact = about?.evaluation.exact ?? false;
 
   return (
     <aside className="analysis" aria-label={text('analysis.title')}>
-      <div className="turns">
-        <button type="button" className="icon" aria-label={text('analysis.previous')} disabled={index === 0} onClick={() => onIndex(index - 1)}><Icon name="back" /></button>
-        <div>
-          <b aria-label={text('analysis.turn', { turn: index + 1, turns: count, name: seats[moment.player]!.name })}><Avatar face={faceOfPlayer(seats[moment.player]!)} /> {index + 1} / {count}</b>
-          <input type="range" min={0} max={count - 1} value={index} aria-label={text('analysis.turn.pick')} onChange={(event) => onIndex(event.target.valueAsNumber)} />
-        </div>
-        <button type="button" className="icon" aria-label={text('analysis.next')} disabled={index === count - 1} onClick={() => onIndex(index + 1)}><Icon name="forward" /></button>
-      </div>
+      {turns ? <Turns {...turns} seat={seats[moment.player]!} /> : null}
 
       <Chances seats={seats} evaluation={about?.evaluation} />
 
       <div className="controls">
         <p role="status" className={failed ? undefined : 'sr-only'}>{failed ? text('analysis.failed') : lines.length === 0 ? text('analysis.thinking') : isExact ? text('analysis.exact') : text('analysis.simulations', { count: new Intl.NumberFormat(language).format(simulations) })}</p>
         {isExact ? null : <Chip icon={isRunning ? 'pause' : 'play'} label={text(isRunning ? 'analysis.pause' : 'analysis.resume')} onClick={onToggle} />}
-        <Chip icon="eye" label={text('analysis.openHands')} pressed={open} onClick={() => { onMode(open ? 'player' : 'open'); setOdds(false); }} />
-        {open ? null : <Chip icon="odds" label={text('analysis.odds')} pressed={isOdds} onClick={() => setOdds(!isOdds)} />}
+        {hands ? <Chip icon="eye" label={text('analysis.openHands')} pressed={open} onClick={() => { hands.onMode(open ? 'player' : 'open'); setOdds(false); }} /> : null}
+        {open || !hasOdds ? null : <Chip icon="odds" label={text('analysis.odds')} pressed={isOdds} onClick={() => setOdds(!isOdds)} />}
+        {editHref ? <a className="icon" href={editHref} aria-label={text('analysis.edit')} title={text('analysis.edit')}><Icon name="position" /></a> : null}
       </div>
 
       {isOdds ? <Odds moment={moment} /> : <Lines {...props} />}
@@ -72,6 +66,20 @@ export function AnalysisPanel(props: PanelProps) {
         </section>
       ))) : null}
     </aside>
+  );
+}
+
+function Turns({ index, count, onIndex, seat }: NonNullable<PanelProps['turns']> & { seat: Seat }) {
+  const text = useText();
+  return (
+    <div className="turns">
+      <button type="button" className="icon" aria-label={text('analysis.previous')} disabled={index === 0} onClick={() => onIndex(index - 1)}><Icon name="back" /></button>
+      <div>
+        <b aria-label={text('analysis.turn', { turn: index + 1, turns: count, name: seat.name })}><Avatar face={faceOfPlayer(seat)} /> {index + 1} / {count}</b>
+        <input type="range" min={0} max={count - 1} value={index} aria-label={text('analysis.turn.pick')} onChange={(event) => onIndex(event.target.valueAsNumber)} />
+      </div>
+      <button type="button" className="icon" aria-label={text('analysis.next')} disabled={index === count - 1} onClick={() => onIndex(index + 1)}><Icon name="forward" /></button>
+    </div>
   );
 }
 

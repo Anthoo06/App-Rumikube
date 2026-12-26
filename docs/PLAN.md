@@ -244,6 +244,8 @@ La réflexion est progressive : une première réponse vite, puis plus précise 
 | Coup d'un bot de niveau 20 | moins de 5 s | 204 ms | 708 ms |
 | Analyse rapide d'une partie de 71 tours | moins de 60 s | 17,3 s | |
 
+**Ces chiffres datent d'avant le solveur par nombre** (`crates/engine/src/fast.rs`). Même page, même machine de travail, une partie avant et une après : première évaluation 36 ms puis 7 ms, bot de niveau 20 168 ms puis 17 ms, analyse d'une partie 15,1 s puis 2,0 s (parties différentes : ordre de grandeur). À remesurer sur l'appareil de l'utilisateur.
+
 Mesures du 26 décembre 2026 : une seule partie, version web, un seul cœur, sur l'appareil de l'utilisateur (8 cœurs). Sa gamme n'est pas connue : un téléphone plus modeste sera plus lent. La version native d'Android n'a pas été mesurée. Mémoire du moteur : 11 Mo. Avec plusieurs Workers, le web irait 2,9 fois plus vite sur 4 cœurs ; ce n'est pas fait, les objectifs sont tenus sans.
 
 Ces objectifs valent pour la version native. La version web utilise le même code, avec moins de parallélisme, et sera donc plus lente.
