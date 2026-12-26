@@ -10,8 +10,10 @@ declare global {
 
 export function backAction(hash: string, hasDialog: boolean, historyLength: number): 'close-dialog' | 'back' | 'home' | 'exit' {
   if (hasDialog) return 'close-dialog';
-  if (routeOf(hash) === 'home') return 'exit';
-  return historyLength > 1 ? 'back' : 'home';
+  const route = routeOf(hash);
+  if (route === 'home') return 'exit';
+  // Derrière la partie, il y a souvent « Nouvelle partie », qui propose de l'abandonner.
+  return route !== 'game' && historyLength > 1 ? 'back' : 'home';
 }
 
 export function listenToBackButton(): void {
