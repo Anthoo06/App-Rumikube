@@ -57,7 +57,9 @@ export function NewGame() {
 
   return (
     <main className="page">
-      <PageHeader title={text(isWatching ? 'modes.watch' : isShared ? 'modes.shared' : 'new.title')} back={isWatching || isShared ? 'modes' : 'home'} />
+      <PageHeader title={text(isWatching ? 'modes.watch' : isShared ? 'modes.shared' : 'new.title')} back={isWatching || isShared ? 'modes' : 'home'}>
+        <a className="icon help" href={hrefOf('rules')} aria-label={text('rules.title')} title={text('rules.title')}><b aria-hidden="true">?</b></a>
+      </PageHeader>
       {current ? <p>{text('new.replaces')}</p> : null}
       <form className="new-game" onSubmit={onSubmit}>
         <Choice

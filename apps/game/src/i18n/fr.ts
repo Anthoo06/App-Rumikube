@@ -493,6 +493,24 @@ export const fr = {
   'settings.vibration': 'Vibrations',
   'settings.vibration.on': 'Oui',
   'settings.vibration.off': 'Non',
+
+  'rules.title': 'Règles',
+  'rules.run': 'Suite',
+  'rules.run.how': 'Même couleur, nombres qui se suivent. 3 tuiles ou plus.',
+  'rules.group': 'Groupe',
+  'rules.group.how': 'Même nombre, couleurs différentes. 3 ou 4 tuiles.',
+  'rules.opening': 'Pour ouvrir',
+  'rules.opening.how': '30 points avec tes tuiles, dont une suite sans joker.',
+  'rules.joker': 'Joker',
+  'rules.joker.how': 'Il remplace n’importe quelle tuile.',
+  'rules.rearrange': 'Après l’ouverture',
+  'rules.rearrange.how': 'Coupe et recolle les tuiles de la table comme tu veux.',
+  'rules.draw': 'Rien à poser ?',
+  'rules.draw.how': 'Pioche, et ton tour est fini.',
+  'rules.win': 'Pour gagner',
+  'rules.win.how': 'Pose ta dernière tuile avant les autres.',
+  'rules.ranked': 'Elo',
+  'rules.ranked.how': 'Un conseil, un tour annulé ou d’autres règles : la partie ne compte pas.',
 } as const;
 
 export type TextKey = keyof typeof fr;

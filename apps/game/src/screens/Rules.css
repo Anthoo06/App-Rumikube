@@ -1,0 +1,7 @@
+.rules > * { width: 100%; }
+.rules ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.rules li { display: grid; align-content: center; gap: 12px; padding: 16px 18px; --tile-width: clamp(32px, 9.5vw, 38px); --tile-scale: 1; }
+.rules p { margin: 0; line-height: 1.35; }
+.rules p b { display: block; font-size: 20px; }
+.rules .sets { display: flex; gap: 20px; }
+.rules .sets > span { display: flex; gap: 2px; }

@@ -37,6 +37,7 @@ export function GameMenu({ session }: { session: GameSession }) {
               </button>
             )}
             {setup.watch ? null : <button type="button" className="button quiet" onClick={() => setResigning(true)}>{text('game.menu.resign')}</button>}
+            <a className="button quiet" href={hrefOf('rules', { retour: 'partie' })}>{text('rules.title')}</a>
             <a className="button quiet" href={hrefOf('home')}>{text('game.menu.leave')}</a>
             {saveFailed ? <p role="alert">{text('game.menu.notSaved')}</p> : null}
           </>

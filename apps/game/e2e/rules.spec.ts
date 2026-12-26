@@ -61,3 +61,18 @@ test('une main de 24 tuiles se voit en entier', async ({ page }) => {
   expect(rack.hidden).toBeLessThanOrEqual(0);
   expect(rack.tile).toBeGreaterThanOrEqual(33);
 });
+
+test('les règles s’ouvrent pendant une partie, qui reprend ensuite', async ({ page }) => {
+  await page.goto('/#/nouvelle-partie');
+  await expect(page.getByRole('link', { name: 'Règles' })).toBeVisible();
+  await page.getByRole('button', { name: 'Commencer' }).click();
+  await expect(page.getByRole('button', { name: 'Piocher' })).toBeEnabled();
+  const count = await page.locator('.rack [data-tile]').count();
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('link', { name: 'Règles' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Règles' })).toBeVisible();
+  await expect(page.locator('.rules li')).toHaveCount(8);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
+  await page.getByRole('link', { name: 'Reprendre' }).click();
+  await expect(page.locator('.rack [data-tile]')).toHaveCount(count);
+});

@@ -16,6 +16,7 @@ import { PracticeTable } from './screens/PracticeTable';
 import { Profiles } from './screens/Profiles';
 import { ProgressScreen } from './screens/ProgressScreen';
 import { Review } from './screens/Review';
+import { Rules } from './screens/Rules';
 import { Sandbox } from './screens/Sandbox';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { TournamentScreen } from './screens/TournamentScreen';
@@ -25,7 +26,7 @@ import { ErrorBoundary } from './ui/ErrorBoundary';
 import { useLanguage, useText } from './useText';
 
 const SCREENS: Record<Route, () => React.JSX.Element | null> = {
-  home: Home, new: NewGame, game: GameScreen, table: PracticeTable, history: History, profiles: Profiles, settings: SettingsScreen, analysis: AnalysisScreen, position: EditorScreen, review: Review, training: Training, exercise: Exercise, lessons: Lessons, lesson: Lesson, progress: ProgressScreen, achievements: Achievements, modes: Modes, ascent: AscentScreen, tournament: TournamentScreen, sandbox: Sandbox,
+  home: Home, new: NewGame, game: GameScreen, table: PracticeTable, history: History, profiles: Profiles, settings: SettingsScreen, analysis: AnalysisScreen, position: EditorScreen, review: Review, training: Training, exercise: Exercise, lessons: Lessons, lesson: Lesson, progress: ProgressScreen, achievements: Achievements, modes: Modes, ascent: AscentScreen, tournament: TournamentScreen, sandbox: Sandbox, rules: Rules,
 };
 
 /** Reporte les réglages sur la page : le CSS s'appuie sur ces attributs. */
