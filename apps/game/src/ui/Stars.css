@@ -1,0 +1,5 @@
+.stars { display: inline-flex; gap: 2px; vertical-align: middle; }
+.stars svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.stars [data-on] { fill: currentColor; }
+.game-over > .stars { gap: 8px; color: var(--chart); }
+.game-over > .stars svg { width: 48px; height: 48px; }

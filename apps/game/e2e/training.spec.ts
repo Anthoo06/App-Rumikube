@@ -97,7 +97,7 @@ for (const kind of ['opening', 'max-play', 'place-tile', 'free-joker', 'finish',
 
 test('trois aides, de la plus légère à la plus forte', async ({ page }) => {
   await page.goto('/#/exercice?type=place-tile');
-  const hint = page.getByRole('button', { name: 'Conseil', exact: true });
+  const hint = page.getByRole('button', { name: 'Indice', exact: true });
   const table = () => page.locator('.set').evaluateAll((sets) => sets.map((set) => set.textContent).join('|'));
   await expect(hint).toBeEnabled();
   // Une table chargée reste lisible, même sur un petit téléphone.
@@ -142,7 +142,7 @@ async function giveUp(page: Page) {
 
 test('test de niveau : dix questions, puis mon niveau', async ({ page }) => {
   await page.goto('/#/entrainement');
-  await page.getByRole('link', { name: 'Trouver mon niveau' }).click();
+  await page.getByRole('link', { name: 'Mon niveau' }).click();
   for (let index = 1; index <= 10; index++) {
     await expect(page.locator('.clock')).toHaveText(`${index}/10`);
     await giveUp(page);
@@ -151,7 +151,7 @@ test('test de niveau : dix questions, puis mon niveau', async ({ page }) => {
   await expect(page.getByRole('heading', { name: /^Ton niveau : \d+$/ })).toBeVisible();
   await page.getByRole('link', { name: 'S’entraîner' }).last().click();
   await expect(page.getByLabel('Ton niveau')).not.toHaveText('1000');
-  await expect(page.getByRole('link', { name: 'Trouver mon niveau' })).toBeHidden();
+  await expect(page.getByRole('link', { name: 'Mon niveau' })).toBeHidden();
 });
 
 test('séance du jour : on la quitte, on la reprend, elle se finit', async ({ page }) => {
@@ -205,7 +205,7 @@ test('la course enchaîne seule et s’arrête à la fin du temps', async ({ pag
 
 test('chaque type d’exercice tient à l’écran', async ({ page }) => {
   await page.goto('/#/entrainement');
-  await expect(page.getByRole('list', { name: 'Exercices' }).getByRole('link')).toHaveCount(KINDS.length);
+  await expect(page.getByRole('list', { name: 'Exercices' }).getByRole('link')).toHaveCount(KINDS.length + 1); // et « Un peu de tout »
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   for (const kind of KINDS) {
     await page.goto(`/#/exercice?type=${kind}`);

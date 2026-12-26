@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 const rack = (page: Page) => page.getByRole('group', { name: 'Ta main' }).getByRole('button');
 const board = (page: Page) => page.getByRole('group', { name: 'Table', exact: true });
-const hint = (page: Page) => page.getByRole('button', { name: 'Conseil', exact: true });
+const hint = (page: Page) => page.getByRole('button', { name: 'Indice', exact: true });
 const status = (page: Page) => page.getByRole('status');
 
 /** Une partie à la distribution connue : je commence, contre un bot. */
@@ -19,7 +19,7 @@ async function startGame(page: Page, seed: string, choose?: () => Promise<void>)
   await expect(page.getByRole('button', { name: 'Piocher' })).toBeEnabled();
 }
 
-test('le conseil montre les tuiles, puis le coup', async ({ page }) => {
+test('l’indice montre les tuiles, puis le coup', async ({ page }) => {
   await startGame(page, 'conseil-10');
   const marked = page.locator('[data-mark=hint]');
 
@@ -35,7 +35,7 @@ test('le conseil montre les tuiles, puis le coup', async ({ page }) => {
   await page.getByRole('button', { name: 'Annuler' }).click();
   await expect(rack(page)).toHaveCount(11);
   await page.getByRole('button', { name: 'Rétablir' }).click();
-  await page.getByRole('button', { name: 'Valider' }).click();
+  await page.getByRole('button', { name: 'Fini' }).click();
   await expect(page.getByRole('button', { name: 'Piocher' })).toBeEnabled();
   await expect(rack(page)).toHaveCount(7);
   await expect(marked).toHaveCount(0);
@@ -55,17 +55,35 @@ test('le coup montré repart de la table du début du tour', async ({ page }) =>
   await expect(board(page).locator('[data-set]')).toHaveCount(2);
 });
 
-test('rien à poser : le conseil est de piocher', async ({ page }) => {
+test('rien à poser : l’indice est de piocher', async ({ page }) => {
   await startGame(page, 'conseil-0');
   await hint(page).click();
   await expect(status(page)).toHaveText('Rien à poser');
 });
 
-test('les conseils peuvent être interdits', async ({ page }) => {
+test('les indices peuvent être interdits', async ({ page }) => {
   await startGame(page, 'conseil-10', async () => {
-    await page.getByText('Options', { exact: true }).click();
-    await page.getByRole('group', { name: 'Conseils' }).getByRole('radio', { name: 'Non' }).check();
+    await page.getByRole('group', { name: 'Indices' }).getByRole('radio', { name: 'Aucun' }).check();
   });
+  await expect(hint(page)).toHaveCount(0);
+  await page.keyboard.press('h');
+  await expect(page.locator('[data-mark=hint]')).toHaveCount(0);
+});
+
+test('un seul indice : on peut le revoir pendant ce tour, puis il n’y en a plus', async ({ page }) => {
+  await startGame(page, 'conseil-10', async () => {
+    const choices = page.getByRole('group', { name: 'Indices' });
+    await expect(choices.getByRole('radio', { name: 'Aucun 3 sur 3 étoiles' })).toBeVisible();
+    await expect(choices.getByRole('radio', { name: 'Illimités 1 sur 3 étoiles' })).toBeVisible();
+    await choices.getByRole('radio', { name: 'Un seul 2 sur 3 étoiles' }).check();
+  });
+  await hint(page).click();
+  await expect(page.locator('[data-mark=hint]').first()).toBeVisible();
+  await page.reload();
+  await hint(page).click();
+  await expect(page.locator('[data-mark=hint]').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Piocher' }).click();
+  await expect(page.getByRole('button', { name: 'Piocher' })).toBeEnabled();
   await expect(hint(page)).toHaveCount(0);
   await page.keyboard.press('h');
   await expect(page.locator('[data-mark=hint]')).toHaveCount(0);

@@ -53,7 +53,7 @@ export class GameSession {
   /** En ligne : les places que l'hôte fait jouer par un bot. */
   #standIns: ReadonlySet<number> = new Set();
   #places: Places;
-  /** Le conseil du tour, demandé une seule fois au moteur. */
+  /** L'indice du tour, demandé une seule fois au moteur. */
   #hint: { state: GameState; move: Promise<EngineMove | null> } | null = null;
 
   constructor(options: SessionOptions) {
@@ -153,15 +153,37 @@ export class GameSession {
     this.#save();
   }
 
+  /** Ce moment de la partie : le même après un rechargement ou un tour annulé. */
+  #moment(): string {
+    const { scores, record } = this.#view.match;
+    return `${scores.length}:${record.actions.length}`;
+  }
+
+  /** En ligne, jamais : la partie se joue à armes égales. */
+  canHint(): boolean {
+    const { online, setup: { hints }, hintAt } = this.#view.match;
+    return !online && hints !== false && (hints !== 1 || hintAt === undefined || hintAt === this.#moment());
+  }
+
   /** Le meilleur coup à poser, ou null s'il n'y en a pas. La partie ne compte plus pour l'Elo. */
   hint = (): Promise<EngineMove | null> => {
+    if (!this.canHint()) return Promise.resolve(null);
     const { match, state, history } = this.#view;
     if (this.#hint?.state === state) return this.#hint.move;
     const move = this.#options.engine.bestPlay(this.#options.core.viewFor(state, viewerOf(match, state), history));
     this.#hint = { state, move };
-    move.catch(() => { if (this.#hint?.move === move) this.#hint = null; });
-    if (!match.assisted) {
-      this.#show({ ...this.#view, match: { ...match, assisted: true } });
+    const before = match.hintAt;
+    const hintAt = this.#moment();
+    move.catch(() => {
+      if (this.#hint?.move === move) this.#hint = null;
+      // Un indice raté ne se perd pas.
+      const { match: { hintAt: at, ...rest } } = this.#view;
+      if (before !== undefined || at !== hintAt) return;
+      this.#show({ ...this.#view, match: rest });
+      this.#save();
+    });
+    if (!match.assisted || before !== hintAt) {
+      this.#show({ ...this.#view, match: { ...match, assisted: true, hintAt } });
       this.#save();
     }
     return move;

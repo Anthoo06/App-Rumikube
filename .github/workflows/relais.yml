@@ -1,10 +1,9 @@
 # Les relais publics du jeu en ligne sont-ils debout ?
 name: Relais
 
+# À la main seulement : le compte a 2 000 minutes par mois, et chaque envoi en consommait.
 on:
   workflow_dispatch:
-  push:
-    paths: ['apps/game/src/online/relay.ts', 'apps/game/scripts/essai-relais.ts', '.github/workflows/relais.yml']
 
 permissions:
   contents: read

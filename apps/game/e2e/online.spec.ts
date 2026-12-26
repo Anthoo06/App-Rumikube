@@ -68,6 +68,9 @@ test('à deux : entrer avec le code, jouer, perdre la connexion, recharger, aban
   await expect(tom.getByText('Ana lance la partie…')).toBeVisible();
   if (process.env.SHOTS) for (const [page, name] of [[ana, 'hote'], [tom, 'ami']] as const) await page.screenshot({ path: `${process.env.SHOTS}/${info.project.name}-${name}.png`, fullPage: true });
   await ana.getByRole('button', { name: 'Commencer' }).click();
+  // À armes égales : aucun indice en ligne.
+  await expect(ana.locator('.actions')).toBeVisible();
+  await expect(ana.getByRole('button', { name: 'Indice' })).toHaveCount(0);
 
   const pages = [ana, tom];
   const first = await active(pages);
@@ -178,7 +181,7 @@ test('amis : s’ajouter par le tag, inviter à sa table, s’ajouter depuis la 
   // Ana crée une table ; Tom est sur l'accueil et n'a aucun code à taper.
   await tom.goto('/');
   await tom.reload();
-  await ana.getByRole('link', { name: 'En ligne' }).click();
+  await ana.getByRole('link', { name: 'Avec des amis' }).click();
   await ana.getByRole('button', { name: 'Créer une table' }).click();
   await ana.getByRole('button', { name: 'Inviter Tom' }).click();
   await expect(tom.getByText('Ana t’invite à sa table.')).toBeVisible();

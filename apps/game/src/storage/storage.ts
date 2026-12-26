@@ -5,6 +5,7 @@ import { INITIAL_RATING, type RatingState } from '@rumikube/rating';
 import { ME, isMatchOver, isSolo, type Match, type MatchFormat } from '../game/match';
 import type { Past } from '../training/adapt';
 import type { LessonId } from '../training/lessons';
+import { starsWon } from '../modes/stars';
 
 export interface Profile {
   id: string;
@@ -28,6 +29,8 @@ export interface SavedGame {
   /** Un booléen ne s'indexe pas dans IndexedDB. */
   won: 0 | 1;
   favorite: 0 | 1;
+  /** Seulement pour une manche gagnée. Absent des plus anciennes et des autres modes. */
+  stars?: 1 | 2 | 3;
 }
 
 export type Attempt = Omit<Past, 'at'>;
@@ -378,9 +381,10 @@ export class Storage {
     const round = match.scores.length;
     const id = `${match.id}:${round}`;
     if (await this.#games.get(id)) return;
+    const stars = starsWon(match, result);
     await this.#games.add({
       id, profileId, matchId: match.id, round, format: match.setup.format, finishedAt: this.#now(),
-      record: match.record, result, assisted: match.assisted, won: result.ranks[ME] === 1 ? 1 : 0, favorite: 0,
+      record: match.record, result, assisted: match.assisted, won: result.ranks[ME] === 1 ? 1 : 0, favorite: 0, ...(stars && { stars }),
     });
   }
 }

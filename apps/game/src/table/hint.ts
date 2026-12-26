@@ -1,4 +1,4 @@
-// Le conseil montre d'abord quelles tuiles servent, puis le coup.
+// L'indice montre d'abord quelles tuiles servent, puis le coup.
 import { kindOf, type EngineMove, type MoveStep, type TableSet, type TileId } from '@rumikube/bridge';
 import { translate, type Language } from '../i18n';
 import { tileName } from '../ui/Tile';

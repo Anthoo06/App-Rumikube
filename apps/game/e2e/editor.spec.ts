@@ -12,6 +12,7 @@ const READY = 'v1/K7.B7.O7/R1.R2.R3.K9;?14/85/0/11';
 
 test('composer, corriger, puis analyser', async ({ page }) => {
   await page.goto('/');
+  await page.getByRole('link', { name: 'Modes' }).click();
   await page.getByRole('link', { name: 'Position' }).click();
   await expect(page.getByRole('status')).toHaveText('Remplis ta main');
   await add(page, '7 noir', '7 bleu', '7 orange', '4 rouge');

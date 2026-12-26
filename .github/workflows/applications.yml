@@ -1,15 +1,14 @@
 name: Applications
 
 # Fabrique les versions Windows, Linux et Android, les installe, puis vérifie que le moteur natif répond.
+# À la main seulement : le compte a 2 000 minutes par mois, et chaque envoi en consommait.
 on:
   workflow_dispatch:
-  push:
-    branches: ['**']
-    paths:
-      - apps/game/src-tauri/**
-      - apps/game/scripts/**
-      - crates/engine-tauri/**
-      - .github/workflows/applications.yml
+    inputs:
+      cible:
+        description: Ce qu'il faut construire
+        type: choice
+        options: [android et windows, android, windows, linux, tout]
 
 concurrency:
   group: applications-${{ github.ref }}
@@ -20,6 +19,7 @@ permissions:
 
 jobs:
   windows:
+    if: contains(inputs.cible, 'windows') || inputs.cible == 'tout'
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
@@ -45,6 +45,7 @@ jobs:
         with: { name: capture-windows, path: capture-windows.png, if-no-files-found: warn }
 
   linux:
+    if: contains(inputs.cible, 'linux') || inputs.cible == 'tout'
     # La plus ancienne version proposée : le paquet marche aussi sur les suivantes.
     runs-on: ubuntu-22.04
     timeout-minutes: 45
@@ -77,6 +78,7 @@ jobs:
         with: { name: capture-linux, path: capture-linux.png, if-no-files-found: warn }
 
   android:
+    if: contains(inputs.cible, 'android') || inputs.cible == 'tout'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:

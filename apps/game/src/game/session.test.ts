@@ -230,6 +230,37 @@ test('un conseil raté se redemande', async () => {
   expect(await session.hint()).toBeNull();
 });
 
+test('un seul indice : il se revoit au même moment, puis il est refusé, même après un rechargement', async () => {
+  let calls = 0;
+  const saved: Match[] = [];
+  const one = { engine: engine(async () => ({ type: 'draw' as const }), async () => { calls++; return null; }), onChange: (match: Match) => void saved.push(match) };
+  const rules = setup(1, { hints: 1 });
+  const seed = Array.from({ length: 200 }, (_, i) => `t${i}`).find((s) => startMatch(core, rules, 'Moi', s).record.initial.current === 0)!;
+  const session = open(0, { ...one, match: startMatch(core, rules, 'Moi', seed) });
+  expect(session.canHint()).toBe(true);
+  await session.hint();
+  expect(session.canHint()).toBe(true);
+  expect(open(0, { ...one, match: saved.at(-1)! }).canHint()).toBe(true);
+  session.draw();
+  await until(session, (s) => s.phase === 'human');
+  expect(session.canHint()).toBe(false);
+  expect(open(0, { ...one, match: saved.at(-1)! }).canHint()).toBe(false);
+  expect(await session.hint()).toBeNull();
+  expect(calls).toBe(1);
+});
+
+test('un seul indice, raté : il n’est pas perdu', async () => {
+  const session = open(0, { engine: engine(async () => ({ type: 'draw' }), async () => { throw new Error('panne'); }), match: startMatch(core, setup(1, { hints: 1 }), 'Moi', 'a') });
+  await expect(session.hint()).rejects.toThrow('panne');
+  expect(session.view().match.hintAt).toBeUndefined();
+});
+
+test('en ligne ou interdits, jamais d’indice', () => {
+  const online = { code: 'x', me: 0 as const, people: ['a', null] };
+  expect(open(0, { match: { ...startMatch(core, setup(1, { hints: true }), 'Moi', 'a'), online } }).canHint()).toBe(false);
+  expect(open(0, { match: startMatch(core, setup(1, { hints: false }), 'Moi', 'a') }).canHint()).toBe(false);
+});
+
 test('toutes les règles choisies arrivent au moteur', () => {
   const chosen = { openingPoints: 50, openingRun: 'any', playAfterDraw: true, turnSeconds: 60, timeoutDraw: 3 } as const;
   const match = startMatch(core, setup(1, chosen), 'Moi', 'x');

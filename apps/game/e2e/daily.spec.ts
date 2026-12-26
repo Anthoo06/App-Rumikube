@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 test.beforeEach(async ({ page }) => {
   page.on('pageerror', (error) => { throw error; });
   await page.addInitScript(() => localStorage.setItem('rumikube.settings', '{"botSpeed":"instant"}'));
-  await page.goto('/#/modes');
+  await page.goto('/');
 });
 
 const hand = (page: Page) => page.locator('.rack [data-tile]').evaluateAll((all) => all.map((tile) => tile.getAttribute('data-tile')!).sort());
@@ -22,16 +22,16 @@ test('le défi du jour se joue une fois, se reprend, puis montre son résultat',
 
   // Un autre appareil reçoit les mêmes tuiles.
   const other = await (await browser.newContext()).newPage();
-  await other.goto('/#/modes');
+  await other.goto('/');
   await other.getByRole('button', { name: /^Défi du jour/ }).click();
   await expect(draw(other)).toBeEnabled({ timeout: 20_000 });
   expect(await hand(other)).toEqual(mine);
   await other.context().close();
 
-  await page.goto('/#/modes');
+  await page.goto('/');
   await page.getByRole('link', { name: 'Défi du jour Reprendre' }).click();
   await resign(page);
-  await page.goto('/#/modes');
+  await page.goto('/');
   await page.getByRole('link', { name: 'Défi du jour Perdue' }).click();
   await expect(page.getByRole('heading', { name: 'Bilan' })).toBeVisible();
 });

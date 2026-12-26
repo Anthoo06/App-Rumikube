@@ -29,7 +29,7 @@ test('jouer après avoir pioché : le même bouton finit ensuite le tour', async
   const count = await hand(page).count();
   await draw.click();
   await expect(hand(page)).toHaveCount(count + 1);
-  const end = page.getByRole('button', { name: 'Terminer' });
+  const end = page.getByRole('button', { name: 'Fini' });
   await expect(end).toBeEnabled();
   await end.click();
   // Les bots jouent, puis c'est de nouveau à moi, avec le choix de piocher.
@@ -46,10 +46,10 @@ test('sans tierce franche, la table dit ce qui manque et refuse de valider', asy
   };
   await pick('10 noir', '10 rouge', '10 bleu');
   await expect(page.getByRole('status')).toHaveText('Il faut une suite sans joker');
-  await expect(page.getByRole('button', { name: 'Valider' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Fini' })).toBeDisabled();
   await page.getByRole('button', { name: 'Annuler' }).click();
   await pick('10 rouge', '11 rouge', '12 rouge');
-  await expect(page.getByRole('button', { name: 'Valider' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Fini' })).toBeEnabled();
 });
 
 test('une main de 24 tuiles se voit en entier', async ({ page }) => {

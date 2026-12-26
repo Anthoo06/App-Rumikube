@@ -197,7 +197,10 @@ function Board({ session, view, seat, isMyTurn, isHandHidden = false, footer, as
         onDraw={session.draw}
         drawLabel={state.hasDrawn && isMyTurn ? text('table.endTurn') : undefined}
         rackLabel={seat === null ? text('analysis.rack', { name: state.seats[player]!.name }) : undefined}
-        onHint={view.match.setup.hints === false ? undefined : session.hint}
+        onHint={session.canHint() ? session.hint : undefined}
+        isLastHint={view.match.setup.hints === 1}
+        hasPile
+        playLabel={text('table.endTurn')}
         footer={footer}
       />
     </main>

@@ -32,7 +32,7 @@ export function OnlineScreen() {
   }, [session, code]);
   return (
     <main className="page online">
-      <PageHeader title={text('online.title')} back="modes" />
+      <PageHeader title={text('online.title')} />
       {!open ? <Door /> : open.view.refused ? <Refused view={open.view} /> : open.view.people.length === 0 ? <Search view={open.view} /> : <Lobby view={open.view} />}
     </main>
   );
@@ -67,6 +67,7 @@ function Door() {
         </label>
         <button type="submit" className="button" disabled={!name || !code}>{text('online.join')}</button>
       </form>
+      <a className="button quiet" href={hrefOf('new', { mode: 'plusieurs' })}>{text('modes.shared')}</a>
       <a className="button quiet" href={hrefOf('friends')}>{text('friends.title')}</a>
     </>
   );
