@@ -4,6 +4,7 @@ mod analysis;
 mod bots;
 mod deal;
 pub mod endgame;
+mod fast;
 mod plan;
 mod puzzle;
 mod review;

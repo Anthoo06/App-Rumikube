@@ -12,6 +12,7 @@ use crate::solver::nothing_fits;
 use crate::*;
 use rumikube_core::*;
 use std::collections::{BTreeMap, HashSet};
+use std::sync::atomic::{AtomicU32, Ordering};
 
 /// Distributions entre deux tris des coups.
 pub const CHUNK: u32 = 20;
@@ -48,6 +49,8 @@ pub struct Analysis {
     deals: u32,
     seed: u64,
     solver: Solver,
+    /// Un par fil d'exécution en plus, gardés d'un paquet à l'autre pour leurs tables déjà remplies.
+    helpers: Vec<Solver>,
     /// La position, si elle a pu être résolue.
     endgame: Option<(EndState, Endgame)>,
 }
@@ -67,7 +70,16 @@ impl Analysis {
             }
         }
         let endgame = solve_endgame(&spot, &mut candidates);
-        Ok(Analysis { spot, candidates, lines: lines.max(1), deals: 0, seed, solver, endgame })
+        Ok(Analysis {
+            spot,
+            candidates,
+            lines: lines.max(1),
+            deals: 0,
+            seed,
+            solver,
+            helpers: vec![],
+            endgame,
+        })
     }
 
     /// Un seul coup, sans comparaison : donne les chances de victoire après lui.
@@ -79,7 +91,16 @@ impl Analysis {
         if endgame.is_some() {
             candidates.retain(|c| c.requested);
         }
-        Ok(Analysis { spot, candidates, lines: 1, deals: 0, seed, solver: Solver::new(), endgame })
+        Ok(Analysis {
+            spot,
+            candidates,
+            lines: 1,
+            deals: 0,
+            seed,
+            solver: Solver::new(),
+            helpers: vec![],
+            endgame,
+        })
     }
 
     /// Le meilleur coup et le coup demandé, seuls, sur des distributions neuves.
@@ -99,6 +120,7 @@ impl Analysis {
             deals: 0,
             seed,
             solver: Solver::new(),
+            helpers: vec![],
             endgame: None,
         }
     }
@@ -210,21 +232,30 @@ impl Analysis {
         let by_deal: Vec<Vec<(Outcome, Option<Counts>)>> = if threads == 1 {
             deals.map(|deal| one(&mut self.solver, deal)).collect()
         } else {
-            let one = &one;
-            let share = deals.len().div_ceil(threads) as u32;
-            std::thread::scope(|scope| {
-                let workers: Vec<_> = (deals.start..deals.end)
-                    .step_by(share as usize)
-                    .map(|from| {
-                        let to = (from + share).min(deals.end);
-                        scope.spawn(move || {
-                            let mut solver = Solver::new();
-                            (from..to).map(|deal| one(&mut solver, deal)).collect::<Vec<_>>()
-                        })
-                    })
-                    .collect();
-                workers.into_iter().flat_map(|w| w.join().expect("simulation interrompue")).collect()
-            })
+            // Chacun prend la distribution suivante dès qu'il a fini : les parties n'ont pas la même longueur.
+            let next = AtomicU32::new(deals.start);
+            let work = |solver: &mut Solver| {
+                let mut results = vec![];
+                loop {
+                    let deal = next.fetch_add(1, Ordering::Relaxed);
+                    if deal >= deals.end {
+                        return results;
+                    }
+                    results.push((deal, one(solver, deal)));
+                }
+            };
+            let work = &work;
+            self.helpers.resize_with(threads - 1, Solver::new);
+            let (mine, helpers) = (&mut self.solver, &mut self.helpers);
+            let mut results = std::thread::scope(|scope| {
+                let workers: Vec<_> =
+                    helpers.iter_mut().map(|solver| scope.spawn(move || work(solver))).collect();
+                let mut results = work(mine);
+                results.extend(workers.into_iter().flat_map(|w| w.join().expect("simulation interrompue")));
+                results
+            });
+            results.sort_by_key(|(deal, _)| *deal);
+            results.into_iter().map(|(_, result)| result).collect()
         };
         let mut by_move: Vec<Vec<_>> = moves.iter().map(|_| vec![]).collect();
         for deal in by_deal {
@@ -625,7 +656,7 @@ fn most(solver: &mut Solver, table: &Counts, rack: &Counts, opened: bool, openin
     }
     let weights = most_tiles();
     let problem = Problem { required, optional: *rack, weights: &weights, min_points, habits: None };
-    solver.solve(&problem).map_or(0, |s| s.played.total())
+    solver.place(&problem).map_or(0, |(played, _)| played.total())
 }
 
 /// Coups à comparer : le plus long, des variantes qui gardent une tuile, et piocher.
@@ -642,10 +673,10 @@ fn candidates(solver: &mut Solver, spot: &Spot) -> Vec<Counts> {
                 return;
             }
             let problem = Problem { required, optional, weights, min_points, habits: None };
-            let solution = solver.solve(&problem);
+            let solution = solver.place(&problem);
             work += solver.work();
-            if let Some(s) = solution.filter(|s| s.played.total() > 0 && !found.contains(&s.played)) {
-                found.push(s.played);
+            if let Some((played, _)) = solution.filter(|(p, _)| p.total() > 0 && !found.contains(p)) {
+                found.push(played);
             }
         };
         try_weights(&most_tiles(), &mut found);

@@ -1,9 +1,11 @@
 //! Parties simulées à toute vitesse. Seul le compte des tuiles est gardé : une fois le joueur ouvert,
 //! la disposition de la table ne change rien à ce qu'il peut poser.
 
-use crate::solver::nothing_fits;
-use crate::{Counts, Problem, Solver, most_tiles};
+use crate::solver::{is_useless, nothing_fits};
+use crate::{Counts, Problem, Solver, Weights, most_tiles};
 use rumikube_core::{JOKER_POINTS, TileKind};
+
+const MOST_TILES: Weights = most_tiles();
 
 #[derive(Clone, Debug)]
 pub struct Sim {
@@ -73,30 +75,48 @@ impl Sim {
 
     /// Ce que pose le joueur courant : le plus de tuiles possible.
     pub fn greedy(&self, solver: &mut Solver) -> Counts {
-        self.best(solver).0
+        self.best(solver, None).0
     }
 
-    /// `greedy`, avec la place des jokers de la table obtenue.
-    fn best(&self, solver: &mut Solver) -> (Counts, Vec<TileKind>) {
+    /// `greedy`, avec la place des jokers de la table obtenue. `drawn` : la seule tuile nouvelle depuis
+    /// que ce joueur n'a rien pu poser sur cette table. S'il peut poser, c'est donc grâce à elle.
+    fn best(&self, solver: &mut Solver, drawn: Option<TileKind>) -> (Counts, Vec<TileKind>) {
+        const NOTHING: (Counts, Vec<TileKind>) = (Counts::EMPTY, vec![]);
         let me = self.current;
         let opened = self.opened[me];
-        let required = if opened { self.table } else { Counts::EMPTY };
-        if nothing_fits(&required, &self.racks[me]) {
-            return (Counts::EMPTY, vec![]);
+        let mut required = if opened { self.table } else { Counts::EMPTY };
+        let mut optional = self.racks[me];
+        let mut forced = Counts::EMPTY;
+        if let Some(drawn) = drawn {
+            if is_useless(&required, &optional, drawn) {
+                return NOTHING;
+            }
+            forced.add(drawn);
+            required += &forced;
+            optional -= &forced;
+        } else if nothing_fits(&required, &optional) {
+            return NOTHING;
         }
         let problem = Problem {
             required,
-            optional: self.racks[me],
-            weights: &most_tiles(),
+            optional,
+            weights: &MOST_TILES,
             min_points: if opened { 0 } else { self.min_points },
             habits: None,
         };
-        solver.solve(&problem).map_or((Counts::EMPTY, vec![]), |s| (s.played, s.jokers))
+        solver.place(&problem).map_or(NOTHING, |(played, jokers)| {
+            forced += &played;
+            (forced, jokers)
+        })
     }
 
     /// Un tour : le joueur pose le plus possible. Les jokers posés sont figés, voir `settled`.
     pub fn step(&mut self, solver: &mut Solver) -> (Counts, Option<Outcome>) {
-        let (played, jokers) = self.best(solver);
+        self.step_with(solver, None)
+    }
+
+    fn step_with(&mut self, solver: &mut Solver, drawn: Option<TileKind>) -> (Counts, Option<Outcome>) {
+        let (played, jokers) = self.best(solver, drawn);
         let outcome = self.play(&played);
         if played.jokers() > 0 {
             settle(&mut self.table, &jokers);
@@ -106,9 +126,25 @@ impl Sim {
 
     /// Joue jusqu'au bout.
     pub fn finish(mut self, solver: &mut Solver) -> Outcome {
+        // Joueurs qui n'avaient rien à poser sur la table actuelle, et ce qu'ils ont pioché depuis.
+        // Avant l'ouverture la table ne compte pas : on reste bloqué même si elle change.
+        let mut stuck: [Option<Option<TileKind>>; 4] = [None; 4];
         loop {
-            if let (_, Some(outcome)) = self.step(solver) {
+            let me = self.current;
+            let next = self.pool.last().copied();
+            let (played, end) = match stuck[me] {
+                Some(None) => (Counts::EMPTY, self.play(&Counts::EMPTY)),
+                Some(drawn) => self.step_with(solver, drawn),
+                None => self.step_with(solver, None),
+            };
+            if let Some(outcome) = end {
                 return outcome;
+            }
+            if played.total() == 0 {
+                stuck[me] = Some(next);
+            } else {
+                stuck[me] = None;
+                (0..self.racks.len()).filter(|p| self.opened[*p]).for_each(|p| stuck[p] = None);
             }
         }
     }

@@ -201,7 +201,7 @@ impl Spot {
                     passes: 0,
                     min_points: self.opening_points,
                 };
-                if sim.greedy(solver).total() == 0 || rng.unit() > TRUST {
+                if rng.unit() > TRUST || sim.greedy(solver).total() == 0 {
                     break;
                 }
                 let count = hands[clue.player].len();

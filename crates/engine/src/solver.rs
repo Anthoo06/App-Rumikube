@@ -10,6 +10,7 @@
 //! Une suite de 3 ou plus qui peut continuer continue : elle peut toujours s'arrêter plus tard,
 //! donc la prolonger n'est jamais pire que de commencer une nouvelle suite avec la même tuile.
 
+use crate::fast::{Fast, Found};
 use rumikube_core::{Color, JOKER_KIND, TileId, TileKind};
 
 /// Nombre d'exemplaires de chaque sorte, de 0 à 2.
@@ -71,8 +72,14 @@ fn index(kind: TileKind) -> usize {
 pub type Weights = [i32; 53];
 
 /// Poser le plus de tuiles possible, puis le plus de points.
-pub fn most_tiles() -> Weights {
-    std::array::from_fn(|kind| 1000 + if kind == 52 { 30 } else { kind as i32 % 13 + 1 })
+pub const fn most_tiles() -> Weights {
+    let mut weights = [1030; 53];
+    let mut kind = 0;
+    while kind < 52 {
+        weights[kind] = 1001 + kind as i32 % 13;
+        kind += 1;
+    }
+    weights
 }
 
 /// Rôle des tuiles dans la table actuelle, pour la changer le moins possible.
@@ -153,6 +160,8 @@ pub struct Solver {
     slots: Vec<(u32, u32)>,
     stamp: u32,
     layer_start: usize,
+    fast: Fast,
+    work: u32,
 }
 
 /// Vrai si aucune tuile facultative ne peut servir. Très rapide, mais « faux » ne garantit rien.
@@ -171,9 +180,38 @@ impl Solver {
         Some(self.rebuild(problem, last))
     }
 
+    /// Comme `solve`, sans former les combinaisons : tuiles posées, et tuiles que représentent les jokers.
+    /// Bien plus rapide hors ouverture et sans habitudes.
+    pub fn place(&mut self, problem: &Problem) -> Option<(Counts, Vec<TileKind>)> {
+        if problem.min_points == 0 && problem.habits.is_none() {
+            let hand = usable(&problem.required, &problem.optional);
+            let found = self.fast.best(&problem.required, &hand, problem.weights);
+            self.work = self.fast.work();
+            match found {
+                Found::Best(played, jokers) => return Some((played, jokers)),
+                Found::Impossible => return None,
+                Found::TooHard => {}
+            }
+        }
+        let (mut node, _) = self.search(problem)?;
+        let mut played = Counts::EMPTY;
+        let mut jokers = vec![];
+        for step in (0..52).rev() {
+            let Node { choice, previous, .. } = self.nodes[node as usize];
+            let kind = step % 4 * 13 + step / 4;
+            played.0[kind] = choice.runs + choice.group - choice.jokers - problem.required.0[kind];
+            for _ in 0..choice.jokers {
+                jokers.push(TileKind::new(Color::ALL[step % 4], step as u8 / 4 + 1));
+            }
+            node = previous;
+        }
+        played.0[52] = jokers.len() as u8 - problem.required.jokers();
+        Some((played, jokers))
+    }
+
     /// États explorés par le dernier appel : une mesure du travail qui ne dépend pas de la machine.
     pub fn work(&self) -> u32 {
-        self.nodes.len() as u32
+        self.work
     }
 
     /// Peut-on former des combinaisons avec exactement ces tuiles ?
@@ -190,6 +228,12 @@ impl Solver {
     /// Y a-t-il au moins une solution ? Cherche en profondeur et s'arrête à la première :
     /// bien plus rapide que `best_score` sur une grande table.
     pub fn exists(&mut self, problem: &Problem) -> bool {
+        let found = self.search_deep(problem);
+        self.work = self.nodes.len() as u32;
+        found
+    }
+
+    fn search_deep(&mut self, problem: &Problem) -> bool {
         const LAYER: u32 = 56;
         let steps = steps(problem);
         self.nodes.clear();
@@ -220,7 +264,8 @@ impl Solver {
 
     /// Score de la meilleure solution, sans la reconstruire.
     pub fn best_score(&mut self, problem: &Problem) -> Option<i32> {
-        self.search(problem).map(|(_, score)| score)
+        self.place(problem)
+            .map(|(played, _)| (0..53).map(|k| problem.weights[k] * i32::from(played.0[k])).sum())
     }
 
     /// Rend l'indice du dernier nœud et le score.
@@ -237,6 +282,7 @@ impl Solver {
                 expand(i as u32, self.nodes[i], step, |node| self.insert(node));
             }
             layer = start..self.nodes.len();
+            self.work = self.nodes.len() as u32;
             if layer.is_empty() {
                 return None;
             }
@@ -363,6 +409,7 @@ fn steps<'a>(problem: &Problem<'a>) -> [Step<'a>; 52] {
     let optional = usable(&problem.required, &problem.optional);
     let available = |kind: usize| problem.required.0[kind] + optional[kind];
     let all_jokers = problem.required.jokers() + problem.optional.jokers();
+    let is_plain = all_jokers == 0 && problem.min_points == 0 && problem.habits.is_none();
     std::array::from_fn(|i| {
         let (number, color) = (i / 4, i % 4);
         let kind = color * 13 + number;
@@ -373,7 +420,11 @@ fn steps<'a>(problem: &Problem<'a>) -> [Step<'a>; 52] {
             available: available(kind),
             after: [1, 2].map(|d| if number + d < 13 { Some(available(kind + d)) } else { None }),
             all_jokers,
+            later: std::array::from_fn(|g| {
+                (color + 1..4).map(|c| available(c * 13 + number).min(g as u8)).sum()
+            }),
             weight: problem.weights[kind],
+            is_plain,
             min_points: problem.min_points,
             kind,
             habits: problem.habits,
@@ -390,6 +441,9 @@ fn is_complete(key: Key, problem: &Problem) -> bool {
 
 /// Émet tous les états suivants. `from` est l'indice de `node`.
 fn expand(from: u32, node: Node, step: &Step<'_>, mut emit: impl FnMut(Node)) {
+    if step.is_plain {
+        return expand_plain(from, node, step, emit);
+    }
     let Node { key, score, .. } = node;
     let shift = 9 * step.color;
     let runs = key >> shift & 0o777;
@@ -416,7 +470,7 @@ fn expand(from: u32, node: Node, step: &Step<'_>, mut emit: impl FnMut(Node)) {
                 continue;
             }
             let (max, sum) = (group_max.max(group), group_sum + group);
-            if step.color == 3 && !groups_fit(max, sum) {
+            if !step.can_group(max, sum, spare) {
                 continue;
             }
             let (max, sum) = if step.color == 3 { (0, 0) } else { (max, sum) };
@@ -447,6 +501,41 @@ fn expand(from: u32, node: Node, step: &Step<'_>, mut emit: impl FnMut(Node)) {
     }
 }
 
+/// `expand` sans joker, ni minimum de points, ni habitudes. Mêmes états, dans le même ordre.
+#[inline]
+fn expand_plain(from: u32, node: Node, step: &Step<'_>, mut emit: impl FnMut(Node)) {
+    let Node { key, score, .. } = node;
+    let shift = 9 * step.color;
+    let runs = key >> shift & 0o777;
+    let [one, two, long] = [runs & 7, runs >> 3 & 7, runs >> 6 & 7].map(|n| n as u8);
+    let (group_max, group_sum) = ((key >> GROUP_MAX & 3) as u8, (key >> GROUP_SUM) as u8);
+    let [next, after] = step.after.map(|n| n.unwrap_or(0));
+    let must = one + two;
+    if one > next {
+        return;
+    }
+    let others = key & RUNS_MASK & !(0o777 << shift);
+    for run in must..=step.available {
+        let extended = long.min(run - must);
+        let new = run - must - extended;
+        if new + one > next || new > after {
+            return;
+        }
+        let runs = u64::from(new) | u64::from(one) << 3 | u64::from((two + extended).min(next)) << 6;
+        let base = others | runs << shift;
+        for group in step.required.saturating_sub(run)..=(step.available - run).min(3) {
+            let (max, sum) = (group_max.max(group), group_sum + group);
+            if !step.can_group(max, sum, 0) {
+                continue;
+            }
+            let (max, sum) = if step.color == 3 { (0, 0) } else { (max, sum) };
+            let key = base | u64::from(max) << GROUP_MAX | u64::from(sum) << GROUP_SUM;
+            let score = score + i32::from(run + group - step.required) * step.weight;
+            emit(Node { key, score, previous: from, choice: Choice { runs: run, group, jokers: 0 } });
+        }
+    }
+}
+
 struct Step<'a> {
     kind: usize,
     habits: Option<&'a Habits>,
@@ -459,10 +548,28 @@ struct Step<'a> {
     all_jokers: u8,
     weight: i32,
     min_points: u8,
+    /// Jetons de groupe que les couleurs suivantes peuvent encore donner à `g` groupes de ce nombre.
+    later: [u8; 4],
+    /// Ni joker, ni minimum de points, ni habitudes : le cas de presque toutes les parties simulées.
+    is_plain: bool,
+}
+
+impl Step<'_> {
+    /// Les jetons de groupe déjà choisis pour ce nombre peuvent-ils encore former des groupes ?
+    #[inline]
+    fn can_group(&self, max: u8, sum: u8, jokers: u8) -> bool {
+        if self.color == 3 {
+            return groups_fit(max, sum);
+        }
+        sum == 0 || (max..4).any(|g| sum + self.later[usize::from(g)] + jokers >= 3 * g)
+    }
 }
 
 /// Retire les tuiles facultatives qui n'entrent dans aucune combinaison, même avec toutes les autres.
 pub(crate) fn usable(required: &Counts, optional: &Counts) -> [u8; 53] {
+    if required.jokers() + optional.jokers() == 0 {
+        return usable_plain(required, optional);
+    }
     let jokers = i32::from(required.jokers() + optional.jokers());
     let mut left = optional.0;
     let here = |left: &[u8; 53], color: usize, number: i32| {
@@ -493,6 +600,36 @@ pub(crate) fn usable(required: &Counts, optional: &Counts) -> [u8; 53] {
             return left;
         }
     }
+}
+
+/// `usable` sans joker, en opérations sur des bits : un bit par sorte de tuile.
+fn usable_plain(required: &Counts, optional: &Counts) -> [u8; 53] {
+    const ROW: u64 = (1 << 13) - 1;
+    /// Les nombres 1 à 11 de chaque couleur : là où une suite de trois peut commencer.
+    const STARTS: u64 = 0x7ff * (1 | 1 << 13 | 1 << 26 | 1 << 39);
+    let bits = |counts: &Counts| {
+        counts.0[..52].iter().enumerate().fold(0u64, |all, (kind, n)| all | u64::from(*n > 0) << kind)
+    };
+    let (fixed, mut left) = (bits(required), bits(optional));
+    loop {
+        let here = fixed | left;
+        let starts = here & here >> 1 & here >> 2 & STARTS;
+        let runs = starts | starts << 1 | starts << 2;
+        let [a, b, c, d] = [0, 13, 26, 39].map(|at| here >> at & ROW);
+        let three = a & b & (c | d) | c & d & (a | b);
+        let groups = three | three << 13 | three << 26 | three << 39;
+        let kept = left & (runs | groups);
+        if kept == left {
+            break;
+        }
+        left = kept;
+    }
+    std::array::from_fn(|kind| if kind < 52 && left >> kind & 1 == 1 { optional.0[kind] } else { 0 })
+}
+
+/// Vrai si cette tuile facultative ne peut entrer dans aucune combinaison.
+pub(crate) fn is_useless(required: &Counts, optional: &Counts, kind: TileKind) -> bool {
+    kind != JOKER_KIND && usable(required, optional)[index(kind)] == 0
 }
 
 /// Des jetons de groupe forment `g` groupes de 3 ou 4 si aucune couleur n'en a plus de `g`.
