@@ -13,11 +13,12 @@ Branche : `claude/optimistic-wozniak-8ceh9i`
 | A4 | terminé : bots 0 à 14 réels, 5 caractères. 10 000 parties sans coup illégal. Les niveaux 15 à 20 jouent comme le 14 jusqu'à A7 |
 | A5 | terminé : `analyze` et `tileOdds` sont réels, avec arrêt et reprise. `include` fonctionne |
 | A6 | terminé : finales exactes à 2 joueurs, pioche vide (`exact: true`, marge 0, tours restants) |
-| A7 | terminé : les niveaux 15 à 20 simulent 20 à 200 distributions par coup. Le 15 bat le 14 dans 60,4 % des parties (± 6) |
+| A7 | terminé : le niveau 20 simule 100 distributions par coup, sur tous les cœurs en natif |
 | A8 | terminé : `reviewGame` réel, avec progression et arrêt. Environ 20 s pour 58 tours en rapide sur PC |
 | A9 | terminé : `generatePuzzle`, `checkPuzzle` et `puzzlesFromReview` réels, 11 types |
 | A10 | terminé : 999 exercices livrés (160 Ko compressés), `loadPuzzlePack()`. Un exercice neuf prend de 1 ms à 1 s, sauf « meilleur choix » : 10 s ou plus, à préparer en arrière-plan |
-| A11 | en cours : calibrage des niveaux |
+| A11 | terminé : 21 niveaux recalibrés, chacun bat le précédent dans 58 à 70 % des parties. Elo de 400 à 2 200 (`levels()`) |
+| A12 | en cours |
 | A14 | terminé : textes dans `docs/AIDE.md`, avec leurs clés, français et anglais |
 
 Disponible dès maintenant dans `@rumikube/bridge` : tout `CoreApi`, `engineInfo`, les outils de tuiles et le moteur. Avec `createEngine()`, les bots, `analyze`, `tileOdds` et `reviewGame` et les exercices sont réels ; plus rien n'est factice. B3 et B4 sont donc débloqués. `packages/bridge/test/game.test.ts` montre une partie complète.
@@ -30,7 +31,7 @@ Vérifié : même empreinte du moteur en natif Linux, sous Node et dans Chromium
   Gestes précisés par l'utilisateur : **deux doigts** pour se promener et zoomer, **un doigt** pour les tuiles. Un doigt sur le fond trace un lasso qui sélectionne ; il n'est pas sûr que ce soit utile, donc simple et en dernier.
 - **Vu et essayé** (vraie partie, format téléphone) : plateau libre, deux doigts, lasso, mode daltonien désactivé. Très bien.
 - **À revoir en paysage sur téléphone** (844 × 390) : la main et les boutons prennent plus de la moitié de la hauteur, il reste deux rangées de table. Pistes : boutons sur le côté, tuiles de la main qui se resserrent.
-- **Niveaux 15 à 20** : ils simulent vraiment, donc le texte `home.intro` est à changer. Un coup peut prendre quelques secondes sur téléphone : montrer que le bot réfléchit.
+- **Niveaux recalibrés** : tous sont réels, donc `home.intro` est à changer. Seul le niveau 20 réfléchit vraiment (la moitié des coups sont immédiats, 90 % sous 0,6 s, 2,5 s au pire sur un cœur de PC ; plus long sur téléphone, à mesurer) : montrer que le bot réfléchit. Les niveaux 0 à 2 piochent très souvent, c'est voulu.
 - **Exercices** : relire la fin de la section 3 de `docs/CONTRATS.md` (`win-endgame`, `memory`, tuiles hors jeu).
 - **B19, grosse refonte visuelle** : l'utilisateur trouve l'application peu jolie et en veut « vraiment beaucoup » plus. Après B2b et B3, avant les nouveaux écrans, pour ne pas les faire deux fois. Lui montrer plusieurs directions en captures. Détail en section 10 du plan, « Apparence ».
 

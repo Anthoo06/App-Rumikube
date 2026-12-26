@@ -2,7 +2,7 @@
 //!
 //! `cargo run --release -p rumikube-arena -- duel 14 12 1000`
 //! `cargo run --release -p rumikube-arena -- ladder 1000` : chaque niveau N+2 contre N.
-//! `cargo run --release -p rumikube-arena -- taste 200` : le niveau 14 contre lui-même sans chaque préférence.
+//! `cargo run --release -p rumikube-arena -- taste 200` : le niveau 19 contre lui-même sans chaque préférence.
 //! `cargo run --release -p rumikube-arena -- soak 10000` : parties variées, tout coup illégal arrête le programme.
 //!
 //! Chaque donne est jouée deux fois en échangeant les places, pour réduire la chance.
@@ -150,15 +150,48 @@ fn main() {
             report(&format!("{a} contre {b}"), duel(sa, sb, deals.unwrap_or(500)));
         }
         (Some("ladder"), deals, _, _) => {
-            for level in 0..=12 {
+            for level in 0..=17 {
                 let (low, high) = (Skill::of_level(level), Skill::of_level(level + 2));
                 report(&format!("{:2} contre {level:2}", level + 2), duel(high, low, deals.unwrap_or(500)));
+            }
+        }
+        // Chaque niveau contre le précédent.
+        (Some("steps"), low, high, deals) => {
+            for level in low.unwrap_or(1).max(1)..=high.unwrap_or(19) {
+                let (a, b) = (Skill::of_level(level as u8), Skill::of_level(level as u8 - 1));
+                report(&format!("{level:2} contre {:2}", level - 1), duel(a, b, deals.unwrap_or(400)));
+            }
+        }
+        // Une échelle fine de réglages, chacun contre le précédent : sert à placer les niveaux.
+        (Some("scale"), deals, _, _) => {
+            use Vision::*;
+            let mut previous: Option<Skill> = None;
+            let mut elo = 0.0;
+            for (vision, misses) in [
+                (RackOnly, &[0.95, 0.85, 0.6, 0.0][..]),
+                (Ends, &[0.97, 0.9, 0.8, 0.6, 0.3, 0.0]),
+                (Sets(1), &[0.95, 0.85, 0.7, 0.4, 0.0]),
+                (Sets(2), &[0.8, 0.5, 0.0]),
+                (Sets(3), &[0.0]),
+                (Sets(5), &[0.0]),
+                (Everything, &[0.6, 0.3, 0.0]),
+            ] {
+                for miss in misses {
+                    let skill = Skill { vision, miss: *miss, ..Skill::of_level(19) };
+                    if let Some(previous) = previous {
+                        let duel = duel(skill, previous, deals.unwrap_or(200));
+                        let score = duel.score.clamp(0.01, 0.99);
+                        elo += 400.0 * (score / (1.0 - score)).log10();
+                        report(&format!("{elo:5.0}  {vision:?} raté {miss}"), duel);
+                    }
+                    previous = Some(skill);
+                }
             }
         }
         (Some("taste"), deals, _, _) => {
             let deals = deals.unwrap_or(200);
             for plan_ahead in [false, true] {
-                let mut full = Skill::of_level(14);
+                let mut full = Skill::of_level(19);
                 full.taste.plan_ahead = plan_ahead;
                 let without = |change: fn(&mut Taste)| {
                     let mut skill = full;
@@ -171,17 +204,17 @@ fn main() {
                 report("  plan_ahead inversé", duel(full, without(|t| t.plan_ahead ^= true), deals));
             }
         }
-        // Simulations contre le niveau 14 : `sim <distributions> [donnes]`.
+        // Simulations contre le niveau 19 : `sim <distributions> [donnes]`.
         (Some("sim"), Some(n), deals, _) => {
-            let base = Skill::of_level(14);
+            let base = Skill::of_level(19);
             report(
-                &format!("{n} distributions contre niveau 14"),
+                &format!("{n} distributions contre niveau 19"),
                 duel(Skill { deals: n as u32, ..base }, base, deals.unwrap_or(20)),
             );
         }
         (Some("soak"), games, _, _) => soak(games.unwrap_or(1000)),
         _ => eprintln!(
-            "usage : duel <niveau> <niveau> [donnes] | ladder [donnes] | taste [donnes] | soak [parties]"
+            "usage : duel <niveau> <niveau> [donnes] | ladder [donnes] | steps [bas] [haut] [donnes] | scale [donnes] | sim <distributions> [donnes] | taste [donnes] | soak [parties]"
         ),
     }
 }

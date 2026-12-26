@@ -144,34 +144,35 @@ Une partie interrompue reprend au même endroit, même après fermeture de l'app
 
 ### Réglages par niveau
 
-« Combinaisons touchées » : nombre maximum de combinaisons déjà sur la table que le bot sait modifier en un tour.
-« Oubli » : probabilité de ne pas voir un coup que le bot saurait trouver.
+« Voit » : ce que le bot sait faire de mieux en un tour.
+« Oubli » : probabilité de ne pas voir le coup le plus difficile et de se rabattre sur la vision d'en dessous. Il peut oublier plusieurs fois de suite.
+À partir du niveau 5, il se débarrasse d'abord des grosses tuiles ; du 7, il garde son joker ; du 12, il soigne la main qui lui reste.
 
-| Niveau | Nom | Combinaisons touchées | Oubli | Stratégie | Elo provisoire |
-|---|---|---|---|---|---|
-| 0 | Premier jour | 0, pose seulement depuis sa main | 60 % | aucune | 600 |
-| 1 | Curieux | 0 | 40 % | aucune | 670 |
-| 2 | Apprenti | 0 | 20 % | aucune | 740 |
-| 3 | Débutant | 1, ajout aux extrémités | 40 % | aucune | 810 |
-| 4 | Débutant+ | 1, ajout aux extrémités | 20 % | aucune | 880 |
-| 5 | Amateur | 1, avec coupure de suite | 30 % | pose les grosses tuiles d'abord | 950 |
-| 6 | Amateur+ | 1, avec coupure de suite | 15 % | idem | 1020 |
-| 7 | Joueur | 2 | 30 % | garde le joker au début | 1090 |
-| 8 | Joueur+ | 2 | 15 % | idem | 1160 |
-| 9 | Habitué | 3 | 20 % | idem | 1230 |
-| 10 | Confirmé | 3 | 10 % | choisit quand ouvrir | 1300 |
-| 11 | Confirmé+ | 4 | 10 % | idem | 1370 |
-| 12 | Avancé | 5 | 5 % | évalue la qualité de la main restante | 1440 |
-| 13 | Avancé+ | toutes | 5 % | idem | 1510 |
-| 14 | Expert | toutes | 0 % | idem | 1580 |
-| 15 | Expert+ | toutes | 0 % | compte les tuiles vues | 1650 |
-| 16 | Maître | toutes | 0 % | simulation : 50 distributions | 1720 |
-| 17 | Maître+ | toutes | 0 % | simulation : 150 | 1790 |
-| 18 | Grand maître | toutes | 0 % | simulation : 400 | 1860 |
-| 19 | Champion | toutes | 0 % | simulation : 1 000 | 1930 |
-| 20 | Imbattable ? | toutes | 0 % | simulation : 3 000 + fins de partie calculées | 2000 |
+| Niveau | Nom | Voit | Oubli | Elo |
+|---|---|---|---|---|
+| 0 | Premier jour | sa main | 95 % | 400 |
+| 1 | Curieux | sa main | 89 % | 490 |
+| 2 | Apprenti | sa main | 68 % | 580 |
+| 3 | Débutant | ajout aux extrémités | 86 % | 670 |
+| 4 | Débutant+ | ajout aux extrémités | 81 % | 760 |
+| 5 | Amateur | ajout aux extrémités | 74 % | 850 |
+| 6 | Amateur+ | ajout aux extrémités | 65 % | 940 |
+| 7 | Joueur | ajout aux extrémités | 52 % | 1030 |
+| 8 | Joueur+ | ajout aux extrémités | 30 % | 1120 |
+| 9 | Habitué | ajout aux extrémités | 0 % | 1210 |
+| 10 | Confirmé | 1 combinaison réorganisée | 70 % | 1300 |
+| 11 | Confirmé+ | 1 combinaison réorganisée | 62 % | 1390 |
+| 12 | Avancé | 1 combinaison réorganisée | 44 % | 1480 |
+| 13 | Avancé+ | 2 combinaisons réorganisées | 78 % | 1570 |
+| 14 | Expert | 2 combinaisons réorganisées | 66 % | 1660 |
+| 15 | Expert+ | 2 combinaisons réorganisées | 42 % | 1750 |
+| 16 | Maître | 2 combinaisons réorganisées | 6 % | 1840 |
+| 17 | Maître+ | 4 combinaisons réorganisées | 0 % | 1930 |
+| 18 | Grand maître | toute la table | 68 % | 2020 |
+| 19 | Champion | toute la table | 0 % | 2110 |
+| 20 | Imbattable ? | toute la table, plus 100 simulations par coup | 0 % | 2200 |
 
-Ces Elo sont des **points de départ**. Le Rumikube a une part de hasard importante, donc l'écart réel entre deux niveaux forts peut être petit. Le calibrage (section 9) remplace ces valeurs et ajuste les réglages si deux niveaux se confondent.
+Ces réglages viennent de la mesure (A11) : chaque niveau gagne 58 à 70 % de ses parties à deux contre le niveau du dessous, sur 700 parties par paire (120 pour le niveau 20, donc à 9 points près). L'écart est mesuré, le zéro de l'échelle est choisi. Pour refaire la mesure : `cargo run --release -p rumikube-arena -- steps`.
 
 ### Caractères
 
