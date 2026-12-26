@@ -5,13 +5,15 @@ import { cancel, isPermissionGranted, requestPermission, Schedule, sendNotificat
 /** Toujours le même numéro : un nouveau rappel remplace l'ancien. */
 const ID = 1;
 const HOUR = 19;
+/** Dessinée par scripts/prepare-android.py. À donner ici : le module refuse tout réglage dans tauri.conf.json et l'application ne démarre plus. */
+const ICON = 'rappel';
 
 export const canRemind = (): boolean => isTauri() && /Android/.test(navigator.userAgent);
 
 /** Rend faux si le joueur refuse les notifications. */
 export async function remindEveryDay(body: string): Promise<boolean> {
   if (!(await isPermissionGranted()) && await requestPermission() !== 'granted') return false;
-  sendNotification({ id: ID, title: 'Rumikube', body, schedule: Schedule.interval({ hour: HOUR, minute: 0, second: 0 }) });
+  sendNotification({ id: ID, title: 'Rumikube', body, icon: ICON, schedule: Schedule.interval({ hour: HOUR, minute: 0, second: 0 }) });
   return true;
 }
 
