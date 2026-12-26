@@ -27,24 +27,24 @@ test('le bouton retour ramène à l’accueil', async ({ page }) => {
 test('les réglages changent la page et survivent à une fermeture', async ({ page }) => {
   await openSettings(page);
   const before = await page.getByRole('img', { name: '6 rouge' }).boundingBox();
-  await page.getByRole('radio', { name: 'Bois' }).check();
+  await page.getByRole('radio', { name: 'Papier découpé' }).check();
   await page.getByRole('radio', { name: 'Grande' }).check();
   await page.getByRole('radio', { name: 'English' }).check();
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
   const root = page.locator('html');
   await expect(root).toHaveAttribute('lang', 'en');
-  await expect(root).toHaveAttribute('data-theme', 'wood');
-  await expect(root).toHaveAttribute('data-tiles', 'ivory');
+  await expect(root).toHaveAttribute('data-theme', 'papier');
+  await expect(root).toHaveAttribute('data-tiles', 'paper');
   const after = await page.getByRole('img', { name: 'red 6' }).boundingBox();
   expect(after!.width).toBeCloseTo(before!.width * 1.25, 0);
 });
 
 test('un réglage se change au clavier', async ({ page }) => {
   await openSettings(page);
-  await page.getByRole('radio', { name: 'Aplats' }).focus();
+  await page.getByRole('group', { name: 'Thème' }).getByRole('radio', { name: 'Bonbon' }).focus();
   await page.keyboard.press('ArrowRight');
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'wood');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'papier');
 });
 
 test('rien ne dépasse en largeur et tout se touche au doigt', async ({ page }) => {
@@ -56,10 +56,10 @@ test('rien ne dépasse en largeur et tout se touche au doigt', async ({ page }) 
   expect(small).toBe(0);
 });
 
-for (const design of ['Couleur pleine', 'Ivoire', 'Sombre']) {
+for (const design of ['Ivoire', 'Bonbon', 'Papier']) {
   test(`tuiles « ${design} » : chiffres lisibles et couleurs bien distinctes sans symbole`, async ({ page }) => {
     await openSettings(page);
-    await page.getByRole('radio', { name: design }).check();
+    await page.getByRole('group', { name: 'Dessin des tuiles' }).getByRole('radio', { name: design }).check();
     const shown = page.locator('.preview .tile');
     const contrasts = await shown.evaluateAll((tiles) => {
       const light = (rgb: string) => {
@@ -108,3 +108,35 @@ test('les symboles n’apparaissent qu’en mode daltonien', async ({ page }) =>
   // La couleur est toujours annoncée.
   await expect(page.locator('.preview .tile').first()).toHaveAccessibleName('1 noir');
 });
+
+for (const theme of ['Café du soir', 'Bonbon', 'Papier découpé']) {
+  test(`thème « ${theme} » : les textes des écrans se lisent`, async ({ page }) => {
+    await openSettings(page);
+    await page.getByRole('group', { name: 'Thème' }).getByRole('radio', { name: theme }).check();
+    // Le navigateur calcule les couleurs translucides ; on compare l'encre et le fond de chaque surface unie du thème.
+    const contrasts = await page.evaluate(() => {
+      const probe = document.body.appendChild(document.createElement('i'));
+      const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+      const root = getComputedStyle(document.documentElement);
+      const light = (css: string) => {
+        pen.fillStyle = css;
+        pen.fillRect(0, 0, 1, 1);
+        const [r, g, b] = [...pen.getImageData(0, 0, 1, 1).data].map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+      };
+      const colorsOf = (name: string) => {
+        probe.style.background = root.getPropertyValue(name);
+        const { backgroundImage, backgroundColor } = getComputedStyle(probe);
+        return backgroundImage.match(/rgba?\([^)]+\)/g) ?? [backgroundColor];
+      };
+      const pairs = [['--ink', '--page'], ['--go-ink', '--go-bg'], ['--btn-ink', '--btn-bg'], ['--card-ink', '--card-bg'], ['--field-ink', '--field-bg'], ['--badge-ink', '--badge-bg'], ['--wrong-ink', '--wrong'], ['--board-ink', '--board']];
+      const found = pairs.map(([ink, face]) => {
+        const a = light(root.getPropertyValue(ink!));
+        return [face, Math.min(...colorsOf(face!).map(light).map((b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)))] as const;
+      });
+      probe.remove();
+      return found;
+    });
+    for (const [face, contrast] of contrasts) expect(contrast, face).toBeGreaterThanOrEqual(4.5);
+  });
+}

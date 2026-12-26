@@ -1,9 +1,9 @@
-.history ul { display: grid; gap: 10px; width: 100%; margin: 0; padding: 0; list-style: none; }
-.history li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 8px 12px 16px; border-radius: 14px; background: var(--surface); }
-.history li > div { min-width: 0; }
-.history li b { font-size: 20px; }
+.history ul { display: grid; gap: 13px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.history li { display: flex; align-items: center; gap: 16px; padding: 14px 10px 14px 16px; }
+.history li > .avatar { width: 48px; height: 48px; }
+.history li > div { flex: 1; min-width: 0; }
+.history li b { font-size: 21px; }
 .history small { font-size: 14px; }
-.history .button { border: 0; cursor: pointer; }
-.history .favorite { flex: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 12px; background: none; cursor: pointer; }
-.history .favorite svg { width: 26px; fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
-.history .favorite[aria-pressed='true'] svg { fill: var(--ink); }
+.history .favorite { flex: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: inherit; cursor: pointer; }
+.history .favorite svg { width: 28px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.history .favorite[aria-pressed='true'] svg { fill: #f3b93a; stroke: #a86f1e; }

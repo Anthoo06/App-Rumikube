@@ -1,1 +1,1 @@
-.avatar { flex: none; width: 1.9em; height: 1.9em; vertical-align: middle; border-radius: 50%; background: color-mix(in srgb, var(--page) 55%, #fff); }
+.avatar { flex: none; width: 1.9em; height: 1.9em; vertical-align: middle; border-radius: var(--coin-radius); background: var(--coin-bg); box-shadow: var(--coin-shadow); }

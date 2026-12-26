@@ -1,0 +1,41 @@
+/* Bonbon : tuiles brillantes et couleurs vives. */
+:root[data-theme='bonbon'] {
+  color-scheme: light;
+  --font: 'Fredoka', Arial, sans-serif;
+  --display: 'Fredoka', Arial, sans-serif; --display-weight: 700;
+  --radius: 18px;
+  --page: #23b4f1; --ink: #06304d; --select: #06304d; --wrong: #a3002c; --wrong-ink: #fff;
+  --title: #fff; --title-shadow: 0 2px 0 #0b4f86, 0 -2px 0 #0b4f86, 2px 0 0 #0b4f86, -2px 0 0 #0b4f86, 2px 2px 0 #0b4f86, -2px 2px 0 #0b4f86, 2px -2px 0 #0b4f86, -2px -2px 0 #0b4f86, 0 6px 0 #0b4f86;
+  --page-bg: radial-gradient(circle at 18px 18px, #ffffff2e 5px, transparent 6px) 0 0 / 44px 44px, linear-gradient(#22b5f2, #7be3fa);
+  --card-bg: #fff; --card-ink: #0b3d60; --card-shadow: 0 5px 0 #0c86bd, 0 10px 16px #003a5a33;
+  --go-bg: linear-gradient(#e02a50, #c40f38); --go-ink: #fff; --go-shadow: inset 0 3px 0 #ff8fa3, 0 6px 0 #860526, 0 11px 14px #003a5a40;
+  --btn-bg: linear-gradient(#fff, #def3ff); --btn-ink: #0a5285; --btn-shadow: inset 0 0 0 2px #fff, 0 5px 0 #0c86bd, 0 9px 12px #003a5a33;
+  --field-bg: #e8f7ff; --field-ink: #06304d; --line: #0c78ab;
+  --bar-bg: linear-gradient(#ffdc55, #ffb21e); --bar-ink: #4b2500; --bar-shadow: inset 0 3px 0 #fff2a8, 0 5px 0 #d98200, 0 10px 14px #0453;
+  --board: #4fcff5; --board-texture: radial-gradient(circle at 18px 18px, #ffffff40 5px, transparent 6px) 0 0 / 64px 64px; --board-ink: #06304d;
+  --board-light: linear-gradient(#0a9fe055, transparent 50%); --board-shadow: inset 0 0 0 4px #fff;
+  --set-bg: #ffffff4d; --set-line: #fff;
+  --rack-shadow: inset 0 4px 0 #fff2a8, 0 -6px 0 #e58a00; --ledge: none;
+  --coin-bg: #fff; --coin-radius: 36%; --coin-shadow: inset 0 -4px 0 #0001, 0 0 0 3px #fff, 0 6px 0 #0000002e;
+  --badge-bg: #06304d; --badge-ink: #fff; --badge-shadow: 0 0 0 2px #fff;
+  --ghost: drop-shadow(0 16px 8px #003a5a66);
+}
+:root[data-theme='bonbon'] .avatar-fox { --coin-bg: #ffe169; }
+:root[data-theme='bonbon'] .avatar-owl { --coin-bg: #cfb0ff; }
+:root[data-theme='bonbon'] .avatar-bear { --coin-bg: #ffaec6; }
+:root[data-theme='bonbon'] .avatar-cat { --coin-bg: #7be0ff; }
+
+[data-tiles='candy'] .tile {
+  --tile-font: 'Fredoka', Arial, sans-serif;
+  --tile-text: 0.68;
+  --tile-radius: 0.27;
+  --tile-face: linear-gradient(#fff8, #fff2 29%, #fff0 31%), var(--candy);
+  --tile-shadow: inset 0 calc(var(--width) * -0.06) 0 #0002, 0 calc(var(--width) * 0.1) 0 var(--under), 0 calc(var(--width) * 0.2) calc(var(--width) * 0.12) #003a5a47;
+  --tile-engrave: drop-shadow(0 2px 0 var(--under));
+  --tile-K: #fff; --tile-R: #fff; --tile-B: #fff; --tile-O: #fff; --tile-J: #fff;
+}
+[data-tiles='candy'] .tile-K { --candy: #37304e; --under: #17112a; }
+[data-tiles='candy'] .tile-R { --candy: #dd1340; --under: #92001f; }
+[data-tiles='candy'] .tile-B { --candy: #1f52e6; --under: #0a2590; }
+[data-tiles='candy'] .tile-O { --candy: #e07400; --under: #944000; }
+[data-tiles='candy'] .tile-J { --candy: #a51fdc; --under: #64078d; }

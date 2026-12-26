@@ -14,7 +14,9 @@ export function GameMenu({ session }: { session: GameSession }) {
 
   return (
     <>
-      <button type="button" className="menu-button" onClick={() => { setResigning(false); dialog.current!.showModal(); }}>{text('game.menu')}</button>
+      <button type="button" className="menu-button" aria-label={text('game.menu')} title={text('game.menu')} onClick={() => { setResigning(false); dialog.current!.showModal(); }}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+      </button>
       {/* Les raccourcis de la table ne doivent pas agir derrière le menu. */}
       <dialog ref={dialog} className="game-menu" aria-label={text('game.menu')} onKeyDown={(event) => event.nativeEvent.stopPropagation()}>
         {isResigning ? (

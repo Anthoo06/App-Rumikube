@@ -3,7 +3,7 @@ import { appearanceOf, DEFAULT_SETTINGS, readSettings } from './settings';
 
 describe('readSettings', () => {
   test('relit des réglages valides', () => {
-    const saved = { ...DEFAULT_SETTINGS, theme: 'night', tileSize: 'large' };
+    const saved = { ...DEFAULT_SETTINGS, theme: 'papier', tileSize: 'large' };
     expect(readSettings(JSON.stringify(saved))).toEqual(saved);
   });
 
@@ -16,15 +16,12 @@ describe('readSettings', () => {
   });
 });
 
-describe('appearanceOf', () => {
-  test('le thème automatique suit l’appareil', () => {
-    const auto = { ...DEFAULT_SETTINGS, theme: 'auto' as const };
-    expect(appearanceOf(auto, true).theme).toBe('night');
-    expect(appearanceOf(auto, false).theme).toBe('flat');
-  });
+test('les tuiles suivent le thème, sauf choix contraire', () => {
+  expect(appearanceOf(DEFAULT_SETTINGS)).toEqual({ theme: 'cafe', tiles: 'ivory' });
+  expect(appearanceOf({ ...DEFAULT_SETTINGS, theme: 'papier' }).tiles).toBe('paper');
+  expect(appearanceOf({ ...DEFAULT_SETTINGS, theme: 'papier', tiles: 'candy' }).tiles).toBe('candy');
+});
 
-  test('les tuiles suivent le thème, sauf choix contraire', () => {
-    expect(appearanceOf({ ...DEFAULT_SETTINGS, theme: 'wood' }, false).tiles).toBe('ivory');
-    expect(appearanceOf({ ...DEFAULT_SETTINGS, theme: 'wood', tiles: 'solid' }, false).tiles).toBe('solid');
-  });
+test('un ancien thème redonne celui par défaut', () => {
+  expect(readSettings('{"theme":"night","tiles":"dark"}')).toEqual(DEFAULT_SETTINGS);
 });

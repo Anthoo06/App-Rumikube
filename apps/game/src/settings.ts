@@ -2,8 +2,8 @@ import { create } from 'zustand';
 
 /** Valeurs possibles de chaque réglage. La première est la valeur par défaut. */
 export const SETTING_VALUES = {
-  theme: ['flat', 'wood', 'night', 'auto'],
-  tiles: ['auto', 'solid', 'ivory', 'dark'],
+  theme: ['cafe', 'bonbon', 'papier'],
+  tiles: ['auto', 'ivory', 'candy', 'paper'],
   tileSize: ['normal', 'large'],
   /** Mode daltonien : un symbole par couleur. */
   symbols: ['off', 'on'],
@@ -42,16 +42,13 @@ export function readSettings(text: string | null): Settings {
 }
 
 export interface Appearance {
-  theme: Exclude<Settings['theme'], 'auto'>;
+  theme: Settings['theme'];
   tiles: Exclude<Settings['tiles'], 'auto'>;
 }
 
-const THEME_TILES = { flat: 'solid', wood: 'ivory', night: 'dark' } as const;
+const THEME_TILES = { cafe: 'ivory', bonbon: 'candy', papier: 'paper' } as const;
 
-export function appearanceOf(settings: Settings, deviceIsDark: boolean): Appearance {
-  const theme = settings.theme === 'auto' ? (deviceIsDark ? 'night' : 'flat') : settings.theme;
-  return { theme, tiles: settings.tiles === 'auto' ? THEME_TILES[theme] : settings.tiles };
-}
+export const appearanceOf = ({ theme, tiles }: Settings): Appearance => ({ theme, tiles: tiles === 'auto' ? THEME_TILES[theme] : tiles });
 
 // Lu avant le premier affichage, donc dans localStorage plutôt que dans IndexedDB (asynchrone).
 const STORAGE_KEY = 'rumikube.settings';

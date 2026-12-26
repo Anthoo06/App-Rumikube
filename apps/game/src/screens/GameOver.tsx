@@ -39,7 +39,7 @@ export function GameOver({ view: { match, state } }: { view: SessionView }) {
       <p>{text(`over.reason.${result.reason}`)}</p>
       <ol>
         {players.map(({ seat, i }) => (
-          <li key={i} value={result.ranks[i]}>
+          <li key={i} className="card" value={result.ranks[i]}>
             <Avatar face={faceOfPlayer(seat)} />
             <b>{seat.name}</b>
             <span>{text('over.points', { points: signed(result.points[i]!) })}</span>

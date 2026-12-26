@@ -3,7 +3,8 @@ import type { GameResult } from '@rumikube/bridge';
 import { ME } from '../game/match';
 import { hrefOf } from '../router';
 import { useSavedGames } from '../storage/hooks';
-import { storage, type GameFilter } from '../storage/storage';
+import { storage, type GameFilter, type SavedGame } from '../storage/storage';
+import { Avatar, faceOfPlayer, type Face } from '../ui/Avatar';
 import { Choice } from '../ui/Choice';
 import { signed } from '../ui/signed';
 import { useLanguage, useText } from '../useText';
@@ -15,6 +16,12 @@ const PAGE = 30;
 function outcomeOf({ ranks }: GameResult): 'won' | 'lost' | 'tied' {
   if (ranks[ME] !== 1) return 'lost';
   return ranks.filter((rank) => rank === 1).length > 1 ? 'tied' : 'won';
+}
+
+/** Le personnage du premier gagnant, avec la couronne si c'est moi. */
+function winnerOf({ result, record }: SavedGame): { face: Face; crowned: boolean } {
+  const winner = result.ranks[ME] === 1 ? ME : result.ranks.indexOf(1);
+  return { face: faceOfPlayer(record.initial.seats[winner]!), crowned: winner === ME };
 }
 
 export function History() {
@@ -40,7 +47,8 @@ export function History() {
       {games?.length === 0 ? <p>{text('history.empty')}</p> : null}
       <ul>
         {games?.slice(0, limit).map((game) => (
-          <li key={game.id}>
+          <li key={game.id} className="card">
+            <Avatar {...winnerOf(game)} />
             <div>
               <b>{text(`history.${outcomeOf(game.result)}`)}</b> {text('over.points', { points: signed(game.result.points[ME]!) })}
               <p>{game.record.initial.seats.flatMap((seat) => (seat.kind === 'bot' ? [text('history.opponent', { name: seat.name, level: seat.level })] : [])).join(', ')}</p>

@@ -54,7 +54,7 @@ export function NewGame() {
         />
         <div className="bots">
           {setup.bots.map((bot, i) => (
-            <fieldset key={i} className="bot">
+            <fieldset key={i} className="bot card">
               <legend><Avatar face={faceOfPlayer({ kind: 'bot', name: BOT_NAMES[i]! })} /> {BOT_NAMES[i]}</legend>
               <label htmlFor={`level-${i}`}>{text('new.level', { level: bot.level, name: text(`level.${bot.level}` as TextKey) })}</label>
               <input id={`level-${i}`} type="range" min={0} max={MAX_LEVEL} value={bot.level} onChange={(e) => setBot(i, { level: Number(e.target.value) })} />
