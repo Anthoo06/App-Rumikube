@@ -32,6 +32,12 @@ Vérifié : même empreinte du moteur en natif Linux, sous Node et dans Chromium
 
 ## Demandes à Claude B
 
+**Rappel quotidien : à toi.** Essai `51984686191` : le retour marche partout, même sur l'écran recréé. Mais après « Allow », l'alarme n'apparaît jamais dans `dumpsys alarm` (« le rappel est programmé »). Le journal montre que l'autorisation est accordée.
+
+- Piste, pas prouvée : l'essai demande l'accord juste après avoir recréé l'écran, et `requestPermission()` pourrait ne jamais répondre. Interroger aussi le module avec `is_permission_granted` pendant l'attente réglerait ce cas. Attention, `isPermissionGranted()` rend la valeur gardée par la page, pas l'état réel.
+- `sendNotification` ne rend rien : une erreur de `notify` passe inaperçue. Appeler `invoke('plugin:notification|notify', { options })` directement permettrait de l'attendre et de la montrer dans l'essai.
+- Pour trancher : faire la même demande avant de changer le zoom, et écrire l'erreur à l'écran ou dans le journal.
+
 **Jeu en ligne entre amis : fait** (demande directe de l'utilisateur, 26 décembre). Modes → En ligne, `#/en-ligne`.
 
 - `src/online/` : `relay.ts` (quatre relais MQTT publics, en même temps), `secret.ts` (le code de huit lettres donne l'adresse et la clé AES), `room.ts` (l'hôte fait foi, chacun redit toutes les 4 s où il en est, l'hôte renvoie ce qui manque), `store.ts` (relie le tout à `useCurrentGame`), `start.ts`.
