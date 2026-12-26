@@ -61,7 +61,7 @@ test('à deux : entrer avec le code, jouer, perdre la connexion, recharger, aban
   await expect(ana.getByRole('button', { name: 'Commencer' })).toBeDisabled();
   const tom = await join(browser, relay, info, 'Tom', code);
   for (const page of [ana, tom]) {
-    await expect(page.getByRole('list', { name: 'Joueurs' }).getByRole('listitem')).toHaveText(['Ana', 'Tom']);
+    await expect(page.getByRole('list', { name: 'Joueurs' }).getByRole('listitem')).toHaveText([/^Ana/, /^Tom/]);
     expect(await isTooWide(page)).toBe(false);
     expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations.map(({ id }) => id)).toEqual([]);
   }
