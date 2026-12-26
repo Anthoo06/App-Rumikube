@@ -11,8 +11,10 @@ const setup = (bots: number, changes: Partial<GameSetup> = {}): GameSetup => ({
   bots: Array.from({ length: bots }, () => ({ level: 3, persona: 'balanced' as const })),
   openingPoints: 30, turnSeconds: null, timeoutDraw: 1, format: 'one', ...changes,
 });
-const engine = (botMove: (view: PlayerView, signal?: AbortSignal) => Promise<EngineMove>): Pick<EngineApi, 'botMove'> =>
-  ({ botMove: (view, _level, _persona, _seed, signal) => botMove(view, signal) });
+const engine = (
+  botMove: (view: PlayerView, signal?: AbortSignal) => Promise<EngineMove>,
+  bestPlay: EngineApi['bestPlay'] = async () => null,
+): Pick<EngineApi, 'botMove' | 'bestPlay'> => ({ botMove: (view, _level, _persona, _seed, signal) => botMove(view, signal), bestPlay });
 const passive = engine(async (view) => ({ type: view.poolCount > 0 ? 'draw' : 'pass' }));
 
 const sessions: GameSession[] = [];
@@ -200,3 +202,30 @@ test('les étapes d’un vrai bot mènent exactement à sa table, avec les même
   }
   expect(played).toBeGreaterThan(20);
 }, 20_000);
+
+test('un conseil se calcule une fois par tour, avec ma seule vue, et la partie ne compte plus', async () => {
+  const asked: PlayerView[] = [];
+  const saved: Match[] = [];
+  const session = open(0, {
+    engine: engine(async () => ({ type: 'draw' }), async (view) => { asked.push(view); return null; }),
+    onChange: (match) => saved.push(match),
+  });
+  const { state, history } = session.view();
+  expect(await session.hint()).toBeNull();
+  expect(await session.hint()).toBeNull();
+  expect(asked).toEqual([core.viewFor(state, 0, history)]);
+  expect(saved.at(-1)!.assisted).toBe(true);
+  expect(session.view().state).toBe(state);
+
+  session.draw();
+  await until(session, (s) => s.phase === 'human');
+  await session.hint();
+  expect(asked).toHaveLength(2);
+});
+
+test('un conseil raté se redemande', async () => {
+  let calls = 0;
+  const session = open(0, { engine: engine(async () => ({ type: 'draw' }), async () => { if (++calls === 1) throw new Error('panne'); return null; }) });
+  await expect(session.hint()).rejects.toThrow('panne');
+  expect(await session.hint()).toBeNull();
+});

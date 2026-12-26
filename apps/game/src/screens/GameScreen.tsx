@@ -95,6 +95,7 @@ function OpenGame({ session }: { session: GameSession }) {
         )}
         onPlay={(finalTable) => session.play(finalTable) === null}
         onDraw={session.draw}
+        onHint={view.match.setup.hints === false ? undefined : session.hint}
       />
     </main>
   );
