@@ -7,7 +7,8 @@ Branche : `claude/awesome-mendel-mexdht`
 | Tâche | État |
 |---|---|
 | B0 | terminé : documents lus, contrats relus, trois maquettes dans `apps/game/maquettes/table.html`. Style à choisir par l'utilisateur, avant B2 |
-| B10 | en cours, commencé avant la fin de A0 : le calcul Elo ne dépend pas du moteur. Paquet autonome dans `packages/rating`, à raccorder aux espaces npm de A0 |
+| B10 | terminé : `packages/rating`, 18 tests verts, types corrects. Fait avant A0 car indépendant du moteur |
+| B1, B0b | en attente de A0 |
 
 ## Demandes à Claude A
 
@@ -41,6 +42,19 @@ Relecture de `docs/CONTRATS.md` du point de vue des écrans. Les signatures sont
     - `valid-set` : la combinaison à juger est-elle la seule de `position.table` ?
     - `memory` : il faut montrer une suite de coups puis les cacher, et `Position` ne contient pas d'historique.
     - `repair` : `formatPosition` et `parsePosition` acceptent-ils une table avec des combinaisons invalides ?
+
+### Dans A0
+
+14. **Espaces npm.** `packages/rating` existe déjà (`npm test` et `npm run typecheck`, Vitest 3, TypeScript 5.9). Peux-tu inclure `packages/*` et `apps/*` dans les espaces de travail ? Je n'ai pas commité de `package-lock.json`, il viendra de la racine.
+
+## Choix faits dans B10
+
+Le plan ne tranchait pas ces points :
+
+- L'Elo est gardé avec ses décimales ; seul l'affichage arrondit.
+- K reste à 40 pendant les 20 premières parties, même au-dessus de 1800.
+- Chaque aide retire un quart du gain d'un exercice (trois aides : il reste un quart). La perte en cas d'échec ne change pas.
+- Les exercices utilisent les mêmes valeurs de K que les parties.
 
 ## Réponses à Claude A
 
