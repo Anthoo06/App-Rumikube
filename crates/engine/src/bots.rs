@@ -202,10 +202,10 @@ fn choose(
     // L'écureuil garde ses combinaisons complètes tant que personne n'est près de finir,
     // s'il peut faire autre chose de son tour.
     if persona == Persona::Hoarder && hand.opened && threat > 6 && view.pool_count > 0 {
-        let complete = solver.solve(&hand.problem(Counts::EMPTY, &most_tiles()));
-        if let Some(complete) = complete.filter(|s| s.played.total() > 0) {
+        let complete = solver.place(&hand.problem(Counts::EMPTY, &most_tiles()));
+        if let Some((complete, _)) = complete.filter(|(played, _)| played.total() > 0) {
             let mut others = hand.clone();
-            others.counts -= &complete.played;
+            others.counts -= &complete;
             if let Some(played) = others.see(solver, vision, &weights) {
                 return hand.build(solver, played);
             }
@@ -252,29 +252,30 @@ impl<'a> Hand<'a> {
 
     /// Meilleures tuiles à poser selon ces poids, avec ce que le bot sait voir. `None` si rien ne vaut le coup.
     pub(crate) fn see(&self, solver: &mut Solver, vision: Vision, weights: &Weights) -> Option<Counts> {
-        let solution = if !self.opened {
-            solver.solve(&self.problem(Counts::EMPTY, weights))
+        let (played, _) = if !self.opened {
+            solver.place(&self.problem(Counts::EMPTY, weights))
         } else {
             match vision {
                 Vision::Everything => {
                     let table = Counts::of(self.table.iter().flat_map(|s| &s.tiles));
-                    solver.solve(&self.problem(table, weights))
+                    solver.place(&self.problem(table, weights))
                 }
-                Vision::RackOnly => solver.solve(&self.problem(Counts::EMPTY, weights)),
+                Vision::RackOnly => solver.place(&self.problem(Counts::EMPTY, weights)),
                 Vision::Ends => return self.see_ends(solver, weights),
                 Vision::Sets(limit) => {
                     let released = self.useful_sets(solver, limit, weights);
-                    solver.solve(&self.problem(released, weights))
+                    solver.place(&self.problem(released, weights))
                 }
             }
         }?;
-        (solution.played.total() > 0).then_some(solution.played)
+        (played.total() > 0).then_some(played)
     }
 
     /// Une combinaison complétée sans la casser, plus les combinaisons complètes de la main.
     fn see_ends(&self, solver: &mut Solver, weights: &Weights) -> Option<Counts> {
-        let alone = solver.solve(&self.problem(Counts::EMPTY, weights))?;
-        let mut best = (alone.score, alone.played);
+        let value = |played: &Counts| (0..53).map(|k| weights[k] * i32::from(played.0[k])).sum::<i32>();
+        let (alone, _) = solver.place(&self.problem(Counts::EMPTY, weights))?;
+        let mut best = (value(&alone), alone);
         for set in self.table {
             for tile in self.rack {
                 let longer: Vec<TileId> = set.tiles.iter().copied().chain([*tile]).collect();
@@ -285,12 +286,10 @@ impl<'a> Hand<'a> {
                 }
                 let mut rest = self.clone();
                 rest.counts.0[kind] -= 1;
-                let solution = solver.solve(&rest.problem(Counts::EMPTY, weights))?;
-                let score = solution.score + weights[kind];
-                if score > best.0 {
-                    let mut played = solution.played;
-                    played.0[kind] += 1;
-                    best = (score, played);
+                let (mut played, _) = solver.place(&rest.problem(Counts::EMPTY, weights))?;
+                played.0[kind] += 1;
+                if value(&played) > best.0 {
+                    best = (value(&played), played);
                 }
             }
         }

@@ -21,7 +21,7 @@ Branche : `claude/optimistic-wozniak-8ceh9i`
 | A12 | terminé : parties simulées quatre fois plus rapides, objectifs tenus sur l'appareil de l'utilisateur (plan, section 6.5). WebAssembly : 1 294 Ko, 390 Ko compressés |
 | A13 | terminé pour le code jusqu'à `ed282c5` : défauts listés ci-dessous. À refaire sur les écrans suivants |
 | B8 | en cours |
-| Vitesse | en cours : nouvelle passe sur le solveur et les simulations |
+| Vitesse | terminé : moteur environ 4 fois plus rapide sur un cœur (solveur par nombre, `fast.rs`), mêmes coups à égalité près. Mesurer : `cargo run --release --example bench -p rumikube-engine` |
 | A14 | terminé : textes dans `docs/AIDE.md`, avec leurs clés, français et anglais |
 
 Disponible dès maintenant dans `@rumikube/bridge` : tout `CoreApi`, `engineInfo`, les outils de tuiles et le moteur. Avec `createEngine()`, les bots, `analyze`, `tileOdds` et `reviewGame` et les exercices sont réels ; plus rien n'est factice. B3 et B4 sont donc débloqués. `packages/bridge/test/game.test.ts` montre une partie complète.
