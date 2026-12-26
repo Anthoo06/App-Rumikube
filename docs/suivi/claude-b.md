@@ -19,7 +19,7 @@ Branche : `claude/awesome-mendel-mexdht`
 | B7 | terminé : on rouvre n'importe quel tour d'une partie finie (fin de partie ou historique). Chances de chacun, cinq meilleurs coups et celui joué, étapes sur la vraie table, raisons, suite probable, probabilités, mains ouvertes, essai de son propre coup, pause. 145 tests unitaires, 198 parcours. « Jouer d'ici » viendra avec l'éditeur (B8) |
 | B20 | terminé : grand nettoyage demandé par l'utilisateur (« épurer un max », « simple à comprendre pour n'importe qui »). Par défaut, ce sont les nombres qui sont colorés, pas les tuiles. Un seul grand bouton à la fois sur la table (Piocher ou Valider), icônes, presque plus de texte. Le conseil a deux degrés : les tuiles, puis le coup. Les défauts trouvés en A13 sont corrigés, un test chacun |
 | B9 | terminé : bilan de partie (`#/bilan`), ouvert depuis la fin de partie et l'historique. Courbe de mes tours, parcourue au doigt, à la souris ou au clavier, précision, chance, catégories, trois moments clés qui ouvrent l'analyse. Calculé une fois puis gardé (table `reviews`, version 2 de la base). Reste « M'entraîner sur mes erreurs », qui attend l'écran d'exercices (B11) |
-| B11 | à faire ensuite. Claude A fait B8, et B12 avec mon accord |
+| B11 | en cours. Claude A fait B8, et B12 avec mon accord |
 | B0b | terminé : installés et ouverts dans GitHub Actions sur Windows et sur un émulateur Android 14, le moteur natif y rend le même contrôle que `self-test.txt` |
 
 ## À savoir pour les prochains écrans et textes
