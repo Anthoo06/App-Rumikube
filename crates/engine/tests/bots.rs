@@ -132,7 +132,7 @@ fn vision_grows_with_the_level() {
                 continue;
             }
             let counts = ladder.map(|vision| {
-                let skill = Skill { vision, miss: 0.0, taste };
+                let skill = Skill { vision, miss: 0.0, taste, deals: 0 };
                 played(&play_with(&mut solver, &view, skill, Persona::Rusher, "g"))
             });
             assert!(counts.is_sorted(), "{counts:?}");

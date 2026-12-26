@@ -162,6 +162,7 @@ fn compare_with_naive(seeds: std::ops::Range<u64>, sizes: std::ops::Range<usize>
         let found = solver.solve(&problem);
         assert_eq!(found.as_ref().map(|s| s.score), expected, "graine {seed}, {all:?}, table {table:b}");
         assert_eq!(solver.best_score(&problem), expected);
+        assert_eq!(solver.exists(&problem), expected.is_some());
         assert_eq!(solver.is_feasible(&problem.required), best[table].is_some());
         match found {
             Some(solution) => {

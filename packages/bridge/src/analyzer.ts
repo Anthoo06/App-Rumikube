@@ -1,5 +1,5 @@
 import { abortable, type Session, type Transport } from './pool';
-import type { AnalysisUpdate, EngineApi } from './types';
+import type { AnalysisUpdate, EngineApi, GameReview } from './types';
 
 /** Durée visée entre deux mises à jour. */
 const STEP_MS = 200;
@@ -20,7 +20,7 @@ export function createAnalyzer(transport: Transport): EngineApi['analyze'] {
   function drop(running: Running): void {
     void running.busy
       .catch(() => {})
-      .then(() => running.session.ask('analysisStop', { id: running.id }))
+      .then(() => running.session.ask('stopJob', { id: running.id }))
       .catch(() => {})
       .finally(() => running.session.close());
   }
@@ -77,5 +77,30 @@ export function createAnalyzer(transport: Transport): EngineApi['analyze'] {
       await abortable(new Promise((resolve) => setTimeout(resolve)), signal);
     }
     return { ...mine.last!, done: true };
+  };
+}
+
+export function createReviewer(transport: Transport): EngineApi['reviewGame'] {
+  return async (record, { players, depth }, onProgress, signal) => {
+    signal?.throwIfAborted();
+    const session = transport.open();
+    let step: Promise<unknown> = Promise.resolve();
+    let id: number | undefined;
+    try {
+      id = (await session.ask('reviewStart', { record, players, depth })) as number;
+      while (true) {
+        step = session.ask('reviewStep', { id });
+        const { progress, review } = (await abortable(step, signal)) as { progress: number; review?: GameReview };
+        onProgress(progress);
+        if (review) return review;
+        await abortable(new Promise((resolve) => setTimeout(resolve)), signal);
+      }
+    } finally {
+      // Une étape interrompue finit d'abord : le moteur ne retrouve le travail qu'ensuite.
+      void step.catch(() => {})
+        .then(() => (id === undefined ? undefined : session.ask('stopJob', { id })))
+        .catch(() => {})
+        .finally(() => session.close());
+    }
   };
 }

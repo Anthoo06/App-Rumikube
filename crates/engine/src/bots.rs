@@ -3,7 +3,9 @@
 //! La force vient de deux choses : ce que le bot sait voir (`Vision`, avec une chance de rater),
 //! et ce qu'il préfère garder ou poser (`Taste`).
 
-use crate::{Counts, EngineMove, LevelInfo, Problem, Solver, Weights, most_tiles, plan_move};
+use crate::{
+    Analysis, AnalysisInput, Counts, EngineMove, LevelInfo, Problem, Solver, Weights, most_tiles, plan_move,
+};
 use rumikube_core::{Persona, PlayerView, Rng, TableSet, TileId, arrange_set};
 
 pub const LEVELS: u8 = 21;
@@ -48,6 +50,8 @@ pub struct Skill {
     pub vision: Vision,
     pub miss: f64,
     pub taste: Taste,
+    /// Distributions simulées par coup ; 0 pour jouer sans simulation.
+    pub deals: u32,
 }
 
 impl Skill {
@@ -72,7 +76,7 @@ impl Skill {
             _ => (Everything, 0.0),
         };
         let taste = Taste { big_first: level >= 5, hold_joker: level >= 7, plan_ahead: level >= 12 };
-        Skill { vision, miss, taste }
+        Skill { vision, miss, taste, deals: 0 }
     }
 }
 
@@ -112,6 +116,13 @@ pub fn play_with(
     seed: &str,
 ) -> EngineMove {
     let mut rng = Rng::from_text(&format!("{seed}/{}/{}", view.me, view.turn));
+    if skill.deals > 0
+        && let Ok(mut analysis) =
+            Analysis::new(&AnalysisInput::Player { view: view.clone() }, 1, &[], rng.next_u64())
+    {
+        analysis.decide(skill.deals);
+        return analysis.best();
+    }
     choose(solver, view, skill, persona, &mut rng).unwrap_or(if view.pool_count > 0 {
         EngineMove::Draw
     } else {

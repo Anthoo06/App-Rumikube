@@ -5,6 +5,7 @@
 //! Un coup nettement battu est abandonné.
 
 use crate::deal::Spot;
+use crate::endgame::{EndState, Endgame, Verdict, better};
 use crate::plan::steps;
 use crate::sim::{Outcome, points_of};
 use crate::solver::nothing_fits;
@@ -18,6 +19,12 @@ const MAX_CANDIDATES: usize = 14;
 /// Au-delà, l'estimation ne bougerait plus à l'écran.
 const MAX_DEALS: u32 = 20_000;
 const Z95: f64 = 1.96;
+/// Travail accepté pour résoudre une fin de partie, soit une fraction de seconde.
+const ENDGAME_BUDGET: u32 = 1_500_000;
+/// Travail accepté pour trouver les coups à comparer (`Solver::work`).
+const CANDIDATE_BUDGET: u32 = 1_500_000;
+/// Coups montrés après un coup résolu.
+const ENDGAME_LINE: usize = 7;
 
 struct Candidate {
     played: Counts,
@@ -28,6 +35,8 @@ struct Candidate {
     wins: Vec<f64>,
     totals: Outcome,
     replies: BTreeMap<[u8; 53], u32>,
+    /// Résultat certain, en fin de partie.
+    solved: Option<Verdict>,
     /// Coup et explications, calculés une seule fois.
     described: Option<(EngineMove, Vec<Reason>)>,
 }
@@ -39,6 +48,8 @@ pub struct Analysis {
     deals: u32,
     seed: u64,
     solver: Solver,
+    /// La position, si elle a pu être résolue.
+    endgame: Option<(EndState, Endgame)>,
 }
 
 impl Analysis {
@@ -55,7 +66,77 @@ impl Analysis {
                 None => candidates.push(Candidate { requested: true, layout, ..Candidate::new(played) }),
             }
         }
-        Ok(Analysis { spot, candidates, lines: lines.max(1), deals: 0, seed, solver })
+        let endgame = solve_endgame(&spot, &mut candidates);
+        Ok(Analysis { spot, candidates, lines: lines.max(1), deals: 0, seed, solver, endgame })
+    }
+
+    /// Un seul coup, sans comparaison : donne les chances de victoire après lui.
+    pub fn only(input: &AnalysisInput, action: &Action, seed: u64) -> Result<Self, String> {
+        let spot = Spot::new(input)?;
+        let (played, layout) = requested(&spot, action)?;
+        let mut candidates = vec![Candidate { requested: true, layout, ..Candidate::new(played) }];
+        let endgame = solve_endgame(&spot, &mut candidates);
+        if endgame.is_some() {
+            candidates.retain(|c| c.requested);
+        }
+        Ok(Analysis { spot, candidates, lines: 1, deals: 0, seed, solver: Solver::new(), endgame })
+    }
+
+    /// Le meilleur coup et le coup demandé, seuls, sur des distributions neuves.
+    /// Le meilleur d'une dizaine de coups est souvent un peu surestimé : cette mesure ne l'est pas.
+    pub fn rematch(&self, seed: u64) -> Self {
+        let fresh = |c: &Candidate, requested| Candidate {
+            layout: c.layout.clone(),
+            requested,
+            ..Candidate::new(c.played)
+        };
+        let candidates =
+            vec![fresh(self.leader(), false), fresh(&self.candidates[self.requested_index()], true)];
+        Analysis {
+            spot: self.spot.clone(),
+            candidates,
+            lines: 2,
+            deals: 0,
+            seed,
+            solver: Solver::new(),
+            endgame: None,
+        }
+    }
+
+    fn requested_index(&self) -> usize {
+        self.candidates.iter().position(|c| c.requested).expect("un coup demandé")
+    }
+
+    /// De combien le meilleur coup dépasse le coup demandé, et l'erreur type de cet écart.
+    pub fn requested_gap(&self) -> (f64, f64) {
+        let c = &self.candidates[self.requested_index()];
+        let leader = self.leader();
+        if std::ptr::eq(c, leader) {
+            return (0.0, 0.0);
+        }
+        let (gap, error) = self.gap(c, leader);
+        (-gap, error)
+    }
+
+    /// Avance du premier coup sur le deuxième, s'il y en a un.
+    pub fn lead(&self) -> Option<(f64, f64)> {
+        let leader = self.leader();
+        let others = self.candidates.iter().filter(|c| !std::ptr::eq(*c, leader));
+        others
+            .map(|c| self.gap(c, leader))
+            .max_by(|a, b| a.0.total_cmp(&b.0))
+            .map(|(gap, error)| (-gap, error))
+    }
+
+    pub fn best_line(&mut self) -> Line {
+        let (win, _, i) = self.ranking()[0];
+        self.line(i, win.clamp(0.0, 1.0))
+    }
+
+    pub fn requested_line(&mut self) -> Line {
+        let wanted = self.requested_index();
+        let (win, _, i) = self.ranking().into_iter().find(|r| r.2 == wanted).expect("dans le classement");
+        self.line(i, win.clamp(0.0, 1.0))
     }
 
     pub fn deals(&self) -> u32 {
@@ -63,7 +144,9 @@ impl Analysis {
     }
 
     pub fn done(&self) -> bool {
-        self.deals >= MAX_DEALS || (self.deals > 0 && self.candidates.iter().all(|c| self.wins_now(c)))
+        self.endgame.is_some()
+            || self.deals >= MAX_DEALS
+            || (self.deals > 0 && self.candidates.iter().all(|c| self.wins_now(c)))
     }
 
     /// Ajoute `chunks` paquets de distributions. Le nombre de cœurs ne change pas le résultat.
@@ -142,12 +225,21 @@ impl Analysis {
 
     /// Écart de `c` au meilleur coup sur leurs distributions communes, et son erreur type.
     fn gap(&self, c: &Candidate, leader: &Candidate) -> (f64, f64) {
+        if let (Some(a), Some(b)) = (&c.solved, &leader.solved) {
+            return (a.win - b.win, 0.0);
+        }
         let gaps: Vec<f64> = c.wins.iter().zip(&leader.wins).map(|(a, b)| a - b).collect();
         mean_and_error(&gaps)
     }
 
     /// Le meilleur coup parmi ceux qui ont vu toutes les distributions.
     fn leader(&self) -> &Candidate {
+        if self.endgame.is_some() {
+            let verdict = |c: &Candidate| c.solved.expect("tout est résolu");
+            let order = |a: &&Candidate, b: &&Candidate| better(&verdict(a), &verdict(b), 0);
+            // `max_by` garderait le dernier à égalité ; le premier est le plus simple.
+            return self.candidates.iter().rev().max_by(order).expect("au moins un coup");
+        }
         let value = |c: &&Candidate| (c.totals.wins[self.spot.me], c.totals.points[self.spot.me]);
         self.candidates
             .iter()
@@ -192,6 +284,15 @@ impl Analysis {
         c.played.total() as usize == self.spot.rack.len()
     }
 
+    /// Simule jusqu'à `deals` distributions, ou moins si un seul coup reste en lice.
+    pub fn decide(&mut self, deals: u32) {
+        let clear =
+            |a: &Self| a.candidates.iter().filter(|c| c.active).count() == 1 || a.wins_now(&a.candidates[0]);
+        while self.deals < deals && !clear(self) {
+            self.run(1, 1);
+        }
+    }
+
     /// Le meilleur coup à ce stade.
     pub fn best(&mut self) -> EngineMove {
         let best = self.ranking()[0].2;
@@ -200,6 +301,12 @@ impl Analysis {
 
     /// Chances de victoire estimées, erreur type de l'écart au premier, indice. Du meilleur au moins bon.
     fn ranking(&self) -> Vec<(f64, f64, usize)> {
+        if self.endgame.is_some() {
+            let verdict = |i: usize| self.candidates[i].solved.expect("tout est résolu");
+            let mut order: Vec<usize> = (0..self.candidates.len()).collect();
+            order.sort_by(|a, b| better(&verdict(*b), &verdict(*a), 0));
+            return order.into_iter().map(|i| (verdict(i).win, 0.0, i)).collect();
+        }
         let leader = self.leader();
         let top = leader.totals.wins[self.spot.me] / leader.wins.len().max(1) as f64;
         let mut ranking: Vec<(f64, f64, usize)> = self
@@ -232,6 +339,19 @@ impl Analysis {
 
     fn line(&mut self, i: usize, win: f64) -> Line {
         let (mv, reasons) = self.describe(i);
+        if let Some(verdict) = self.candidates[i].solved {
+            let me = self.spot.me;
+            let both = |mine: f64, other: f64| if me == 0 { vec![mine, other] } else { vec![other, mine] };
+            let evaluation = Evaluation {
+                win_rate: both(verdict.win, 1.0 - verdict.win),
+                points: both(verdict.points, 0.0 - verdict.points),
+                margin: 0.0,
+                exact: true,
+                turns_to_end: Some(verdict.turns),
+            };
+            let continuation = self.solved_line(i, &mv);
+            return Line { mv, evaluation, reasons, continuation };
+        }
         let continuation = self.reply(i, &mv).into_iter().collect();
         let c = &self.candidates[i];
         let n = c.wins.len().max(1) as f64;
@@ -344,6 +464,44 @@ impl Analysis {
         reasons
     }
 
+    /// La fin de la partie si chacun joue au mieux.
+    fn solved_line(&mut self, i: usize, mv: &EngineMove) -> Vec<EngineMove> {
+        let Some((state, endgame)) = &mut self.endgame else { return vec![] };
+        let Ok(next) = state.play(&self.candidates[i].played) else { return vec![] };
+        let Some(line) = endgame.best_line(&next, ENDGAME_LINE) else { return vec![] };
+        let opening = state.opening_points;
+        let mut opened = next.opened;
+        let mut table = match mv {
+            EngineMove::Play { table, .. } => table.clone(),
+            _ => self.spot.table.clone(),
+        };
+        // Joueur 0 : moi. Toutes les autres tuiles hors de la table sont à l'adversaire.
+        let on_table: HashSet<TileId> =
+            self.spot.table.iter().flat_map(|s| s.tiles.iter().copied()).collect();
+        let theirs = TileId::all().filter(|t| !on_table.contains(t) && !self.spot.rack.contains(t)).collect();
+        let racks: [Vec<TileId>; 2] = [self.spot.rack.clone(), theirs];
+        let mut moves = vec![];
+        for (turn, played) in line.into_iter().enumerate() {
+            let player = (next.current + turn) % 2;
+            if played.total() == 0 {
+                moves.push(EngineMove::Pass);
+                continue;
+            }
+            let placed: HashSet<TileId> = table.iter().flat_map(|s| s.tiles.iter().copied()).collect();
+            let free: Vec<TileId> = racks[player].iter().copied().filter(|t| !placed.contains(t)).collect();
+            let min_points = if opened[player] { 0 } else { opening };
+            let Some(mv) = plan_move(&mut self.solver, &table, &played.pick(&free), min_points) else {
+                break;
+            };
+            opened[player] = true;
+            if let EngineMove::Play { table: after, .. } = &mv {
+                table = after.clone();
+            }
+            moves.push(mv);
+        }
+        moves
+    }
+
     /// La réponse la plus fréquente du joueur suivant dans les simulations.
     fn reply(&mut self, i: usize, mv: &EngineMove) -> Option<EngineMove> {
         let replies = &self.candidates[i].replies;
@@ -381,9 +539,44 @@ impl Candidate {
             wins: vec![],
             totals: Outcome { wins: [0.0; 4], points: [0.0; 4] },
             replies: BTreeMap::new(),
+            solved: None,
             described: None,
         }
     }
+}
+
+/// À 2 joueurs, pioche vide : remplace les candidats par tous les coups possibles, avec leur résultat certain.
+fn solve_endgame(spot: &Spot, candidates: &mut Vec<Candidate>) -> Option<(EndState, Endgame)> {
+    let other = 1 - spot.me.min(1);
+    if spot.rack_counts.len() != 2 {
+        return None;
+    }
+    let theirs = match spot.known[other] {
+        Some(rack) if spot.hidden.is_empty() => rack,
+        None if spot.hidden.len() == usize::from(spot.rack_counts[other]) => {
+            let mut rack = Counts::EMPTY;
+            spot.hidden.iter().for_each(|k| rack.add(*k));
+            rack
+        }
+        _ => return None,
+    };
+    // Le joueur 0 de la recherche est celui au trait.
+    let state = EndState {
+        table: spot.table_counts(),
+        racks: [Counts::of(&spot.rack), theirs],
+        opened: [spot.opened[spot.me], spot.opened[other]],
+        current: 0,
+        passes: spot.passes as u8,
+        opening_points: spot.opening_points,
+    };
+    let mut endgame = Endgame::new(ENDGAME_BUDGET);
+    for (played, verdict) in endgame.moves(&state)? {
+        match candidates.iter_mut().find(|c| c.played == played) {
+            Some(known) => known.solved = Some(verdict),
+            None => candidates.push(Candidate { solved: Some(verdict), ..Candidate::new(played) }),
+        }
+    }
+    Some((state, endgame))
 }
 
 fn mean_and_error(values: &[f64]) -> (f64, f64) {
@@ -414,11 +607,16 @@ fn candidates(solver: &mut Solver, spot: &Spot) -> Vec<Counts> {
     let optional = Counts::of(&spot.rack);
     let mut found: Vec<Counts> = vec![];
     if !nothing_fits(&required, &optional) {
+        let mut work = 0;
         let mut try_weights = |weights: &Weights, found: &mut Vec<Counts>| {
+            // Sur une table immense, quelques bons coups tout de suite valent mieux que tous plus tard.
+            if work > CANDIDATE_BUDGET {
+                return;
+            }
             let problem = Problem { required, optional, weights, min_points, habits: None };
-            if let Some(s) =
-                solver.solve(&problem).filter(|s| s.played.total() > 0 && !found.contains(&s.played))
-            {
+            let solution = solver.solve(&problem);
+            work += solver.work();
+            if let Some(s) = solution.filter(|s| s.played.total() > 0 && !found.contains(&s.played)) {
                 found.push(s.played);
             }
         };
@@ -489,6 +687,18 @@ fn requested(spot: &Spot, action: &Action) -> Result<(Counts, Option<Vec<TableSe
         }
     }
     Ok((Counts::of(&mine), Some(table.clone())))
+}
+
+/// Une pioche a-t-elle permis de poser plus (1 ou 0), et la chance que cela arrive avant de piocher.
+pub fn draw_luck(solver: &mut Solver, view: &PlayerView, drawn: TileKind) -> Result<(f64, f64), String> {
+    let odds = tile_odds(solver, view)?;
+    let mut copies = [2.0; 53];
+    for tile in view.rack.iter().chain(view.table.iter().flat_map(|s| &s.tiles)) {
+        copies[usize::from(u8::from(tile.kind()))] -= 1.0;
+    }
+    let useful: f64 = odds.iter().zip(copies).filter(|(o, _)| o.unlocks).map(|(_, n)| n).sum();
+    let actual = odds[usize::from(u8::from(drawn))].unlocks;
+    Ok((f64::from(u8::from(actual)), useful / copies.iter().sum::<f64>()))
 }
 
 /// Où peut être chaque tuile, d'après les seules tuiles visibles.
