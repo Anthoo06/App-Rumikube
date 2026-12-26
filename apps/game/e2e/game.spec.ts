@@ -42,6 +42,15 @@ for (const bots of [1, 2, 3]) {
   });
 }
 
+test('les bots posent des tuiles sur la table', async ({ page }) => {
+  await startGame(page, 3);
+  const played = page.getByRole('group', { name: 'Table', exact: true }).getByRole('button');
+  await expect(async () => {
+    await page.locator('.draw:enabled').click({ timeout: 500 });
+    expect(await played.count()).toBeGreaterThanOrEqual(3);
+  }).toPass({ intervals: [50], timeout: 15_000 });
+});
+
 test('annuler mon dernier tour me rend ma main', async ({ page }) => {
   await startGame(page, 1);
   await myTurn(page);

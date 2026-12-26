@@ -6,6 +6,7 @@ export default defineConfig({
   base: './',
   plugins: [react()],
   build: { target: 'es2022' },
+  worker: { format: 'es' },
   // Vite déplacerait le code sans le .wasm qui l'accompagne.
   optimizeDeps: { exclude: ['@rumikube/bridge'] },
   // `tauri dev` attend ce port précis.

@@ -2,7 +2,7 @@ export const fr = {
   'app.name': 'Rumikube',
   'app.back': 'Accueil',
 
-  'home.intro': 'Version en construction : pour l’instant, les adversaires piochent toujours.',
+  'home.intro': 'Version en construction : les niveaux 15 à 20 jouent encore comme le 14.',
   'home.play': 'Jouer',
   'home.table': 'Essayer les gestes',
   'home.settings': 'Réglages',

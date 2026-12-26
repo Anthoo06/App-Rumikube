@@ -6,11 +6,12 @@ Branche : `claude/awesome-mendel-mexdht`
 
 | Tâche | État |
 |---|---|
-| B0 | terminé : documents lus, contrats relus, trois maquettes dans `apps/game/maquettes/table.html`. Style à choisir par l'utilisateur, avant B2 |
+| B0 | terminé : documents lus, contrats relus, trois maquettes dans `apps/game/maquettes/table.html`. Style par défaut : Aplats, les trois restent dans les réglages |
 | B10 | terminé : `packages/rating`, 18 tests verts, types corrects. Fait avant A0 car indépendant du moteur |
 | B1 | terminé : navigation, 3 thèmes, français et anglais, composant tuile, réglages. 15 tests unitaires, 8 parcours sur 3 tailles d’écran |
-| B2 | terminé : tirer, coller, aimant, annuler, tri, clavier. Essai dans l’écran « Essayer la table ». 38 tests unitaires et 11 parcours sur 3 écrans, au doigt, à la souris et au clavier |
-| B3 | en cours |
+| B2 | terminé : tirer, coller, aimant, annuler, tri, clavier. Essai dans l’écran « Essayer la table ». 37 tests unitaires et 11 parcours sur 3 écrans, au doigt, à la souris et au clavier |
+| B3 | terminé : parties complètes contre 1, 2 et 3 vrais bots, chronomètre, manches, retour en arrière, abandon. 78 tests unitaires, 84 parcours sur 3 tailles d’écran |
+| B4 | en cours |
 | B0b | en cours : le moteur natif répond sous Linux ; fabrication et essai Windows et Android lancés sur GitHub Actions |
 
 ## Demandes à Claude A

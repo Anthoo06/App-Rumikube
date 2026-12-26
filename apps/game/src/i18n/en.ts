@@ -4,7 +4,7 @@ export const en: Record<TextKey, string> = {
   'app.name': 'Rumikube',
   'app.back': 'Home',
 
-  'home.intro': 'Work in progress: for now, opponents always draw.',
+  'home.intro': 'Work in progress: levels 15 to 20 still play like level 14.',
   'home.play': 'Play',
   'home.table': 'Try the gestures',
   'home.settings': 'Settings',
