@@ -63,7 +63,7 @@ function Report({ id, review }: { id: string; review: GameReview }) {
     <>
       <section className="card">
         <Curve points={points} moments={moments} index={index} onIndex={setIndex} />
-        <a className="moment" href={hrefOf('analysis', { partie: id, coup: point.actionIndex })} aria-label={text('review.see', { turn: point.actionIndex + 1 })}>
+        <a className="moment" href={hrefOf('analysis', { partie: id, coup: point.actionIndex })} title={text('review.see', { turn: point.actionIndex + 1 })}>
           {turn ? <GradeSign grade={turn.grade} /> : null}
           <b>{Math.round(point.rate * 100)} %</b>
           <span>{turn ? text(`grade.${turn.grade}`) : null}</span>

@@ -30,7 +30,7 @@ test('sans partie, on part de 1000', async ({ page }) => {
 
 test('une partie classée change l’Elo, et la courbe la retrouve', async ({ page }) => {
   await lose(page);
-  const change = page.getByRole('link', { name: /^Elo : 9\d\d \(-\d+\)$/ });
+  const change = page.getByRole('link', { name: /^Elo : 9\d\d -\d+$/ });
   await expect(change).toBeVisible();
   const rating = (await change.textContent())!.match(/9\d\d/)![0];
   await change.click();

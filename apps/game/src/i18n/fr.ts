@@ -362,7 +362,7 @@ export const fr = {
   'lesson.strategy': 'Bien choisir',
   'lesson.reading': 'Compter',
   'lesson.endgame': 'Finir',
-  'lesson.done': '{name}, terminée',
+  'lesson.done': ', terminée',
   'lesson.retry': 'Réessayer',
   'lesson.finished': 'Leçon terminée',
   'lesson.nextLesson': 'Leçon suivante',
@@ -405,7 +405,7 @@ export const fr = {
   'new.afterDraw.true': 'On peut jouer',
 
   'over.unranked': 'Partie non classée',
-  'over.elo': 'Elo : {rating} ({change})',
+  'over.elo': 'Elo : {rating} {change}',
   'progress.title': 'Progrès',
   'progress.board': 'Classement',
   'progress.board.duo': 'À 2',

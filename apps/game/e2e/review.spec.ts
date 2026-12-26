@@ -33,7 +33,7 @@ test('le bilan montre la courbe, la précision et les moments clés, qui mènent
   await slider.press('Home');
   await expect(slider).toHaveAttribute('aria-valuetext', /^Tour 1, \d+ %$/);
   await slider.press('ArrowRight');
-  await expect(page.getByRole('link', { name: /^Analyser le tour [2-9]$/ })).toBeVisible();
+  await expect(page.getByTitle(/^Analyser le tour [2-9]$/)).toBeVisible();
 
   await moments.first().getByRole('link').click();
   await expect(page.getByRole('complementary', { name: 'Analyse' })).toBeVisible();

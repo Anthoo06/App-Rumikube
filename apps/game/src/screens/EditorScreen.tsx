@@ -109,7 +109,7 @@ function Editor({ core, position }: { core: CoreApi; position: Position }) {
             const count = sizeOf(rack);
             return (
               <li key={player} className="card" data-active={isActive || undefined}>
-                <button type="button" className="who" aria-label={handOf(player)} title={handOf(player)} aria-pressed={isActive} onClick={() => setPlace({ zone: 'rack', player })}>
+                <button type="button" className="who" aria-label={`${handOf(player)}, ${count}`} title={handOf(player)} aria-pressed={isActive} onClick={() => setPlace({ zone: 'rack', player })}>
                   <Avatar face={faceOf(player)} /><b className="count">{count}</b>
                 </button>
                 {isKnown(rack) && rack.length > 0 ? (

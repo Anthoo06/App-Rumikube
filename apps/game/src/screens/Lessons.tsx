@@ -18,9 +18,9 @@ export function Lessons() {
           const isDone = done?.includes(id) ?? false;
           return (
             <li key={id}>
-              <a className="card" href={hrefOf('lesson', { id })} aria-label={isDone ? text('lesson.done', { name }) : name}>
-                <span className="number">{i + 1}</span>
-                <span>{name}</span>
+              <a className="card" href={hrefOf('lesson', { id })}>
+                <span className="number">{i + 1}</span>{' '}
+                <span>{name}{isDone ? <span className="sr-only">{text('lesson.done')}</span> : null}</span>
                 {isDone ? <span className="sign"><Icon name="right" /></span> : <Icon name="forward" />}
               </a>
             </li>

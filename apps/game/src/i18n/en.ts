@@ -364,7 +364,7 @@ export const en: Record<TextKey, string> = {
   'lesson.strategy': 'Choosing well',
   'lesson.reading': 'Counting',
   'lesson.endgame': 'Finishing',
-  'lesson.done': '{name}, done',
+  'lesson.done': ', done',
   'lesson.retry': 'Try again',
   'lesson.finished': 'Lesson complete',
   'lesson.nextLesson': 'Next lesson',
@@ -407,7 +407,7 @@ export const en: Record<TextKey, string> = {
   'new.afterDraw.true': 'You may play',
 
   'over.unranked': 'Unranked game',
-  'over.elo': 'Elo: {rating} ({change})',
+  'over.elo': 'Elo: {rating} {change}',
   'progress.title': 'Progress',
   'progress.board': 'Ranking',
   'progress.board.duo': '2 players',

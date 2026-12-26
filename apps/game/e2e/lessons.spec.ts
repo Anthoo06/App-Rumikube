@@ -57,7 +57,7 @@ test('une leçon finie est cochée, et mène à la suivante', async ({ page }) =
   await expect(page.getByRole('heading', { name: 'Leçon terminée' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Leçon suivante' })).toBeVisible();
   await page.getByRole('link', { name: 'Leçons' }).click();
-  await expect(page.getByRole('link', { name: 'Compter, terminée' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Compter ?, terminée$/ })).toBeVisible();
 });
 
 test('chaque leçon tient à l’écran', async ({ page }) => {
