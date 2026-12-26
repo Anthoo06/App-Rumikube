@@ -401,21 +401,51 @@ Téléphone (paysage conseillé, portrait possible)
 │ Léo niv.8 ▪12   Mia niv.10 ▪7   Pioche 38    ⏱ 0:42 │
 ├─────────────────────────────────────────────────────┤
 │  [R5 R6 R7]    [N9 B9 O9]    [B1 B2 B3 B4]          │
-│  [O10 O11 O12 O13]           [ + nouvelle ]         │
+│  [O10 O11 O12 O13]                                  │
 ├─────────────────────────────────────────────────────┤
 │ N1 N2 R4 B7 B8 O3 O3 R11 R12 J                      │
 │ [789] [777]   [↶] [Réinitialiser] [Conseil] [Valider]│
 └─────────────────────────────────────────────────────┘
 ```
 
-- **Trois façons de déplacer** : glisser, toucher puis toucher la destination, ou double-toucher pour un placement évident.
-- Sélection de plusieurs tuiles, coupure d'une suite en un geste, zoom et défilement si la table est chargée.
+- **Tout se fait en tirant et en collant**, au doigt comme à la souris (détail ci-dessous). Pas de bouton ni de zone « Nouvelle », pas de mode « couper ».
+- Zoom et défilement si la table est chargée.
 - Une combinaison invalide est signalée tout de suite par un contour et une icône, avec la raison.
 - « Valider » indique ce qui manque : « encore 6 points pour ouvrir ».
 - Annuler et rétablir illimités pendant son tour ; réinitialiser remet la table d'origine.
 - Tri par couleur, par nombre, ou libre.
 - Les tuiles posées ce tour-ci et le dernier coup adverse restent repérables.
 - **PC** : clavier (D piocher, Entrée valider, Ctrl+Z annuler, Tab trier, H conseil), survol, fenêtre redimensionnable.
+
+### Gestes sur la table
+
+Demande de l'utilisateur : « Tu le tires et du coup ça le coupe en deux, tu les colles, ça les colle. » La table se comporte comme de vraies tuiles posées devant soi.
+
+**Tirer pour casser.** On appuie sur une tuile et on tire, sans attendre ni sélectionner :
+
+| Geste | Résultat, avec R3 R4 R5 R6 R7 |
+|---|---|
+| Tirer R5 vers le haut ou le bas | R5 part seul ; il reste R3 R4 et R6 R7 |
+| Tirer R5 vers la droite | La suite se coupe en deux : R5 R6 R7 part, R3 R4 reste |
+| Tirer R5 vers la gauche | R3 R4 R5 part, R6 R7 reste |
+| Tirer une tuile d'un groupe, dans n'importe quel sens | Cette tuile part seule |
+| Tirer le bord d'une combinaison | Toute la combinaison se déplace |
+
+Les tuiles qui vont partir se soulèvent dès le début du geste, pour que l'on voie ce que l'on prend. Le sens est fixé au début ; revenir au point de départ annule.
+
+**Approcher pour coller.** On lâche près d'autres tuiles et elles se collent :
+
+- Un aimant montre l'endroit avant que l'on lâche.
+- Les tuiles se remettent seules dans le bon ordre, joker compris (`arrangeSet`).
+- Deux morceaux incomplets peuvent se coller, même si le résultat n'est pas encore valide (R5 et R6, par exemple).
+- Si les tuiles ne vont pas ensemble, l'aimant ne se déclenche pas et elles restent à côté.
+- Poser un second R5 au milieu de R3 R4 R5 R6 R7 donne directement R3 R4 R5 et R5 R6 R7.
+
+**Lâcher sur un espace vide** crée une combinaison. Rien d'autre à faire.
+
+**Depuis la main**, c'est pareil : on tire une tuile, ou plusieurs après les avoir touchées. Une tuile posée pendant ce tour peut revenir en main de la même façon ; une tuile déjà sur la table avant le tour ne le peut pas.
+
+Le clavier et « toucher puis toucher la destination » restent possibles pour l'accessibilité, sans jamais être nécessaires.
 
 ### Conseils pendant la partie
 

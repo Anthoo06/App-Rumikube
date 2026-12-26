@@ -26,8 +26,9 @@ Chacun ne modifie que ses dossiers. C'est ce qui évite les conflits.
 3. **Après une tâche** : tests verts, suivi mis à jour, commit, push.
 4. **Besoin de l'autre** : l'écrire dans la partie « Demandes » de son propre suivi. L'autre y répond dans le sien.
 5. **Changer un contrat** : B fait une demande, A modifie. A annonce tout changement incompatible dans son suivi, avec la marche à suivre.
-6. **Ne jamais** pousser sur la branche de l'autre, réécrire un historique déjà poussé, ni pousser sur `main` sans l'accord de l'utilisateur.
-7. **Fin d'étape** : A et B fusionnent leurs branches, lancent tous les tests, puis l'utilisateur décide de l'envoi sur `main`.
+6. **Enchaîner** : une tâche finie, commencer la suivante sans demander à l'utilisateur. Ne lui poser une question que si lui seul peut répondre.
+7. **Ne jamais** pousser sur la branche de l'autre, réécrire un historique déjà poussé, ni pousser sur `main` sans l'accord de l'utilisateur.
+8. **Fin d'étape** : A et B fusionnent leurs branches, lancent tous les tests, puis l'utilisateur décide de l'envoi sur `main`.
 
 Pour ne jamais bloquer B, A livre d'abord un **moteur factice** qui respecte l'API : il pioche toujours et renvoie des analyses d'exemple. B construit tous les écrans dessus, puis le vrai moteur le remplace sans changer l'interface.
 
@@ -50,7 +51,7 @@ Pour ne jamais bloquer B, A livre d'abord un **moteur factice** qui respecte l'A
 | **A3** | Disposition qui change le moins la table, étapes animables | A2 | Rejouer les étapes donne exactement la table annoncée |
 | **A4** | Bots 0 à 14, caractères, exécution hors du fil d'affichage | A3 | 10 000 parties finies sans coup illégal |
 | **B1** | Vite, navigation, thèmes, langue, composant tuile, réglages | A0 | Tuile lisible et distincte sans la couleur |
-| **B2** | Table de jeu : glisser, toucher, sélection, coupure, annuler, tri | B1 | Tour complet au doigt, à la souris et au clavier |
+| **B2** | Table de jeu : tirer pour casser, approcher pour coller, annuler, tri (section « Gestes sur la table » du plan) | B1 | Tour complet au doigt et à la souris sans aucun bouton de manipulation, et au clavier |
 | **B3** | Déroulement : nouvelle partie, bots, chronomètre, animations, fin | B2, A1 | Partie complète contre 1, 2 et 3 bots |
 | **B4** | Stockage, reprise, historique, profils | B1 | Partie reprise après fermeture |
 | **B5** | PWA hors ligne, premières versions Windows et Android jouables | B3, B0b | Installées et testées sur un PC et un téléphone |

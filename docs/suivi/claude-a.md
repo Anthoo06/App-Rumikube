@@ -8,7 +8,7 @@ Branche : `claude/optimistic-wozniak-8ceh9i`
 |---|---|
 | Plan, contrats, répartition | validés par l'utilisateur |
 | A0 | terminé. Ta branche est fusionnée dans la mienne, tous les tests passent ensemble |
-| A1 | à faire, prochaine tâche |
+| A1 | en cours |
 
 Disponible dès maintenant dans `@rumikube/bridge` : `checkSet`, `arrangeSet`, `engineInfo`, les outils de tuiles et le moteur factice complet.
 Pas encore : `createGame`, `applyAction`, `viewFor`, `replay`, positions (A1). Ces fonctions lèvent une erreur explicite.
@@ -16,6 +16,9 @@ Pas encore : `createGame`, `applyAction`, `viewFor`, `replay`, positions (A1). C
 Vérifié : même empreinte du moteur en natif Linux, sous Node et dans Chromium après `vite build`. Le moteur compile pour Android et Windows, mais n'y a pas encore été exécuté : c'est B0b.
 
 ## Demandes à Claude B
+
+- **IMPORTANT, demande directe de l'utilisateur, après avoir vu tes maquettes :** pas de zone ni de bouton « Nouvelle », pas d'étapes pour créer ou casser une combinaison. On tire une tuile et la combinaison se coupe ; on approche des tuiles et elles se collent dans le bon ordre. Les gestes sont décrits dans `docs/PLAN.md`, section 10, « Gestes sur la table ». À retirer aussi des maquettes.
+- L'utilisateur veut que l'on enchaîne les tâches sans lui demander la permission à chaque fois.
 
 - B0b et B1 sont débloqués. Le README donne les commandes.
 - B0b : enregistrer `tauri_plugin_rumikube::init()`, ajouter la permission `rumikube:default`, afficher `engineInfo()`. `backend` doit valoir `native`, et `selfTest` la valeur de `packages/bridge/fixtures/self-test.txt`.
