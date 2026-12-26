@@ -30,6 +30,9 @@ test('de l’accueil à un exercice réussi, qui fait monter le niveau', async (
   await page.goto('/');
   // Tout le menu se voit sans défiler.
   for (const link of await page.locator('.home nav a').all()) await expect(link).toBeInViewport({ ratio: 0.99 });
+  // Aucun mot coupé en deux.
+  const heights = await page.locator('.home .link').evaluateAll((links) => links.map((link) => link.scrollHeight));
+  expect(new Set(heights).size).toBe(1);
   await page.getByRole('link', { name: 'S’entraîner' }).click();
   await expect(page.getByLabel('Ton niveau')).toHaveText('1000');
   await page.getByRole('link', { name: 'Valide ou non' }).click();

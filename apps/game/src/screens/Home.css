@@ -10,6 +10,7 @@
 .home nav .main:first-child { min-height: 68px; font-size: 24px; }
 .home .link { display: grid; justify-items: center; align-content: center; gap: 4px; min-width: 0; min-height: 64px; padding: 6px 2px; border-radius: var(--radius); color: inherit; font-size: 15px; font-weight: 700; line-height: 1.2; text-decoration: none; overflow-wrap: anywhere; }
 .home .link svg { width: 28px; height: 28px; }
+@media (max-width: 380px), (max-height: 500px) { .home nav { column-gap: 0; } .home .link { font-size: 13.5px; } }
 @media (hover: hover) { .home .link:hover { background: color-mix(in srgb, currentColor 12%, transparent); } }
 
 .scene { position: absolute; inset: 0; pointer-events: none; }
