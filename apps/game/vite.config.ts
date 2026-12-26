@@ -1,6 +1,6 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
-import { offline } from './offline';
+import { offline } from './offline.ts';
 
 export default defineConfig({
   // Chemins relatifs : la même version marche dans Tauri et sur le web, même dans un sous-dossier.
