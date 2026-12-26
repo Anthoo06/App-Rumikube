@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { initCore } from '@rumikube/bridge';
 import { readWasm } from '@rumikube/bridge/node';
-import { bracketOf, latestTournament, newTournament, nearestLevel, tournamentMatch } from './tournament';
+import { bracketOf, latestTournament, newTournament, nearestLevel, sizeOf, tournamentMatch } from './tournament';
 
 const core = await initCore(await readWasm());
 const eloOfLevel = (level: number) => 700 + level * 80;
@@ -81,4 +81,17 @@ test('le niveau le plus proche de mon Elo', () => {
   expect(nearestLevel(1000, eloOfLevel)).toBe(4);
   expect(nearestLevel(0, eloOfLevel)).toBe(0);
   expect(nearestLevel(9999, eloOfLevel)).toBe(20);
+});
+
+test('à seize : un tour de plus, seize noms différents, et tout se retrouve depuis les parties', () => {
+  const id = newTournament(10, 'x', 16);
+  const { rounds, opponent } = bracket(id, []);
+  expect(new Set(rounds[0]!.map((player) => player.name)).size).toBe(16);
+  const levels = rounds[0]!.slice(1).map((player) => player.level!);
+  expect([Math.min(...levels), Math.max(...levels)]).toEqual([7, 13]);
+  expect(bracket(id, [true, true, true]).rounds.map((round) => round.length)).toEqual([16, 8, 4, 2]);
+  expect(bracket(id, [true, true, true, true]).rounds[4]![0]!.level).toBeNull();
+  const { id: matchId } = tournamentMatch(core, id, 1, opponent!, 'Moi');
+  expect(latestTournament([{ matchId, won: 1, finishedAt: 1 }], undefined)).toEqual({ id, results: [true] });
+  expect([sizeOf(id), sizeOf(newTournament(10, 'x'))]).toEqual([16, 8]);
 });

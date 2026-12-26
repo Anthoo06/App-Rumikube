@@ -55,6 +55,19 @@ test('tournoi : éliminé au premier tour, le tableau se termine et un autre com
   await expect(page.getByRole('button', { name: 'Jouer' })).toBeVisible();
 });
 
+test('tournoi à seize : les huitièmes tiennent à l’écran, puis viennent les quarts', async ({ page }) => {
+  await page.goto('/#/tournoi');
+  await page.getByRole('radio', { name: '16' }).check();
+  await expect(page.getByRole('list', { name: 'Huitièmes de finale' }).getByRole('listitem')).toHaveCount(16);
+  expect(await isTooWide(page)).toBe(false);
+  await page.getByRole('button', { name: 'Jouer' }).click();
+  await resign(page);
+  await page.getByRole('link', { name: 'Continuer' }).click();
+  await expect(page.getByRole('list', { name: 'Quarts de finale' }).getByRole('listitem')).toHaveCount(8);
+  await expect(page.getByRole('list', { name: 'Vainqueur' }).getByRole('listitem')).toHaveCount(1);
+  await expect(page.getByRole('radio', { name: '16' })).toHaveCount(0);
+});
+
 test('à plusieurs : la main reste cachée pendant le passage', async ({ page }) => {
   await page.goto('/#/nouvelle-partie?mode=plusieurs');
   await page.getByRole('radio', { name: '3' }).check();

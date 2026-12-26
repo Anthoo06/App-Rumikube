@@ -16,6 +16,9 @@ import './themes/rewards.css';
 import { isTauri } from '@tauri-apps/api/core';
 import { App } from './App';
 import { listenToBackButton } from './back';
+import { resolveLanguage, translate } from './i18n';
+import { canRemind, remindEveryDay } from './reminder';
+import { useSettings } from './settings';
 import { storage } from './storage/storage';
 
 // Sans stockage, l'application marche quand même : les écrans concernés le disent.
@@ -24,6 +27,9 @@ storage.ensureProfile().catch(console.warn);
 void navigator.storage?.persist?.();
 
 if (isTauri()) listenToBackButton();
+// Une mise à jour du jeu efface les rappels programmés, et la langue a pu changer.
+const { reminder, language } = useSettings.getState();
+if (reminder === 'on' && canRemind()) remindEveryDay(translate(resolveLanguage(language, navigator.languages), 'reminder.body')).catch(console.warn);
 // Les versions Windows et Android ont déjà tous leurs fichiers.
 if (import.meta.env.PROD && !isTauri()) void navigator.serviceWorker?.register('./sw.js').catch(console.warn);
 

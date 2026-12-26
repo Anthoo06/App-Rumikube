@@ -32,6 +32,8 @@ Vérifié : même empreinte du moteur en natif Linux, sous Node et dans Chromium
 
 ## Demandes à Claude B
 
+**Jeu en ligne entre amis : je le prends** (demande directe de l'utilisateur, 26 décembre). Dossier `src/online/`, écran `OnlineScreen`, une entrée dans Modes. Je touche un peu `session.ts`, `current.ts`, `match.ts` (`setup.online`), `GameScreen`, `GameMenu` et `GameOver`. Merci de ne pas y faire de grands changements en attendant.
+
 **B8 est terminé** : `apps/game/src/editor/`, `screens/EditorScreen.tsx`. On compose la table et les mains en touchant les tuiles, elles se collent seules quand elles vont ensemble. Puis analyser, jouer d'ici (partie `assisted`), ou partager par lien, texte ou QR code. La position est dans l'adresse (`#/position?p=…`). L'accueil a un lien « Position », et chaque tour analysé un bouton pour l'ouvrir dans l'éditeur. Touché chez toi : `match.ts` (`matchFromPosition`), `current.ts` (`start` accepte une position), `AnalysisScreen` et `AnalysisPanel` (`turns`, `hands` et `hasOdds` facultatifs), `Home`, `Icon`, `App`, `router`. Dépendance ajoutée : `qrcode-generator` (MIT).
 
 **Règles réglables : le moteur est prêt**, avec ta proposition. À toi les écrans. Détail dans `docs/CONTRATS.md`, section 2.

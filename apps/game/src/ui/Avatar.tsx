@@ -22,7 +22,7 @@ const FACES = {
 const CROWN = <path d="M29 20l8-17 13 10L63 3l8 17q-21-7-42 0z" fill="#ffc83a" stroke="#b97a0c" strokeWidth="2" strokeLinejoin="round"/>;
 
 export type Face = keyof typeof FACES;
-const BOT_FACES: Record<string, Face> = { Léo: 'fox', Mia: 'owl', Noé: 'bear', Zoé: 'rabbit', Tom: 'frog', Ana: 'panda', Max: 'pig' };
+const BOT_FACES: Record<string, Face> = { Léo: 'fox', Mia: 'owl', Noé: 'bear', Zoé: 'rabbit', Tom: 'frog', Ana: 'panda', Max: 'pig', Eva: 'fox', Hugo: 'owl', Lina: 'rabbit', Sam: 'bear', Jade: 'panda', Paul: 'pig', Iris: 'frog', Luc: 'fox' };
 const HUMAN_FACES: readonly Face[] = ['cat', 'rabbit', 'frog', 'panda'];
 
 /** Je suis le chat ; chaque bot garde le même animal. `index` : la place, quand on joue à plusieurs. */

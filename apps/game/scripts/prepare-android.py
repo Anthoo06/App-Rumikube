@@ -9,49 +9,29 @@ from pathlib import Path
 MAIN = Path(__file__).parents[1] / "src-tauri/gen/android/app/src/main"
 MANIFEST = MAIN / "AndroidManifest.xml"
 ACTIVITY = MAIN / "java/fr/rumikube/jeu/MainActivity.kt"
-# Android peut recréer la fenêtre à tout moment. Chaque fenêtre a donc son propre bouton retour,
-# ce que Tauri ne fait pas : le sien reste lié à la première, et le jeu se fermait.
-ACTIVITY_CODE = """package fr.rumikube.jeu
+# Android recrée parfois l'écran (taille du texte, zoom, thème du téléphone). Tauri n'écoute le bouton retour que
+# sur le premier écran : sur le suivant, un retour fermait le jeu. Ici, chaque nouvelle page a son écoute.
+BACK = """
+  private var back: androidx.activity.OnBackPressedCallback? = null
 
-import android.os.Bundle
-import android.webkit.WebView
-import androidx.activity.OnBackPressedCallback
-import androidx.activity.enableEdgeToEdge
-
-class MainActivity : TauriActivity() {
-  private var page: WebView? = null
-
-  private val back = object : OnBackPressedCallback(true) {
-    override fun handleOnBackPressed() {
-      val web = page ?: return finish()
-      // La page rend false quand il faut quitter. Pas encore prête : on quitte aussi.
-      web.evaluateJavascript("window.rumikubeBack ? window.rumikubeBack() : false") { stays ->
-        if (stays != "true") finish()
-      }
-    }
-  }
-
-  /** Le dernier inscrit répond le premier : on repasse devant celui de Tauri. */
-  private fun listenToBack() {
-    back.remove()
-    onBackPressedDispatcher.addCallback(this, back)
-  }
-
-  override fun onCreate(savedInstanceState: Bundle?) {
-    enableEdgeToEdge()
-    super.onCreate(savedInstanceState)
-    listenToBack()
-  }
-
-  override fun onWebViewCreate(webView: WebView) {
+  override fun onWebViewCreate(webView: android.webkit.WebView) {
     super.onWebViewCreate(webView)
-    page = webView
-    listenToBack()
+    back?.remove()
+    back = object : androidx.activity.OnBackPressedCallback(true) {
+      override fun handleOnBackPressed() {
+        // Voir src/back.ts. Rien derrière, ou page pas encore prête : le jeu passe en arrière-plan.
+        webView.evaluateJavascript("window.rumikubeBack?.()") { if (it != "true") moveTaskToBack(true) }
+      }
+    }.also { onBackPressedDispatcher.addCallback(this, it) }
   }
 
-  override fun onWebViewHistoryChanged(webView: WebView) {
+  // Le dernier inscrit répond en premier, et Tauri inscrit le sien après la création de la page.
+  override fun onWebViewHistoryChanged(webView: android.webkit.WebView) {
     super.onWebViewHistoryChanged(webView)
-    listenToBack()
+    back?.let {
+      it.remove()
+      onBackPressedDispatcher.addCallback(this, it)
+    }
   }
 }
 """
@@ -69,5 +49,16 @@ if "xmlns:tools" not in text:
 # Le vibreur du téléphone, pour sentir les tuiles se poser.
 text = text.replace("<application", '<uses-permission android:name="android.permission.VIBRATE" />\n    <application', 1)
 MANIFEST.write_text(text.replace("</application>", WITHOUT_EMOJIS.strip()))
-assert "class MainActivity : TauriActivity()" in ACTIVITY.read_text(), "le projet créé par Tauri a changé"
-ACTIVITY.write_text(ACTIVITY_CODE)
+
+code = ACTIVITY.read_text().rstrip()
+assert "class MainActivity : TauriActivity() {" in code and code.endswith("}") and "onWebViewCreate" not in code, "l'écran créé par Tauri a changé"
+ACTIVITY.write_text(code[:-1].rstrip() + "\n" + BACK)
+
+# L'icône du rappel : une tuile. Android n'en garde que la forme.
+(MAIN / "res/drawable").mkdir(parents=True, exist_ok=True)
+(MAIN / "res/drawable/rappel.xml").write_text("""<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#fff" android:fillType="evenOdd"
+        android:pathData="M7,2h10a2,2 0 0 1 2,2v16a2,2 0 0 1 -2,2h-10a2,2 0 0 1 -2,-2v-16a2,2 0 0 1 2,-2zM12,8a4,4 0 1 0 0,8a4,4 0 1 0 0,-8z" />
+</vector>
+""")

@@ -82,14 +82,25 @@ def tiles(nodes) -> int:
     return sum(bool(TILE.match(name_of(node))) for node in nodes)
 
 
+def reminder(nodes):
+    """Le « Oui » qui suit le titre du rappel."""
+    names = [name_of(node) for node in nodes]
+    title = next((i for i, name in enumerate(names) if name in ("Rappel à 19 h", "Reminder at 7 pm")), None)
+    return None if title is None else button("Oui|On")(nodes[title:])
+
+
+def back() -> None:
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+
+
 def main() -> None:
+    home, settings = button("Reprendre|Resume"), button("Réglages|Settings")
     adb("install", "-r", sys.argv[1])
     adb("shell", "am", "start", "-W", "-n", "fr.rumikube.jeu/.MainActivity")
-    tap(wait_for("accueil : Réglages", button("Réglages|Settings")))
+    tap(wait_for("accueil : Réglages", settings))
     wait_for(f"le moteur natif répond, contrôle {CHECK}", scrolling(lambda nodes: any(
         re.search(rf"(Moteur natif|Native engine) .*{CHECK}", name_of(node)) for node in nodes)))
-    print("Retour, à", adb("shell", "date", "+%H:%M:%S").decode().strip(), flush=True)
-    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    back()
     tap(wait_for("retour à l'accueil : Jouer", button("Jouer|Play")))
     tap(wait_for("réglages de la partie : Commencer", scrolling(button("Commencer|Start"))))
 
@@ -100,21 +111,32 @@ def main() -> None:
                      lambda nodes: draw(nodes) and tiles(nodes) > before and tiles(nodes))
     print(f"Tuiles à l'écran : {before}, puis {after}")
 
-    # Le retour ramène à l'accueil sans perdre la partie, puis quitte le jeu.
-    resume = button("Reprendre|Resume")
-    for _ in range(4):
-        if resume(read_screen()):
-            break
-        adb("shell", "input", "keyevent", "KEYCODE_BACK")
-        time.sleep(4)
-    wait_for("accueil : la partie peut reprendre", resume, 30)
-    adb("shell", "input", "keyevent", "KEYCODE_BACK")
-    end = time.monotonic() + 30
-    while b"fr.rumikube.jeu" in b"".join(line for line in adb("shell", "dumpsys", "window").splitlines() if b"mCurrentFocus" in line):
-        if time.monotonic() > end:
-            sys.exit("Le retour depuis l'accueil ne quitte pas le jeu")
-        time.sleep(1)
-    print("✓ un retour depuis l'accueil quitte le jeu", flush=True)
+    tap(wait_for("menu de la partie", button("Menu")))
+    wait_for("menu ouvert", button("Abandonner|Resign"))
+    back()
+    wait_for("un retour ferme le menu, pas la partie", lambda nodes: draw(nodes) and not button("Abandonner|Resign")(nodes))
+    back()
+    wait_for("de la partie à l'accueil", home)
+
+    # Un autre zoom force Android à recréer l'écran : le bouton retour doit marcher aussi sur le nouveau.
+    running = adb("shell", "pidof", "fr.rumikube.jeu")
+    zoom = int(re.findall(r"\d+", adb("shell", "wm", "density").decode())[-1])
+    adb("shell", "wm", "density", str(zoom - 20))
+    time.sleep(5)
+    tap(wait_for("écran recréé : Réglages", settings))
+    wait_for("écran des réglages", lambda nodes: any(name_of(node) in ("Thème", "Theme") for node in nodes))
+    tap(wait_for("rappel : Oui", scrolling(reminder)))
+    tap(wait_for("Android demande l'accord", button("Allow|Autoriser")))
+    wait_for("le rappel est programmé", lambda nodes: b"fr.rumikube.jeu/app.tauri.notification" in adb("shell", "dumpsys", "alarm"))
+    back()
+    wait_for("retour à l'accueil sur le nouvel écran", home)
+
+    back()
+    wait_for("un retour depuis l'accueil met le jeu de côté", lambda nodes: nodes and not home(nodes))
+    adb("shell", "am", "start", "-W", "-n", "fr.rumikube.jeu/.MainActivity")
+    wait_for("le jeu revient où il était", home)
+    if adb("shell", "pidof", "fr.rumikube.jeu") != running:
+        sys.exit("Le jeu s'était fermé entre-temps")
 
 
 try:
