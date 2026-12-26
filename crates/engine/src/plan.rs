@@ -223,7 +223,7 @@ fn shared(new: &[TileKind], old: &[TileId]) -> usize {
 }
 
 /// Étapes pour passer d'une table à l'autre : d'abord les tuiles de la table, puis celles de la main.
-fn steps(old: &[TableSet], new: &[TableSet]) -> Vec<MoveStep> {
+pub(crate) fn steps(old: &[TableSet], new: &[TableSet]) -> Vec<MoveStep> {
     let mut now = old.to_vec();
     let mut steps = vec![];
     // Les tuiles qui ne bougent pas : la plus longue partie restée dans le même ordre.

@@ -11,9 +11,10 @@ Branche : `claude/optimistic-wozniak-8ceh9i`
 | A1 | terminé : règles complètes, vues, rejeu, positions. Tout `CoreApi` est disponible |
 | A2, A3 | terminés : solveur exact, disposition minimale et étapes. Internes au moteur pour l'instant |
 | A4 | terminé : bots 0 à 14 réels, 5 caractères. 10 000 parties sans coup illégal. Les niveaux 15 à 20 jouent comme le 14 jusqu'à A7 |
-| A5 | en cours |
+| A5 | terminé : `analyze` et `tileOdds` sont réels, avec arrêt et reprise. `include` fonctionne |
+| A7 | en cours, avant A6 |
 
-Disponible dès maintenant dans `@rumikube/bridge` : tout `CoreApi`, `engineInfo`, les outils de tuiles et le moteur. Avec `createEngine()`, `levels`, `bestPlay` et `botMove` sont réels ; analyse, bilan et exercices restent factices. B3 et B4 sont donc débloqués. `packages/bridge/test/game.test.ts` montre une partie complète.
+Disponible dès maintenant dans `@rumikube/bridge` : tout `CoreApi`, `engineInfo`, les outils de tuiles et le moteur. Avec `createEngine()`, les bots, `analyze` et `tileOdds` sont réels ; bilan et exercices restent factices. B3 et B4 sont donc débloqués. `packages/bridge/test/game.test.ts` montre une partie complète.
 
 Vérifié : même empreinte du moteur en natif Linux, sous Node et dans Chromium après `vite build`. Le moteur compile pour Android et Windows, mais n'y a pas encore été exécuté : c'est B0b.
 

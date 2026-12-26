@@ -2,9 +2,11 @@
 //! Le natif (Tauri) et le WebAssembly appellent la même fonction `call`.
 
 use rumikube_core::*;
-use rumikube_engine::{Solver, best_play, bot_move, levels};
+use rumikube_engine::{Analysis, AnalysisInput, Solver, best_play, bot_move, levels, tile_odds};
 use serde::Deserialize;
 use serde_json::{Value, json};
+use std::collections::HashMap;
+use std::sync::Mutex;
 
 #[derive(Deserialize)]
 #[serde(tag = "method", content = "params", rename_all = "camelCase")]
@@ -50,6 +52,23 @@ enum Request {
     BestPlay {
         view: PlayerView,
     },
+    TileOdds {
+        view: PlayerView,
+    },
+    AnalysisStart {
+        input: AnalysisInput,
+        lines: usize,
+        include: Vec<Action>,
+    },
+    /// Ajoute des paquets de 20 distributions et rend l'analyse à jour.
+    AnalysisStep {
+        id: u32,
+        chunks: u32,
+        threads: Option<usize>,
+    },
+    AnalysisStop {
+        id: u32,
+    },
     BotMove {
         view: PlayerView,
         level: u8,
@@ -62,6 +81,15 @@ enum Request {
         config: GameConfig,
         seed: String,
     },
+}
+
+/// Analyses en cours. Une étape retire la sienne pendant le calcul, pour ne pas bloquer les autres.
+static ANALYSES: Mutex<(u32, Option<HashMap<u32, Analysis>>)> = Mutex::new((0, None));
+
+fn analyses<T>(use_them: impl FnOnce(&mut u32, &mut HashMap<u32, Analysis>) -> T) -> T {
+    let mut guard = ANALYSES.lock().unwrap_or_else(|e| e.into_inner());
+    let (last, running) = &mut *guard;
+    use_them(last, running.get_or_insert_default())
 }
 
 /// Réponse : `{"ok": valeur}` ou `{"error": "message"}`. Ne panique pas sur une requête invalide.
@@ -100,6 +128,27 @@ fn handle(request: Request) -> Result<Value, String> {
         Request::ParsePosition { text } => json!(parse_position(&text)?),
         Request::PositionOf { view } => json!(position_of(&view)),
         Request::Levels => json!(levels()),
+        Request::TileOdds { view } => {
+            check_view(&view)?;
+            json!(tile_odds(&mut Solver::new(), &view)?)
+        }
+        Request::AnalysisStart { input, lines, include } => {
+            let analysis = Analysis::new(&input, lines, &include, 1)?;
+            json!(analyses(|last, running| {
+                *last += 1;
+                running.insert(*last, analysis);
+                *last
+            }))
+        }
+        Request::AnalysisStep { id, chunks, threads } => {
+            let mut analysis = analyses(|_, running| running.remove(&id)).ok_or("analyse inconnue")?;
+            let cores = || std::thread::available_parallelism().map_or(1, |n| n.get());
+            analysis.run(chunks, threads.unwrap_or_else(cores));
+            let update = analysis.update();
+            analyses(|_, running| running.insert(id, analysis));
+            json!(update)
+        }
+        Request::AnalysisStop { id } => json!(analyses(|_, running| running.remove(&id)).is_some()),
         Request::BestPlay { view } => {
             check_view(&view)?;
             json!(best_play(&mut Solver::new(), &view))

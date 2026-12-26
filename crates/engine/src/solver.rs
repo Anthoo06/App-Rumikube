@@ -16,7 +16,34 @@ use rumikube_core::{Color, JOKER_KIND, TileId, TileKind};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Counts(pub [u8; 53]);
 
+impl std::ops::AddAssign<&Counts> for Counts {
+    fn add_assign(&mut self, other: &Counts) {
+        self.0.iter_mut().zip(other.0).for_each(|(a, b)| *a += b);
+    }
+}
+
+impl std::ops::SubAssign<&Counts> for Counts {
+    fn sub_assign(&mut self, other: &Counts) {
+        self.0.iter_mut().zip(other.0).for_each(|(a, b)| *a -= b);
+    }
+}
+
 impl Counts {
+    pub fn add(&mut self, kind: TileKind) {
+        self.0[index(kind)] += 1;
+    }
+
+    /// Prend dans `tiles` les tuiles correspondant à ce compte.
+    pub fn pick(mut self, tiles: &[TileId]) -> Vec<TileId> {
+        let take = |tile: &&TileId| {
+            let count = &mut self.0[index(tile.kind())];
+            let taken = *count > 0;
+            *count -= u8::from(taken);
+            taken
+        };
+        tiles.iter().filter(take).copied().collect()
+    }
+
     pub const EMPTY: Counts = Counts([0; 53]);
 
     pub fn of<'a>(tiles: impl IntoIterator<Item = &'a TileId>) -> Self {
@@ -121,6 +148,11 @@ pub struct Solver {
     layer_start: usize,
 }
 
+/// Vrai si aucune tuile facultative ne peut servir. Très rapide, mais « faux » ne garantit rien.
+pub fn nothing_fits(required: &Counts, optional: &Counts) -> bool {
+    usable(required, optional).iter().all(|c| *c == 0)
+}
+
 impl Solver {
     pub fn new() -> Self {
         Self::default()
@@ -154,6 +186,8 @@ impl Solver {
         assert!(problem.min_points < 64);
         let (table_jokers, all_jokers) =
             (problem.required.jokers(), problem.required.jokers() + problem.optional.jokers());
+        let optional = usable(&problem.required, &problem.optional);
+        let available = |kind: usize| problem.required.0[kind] + optional[kind];
         self.nodes.clear();
         self.nodes.push(Node { key: 0, score: 0, previous: 0, choice: Choice::default() });
         let mut layer = 0..1;
@@ -167,7 +201,8 @@ impl Solver {
                     color: color as u32,
                     number: number as u8 + 1,
                     required,
-                    available: required + problem.optional.0[kind],
+                    available: available(kind),
+                    after: [1, 2].map(|d| if number + d < 13 { Some(available(kind + d)) } else { None }),
                     all_jokers,
                     weight: problem.weights[kind],
                     min_points: problem.min_points,
@@ -215,6 +250,13 @@ impl Solver {
             for group in 0..=(most - run).min(3) {
                 let tokens = run + group;
                 if tokens < step.required {
+                    continue;
+                }
+                // Les suites à prolonger doivent pouvoir l'être aux deux nombres suivants.
+                let spare = step.all_jokers - used - tokens.saturating_sub(step.available);
+                let room = |after: Option<u8>| after.map_or(0, |n| n + spare);
+                let (new, second) = (run - must - extended, one);
+                if new + second > room(step.after[0]) || new > room(step.after[1]) {
                     continue;
                 }
                 let (max, sum) = (group_max.max(group), group_sum + group);
@@ -357,9 +399,45 @@ struct Step<'a> {
     number: u8,
     required: u8,
     available: u8,
+    /// Tuiles disponibles aux deux nombres suivants, `None` après 13.
+    after: [Option<u8>; 2],
     all_jokers: u8,
     weight: i32,
     min_points: u8,
+}
+
+/// Retire les tuiles facultatives qui n'entrent dans aucune combinaison, même avec toutes les autres.
+fn usable(required: &Counts, optional: &Counts) -> [u8; 53] {
+    let jokers = i32::from(required.jokers() + optional.jokers());
+    let mut left = optional.0;
+    let here = |left: &[u8; 53], color: usize, number: i32| {
+        (0..13).contains(&number) && {
+            let kind = color * 13 + number as usize;
+            required.0[kind] + left[kind] > 0
+        }
+    };
+    loop {
+        let mut changed = false;
+        for kind in (0..52).filter(|k| optional.0[*k] > 0) {
+            if left[kind] == 0 {
+                continue;
+            }
+            let (color, number) = (kind / 13, (kind % 13) as i32);
+            let group = (0..4).filter(|c| here(&left, *c, number)).count() as i32;
+            let run = (number - 2..=number)
+                .filter(|start| *start >= 0 && start + 2 < 13)
+                .map(|start| (start..start + 3).filter(|n| here(&left, color, *n)).count() as i32)
+                .max()
+                .unwrap_or(0);
+            if group.max(run) + jokers < 3 {
+                left[kind] = 0;
+                changed = true;
+            }
+        }
+        if !changed {
+            return left;
+        }
+    }
 }
 
 /// Des jetons de groupe forment `g` groupes de 3 ou 4 si aucune couleur n'en a plus de `g`.

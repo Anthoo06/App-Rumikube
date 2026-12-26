@@ -163,9 +163,7 @@ fn choose(
         let complete = solver.solve(&hand.problem(Counts::EMPTY, &most_tiles()));
         if let Some(complete) = complete.filter(|s| s.played.total() > 0) {
             let mut others = hand.clone();
-            for (count, kept) in others.counts.0.iter_mut().zip(complete.played.0) {
-                *count -= kept;
-            }
+            others.counts -= &complete.played;
             if let Some(played) = others.see(solver, vision, &weights) {
                 return hand.build(solver, played);
             }
@@ -206,14 +204,7 @@ impl<'a> Hand<'a> {
     }
 
     fn build(&self, solver: &mut Solver, played: Counts) -> Option<EngineMove> {
-        let mut left = played;
-        let take = |tile: &&TileId| {
-            let count = &mut left.0[usize::from(u8::from(tile.kind()))];
-            let taken = *count > 0;
-            *count -= u8::from(taken);
-            taken
-        };
-        let tiles: Vec<TileId> = self.rack.iter().filter(take).copied().collect();
+        let tiles = played.pick(self.rack);
         plan_move(solver, self.table, &tiles, self.min_points)
     }
 
@@ -283,7 +274,7 @@ impl<'a> Hand<'a> {
                         continue;
                     }
                     let mut required = *required;
-                    required.0.iter_mut().zip(set.0).for_each(|(a, b)| *a += b);
+                    required += set;
                     let score = score(solver, required);
                     if score > best.0 {
                         best = (score, required);
@@ -328,10 +319,10 @@ impl<'a> Hand<'a> {
             }
         }
         let mut seen = Counts::of(self.table.iter().flat_map(|s| &s.tiles));
-        seen.0.iter_mut().zip(self.counts.0).for_each(|(a, b)| *a += b);
+        seen += &self.counts;
         let value = |played: &Counts| {
             let mut left = self.counts;
-            left.0.iter_mut().zip(played.0).for_each(|(a, b)| *a -= b);
+            left -= played;
             leftover_value(&left, &seen, late)
         };
         candidates.into_iter().rev().max_by(|a, b| value(a).total_cmp(&value(b)))
