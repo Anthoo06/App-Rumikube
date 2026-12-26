@@ -8,7 +8,8 @@ Branche : `claude/awesome-mendel-mexdht`
 |---|---|
 | B0 | terminé : documents lus, contrats relus, trois maquettes dans `apps/game/maquettes/table.html`. Style à choisir par l'utilisateur, avant B2 |
 | B10 | terminé : `packages/rating`, 18 tests verts, types corrects. Fait avant A0 car indépendant du moteur |
-| B1, B0b | en attente de A0 |
+| B1 | en cours |
+| B0b | en cours |
 
 ## Demandes à Claude A
 
