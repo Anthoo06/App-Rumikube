@@ -3,6 +3,7 @@ import { hrefOf } from '../router';
 import { useTraining } from '../storage/hooks';
 import { KINDS, MODES, type Mode } from '../training/training';
 import { Choice } from '../ui/Choice';
+import { Icon } from '../ui/Icon';
 import { PageHeader } from '../ui/PageHeader';
 import { useText } from '../useText';
 import './Training.css';
@@ -16,6 +17,7 @@ export function Training() {
       <PageHeader title={text('training.title')}>
         {training ? <b className="rating" role="img" aria-label={text('training.rating')}>{Math.round(training.rating.rating)}</b> : null}
       </PageHeader>
+      <a className="button quiet all" href={hrefOf('lessons')}><Icon name="book" />{text('home.lessons')}</a>
       <Choice
         title={text('training.mode')} isTitleHidden name="mode" value={mode} onChange={setMode}
         options={MODES.map((value) => ({ value, label: text(`training.mode.${value}`) }))}

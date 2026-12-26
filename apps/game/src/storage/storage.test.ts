@@ -246,3 +246,15 @@ test('le niveau et les exercices faits se gardent par profil', async () => {
   await storage.deleteProfile(me.id);
   expect((await storage.training(me.id)).recent).toEqual([]);
 });
+
+test('les leçons finies se gardent par profil', async () => {
+  const me = await storage.ensureProfile();
+  expect(await storage.lessons(me.id)).toEqual([]);
+  await storage.finishLesson(me.id, 'moves');
+  await storage.finishLesson(me.id, 'moves');
+  await storage.finishLesson(me.id, 'basics');
+  expect(await storage.lessons(me.id)).toEqual(['moves', 'basics']);
+  await storage.addProfile('Zoé');
+  await storage.deleteProfile(me.id);
+  expect(await storage.lessons(me.id)).toEqual([]);
+});

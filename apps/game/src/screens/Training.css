@@ -1,6 +1,6 @@
 .training { grid-template-columns: minmax(0, 1fr); justify-items: stretch; }
 .training .rating { margin-left: auto; padding: 6px 14px; border-radius: 99px; background: var(--badge-bg); color: var(--badge-ink); box-shadow: var(--badge-shadow); font-size: 20px; font-variant-numeric: lining-nums tabular-nums; }
-.training .all { min-height: 60px; font-size: 21px; }
+.training .all { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 60px; font-size: 21px; }
 .kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
 .kinds a { display: grid; place-items: center; min-height: 68px; height: 100%; padding: 8px 12px; color: var(--card-ink); font-size: 18px; font-weight: 700; line-height: 1.2; text-align: center; text-decoration: none; }
 .score { min-height: 80dvh; align-content: center; justify-items: center; }
@@ -11,6 +11,11 @@
   .training .page-header h1 { font-size: 25px; }
   .training .rating { padding-inline: 10px; font-size: 17px; }
 }
+
+.lesson-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; width: 100%; counter-reset: lesson; }
+.lesson-list a { display: flex; align-items: center; gap: 16px; min-height: 68px; padding: 8px 16px; color: var(--card-ink); font-size: 21px; font-weight: 700; text-decoration: none; }
+.lesson-list a > :last-child { margin-left: auto; }
+.lesson-list .number { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--badge-bg); color: var(--badge-ink); font-variant-numeric: lining-nums; }
 
 .goal { flex: 1; display: grid; justify-items: center; gap: 4px; min-width: 0; min-height: 48px; align-content: center; text-align: center; --tile-width: 26px; --tile-scale: 1; }
 .goal > b { display: flex; align-items: center; gap: 9px; font-size: 19px; }

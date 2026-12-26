@@ -3,6 +3,7 @@ import { Dexie, type Table } from 'dexie';
 import type { CoreApi, GameRecord, GameResult, GameReview, PuzzleKind, PuzzleTheme } from '@rumikube/bridge';
 import { INITIAL_RATING, type RatingState } from '@rumikube/rating';
 import { ME, isMatchOver, type Match, type MatchFormat } from '../game/match';
+import type { LessonId } from '../training/lessons';
 import type { Mode } from '../training/training';
 
 export interface Profile {
@@ -63,6 +64,7 @@ interface CurrentGame { profileId: string; match: Match; savedAt: number }
 interface SavedReview { id: string; review: GameReview }
 interface SavedAttempt extends Attempt { profileId: string; at: number }
 interface PuzzleRating { profileId: string; rating: RatingState }
+interface DoneLessons { profileId: string; done: LessonId[] }
 interface Setting { key: 'activeProfile'; value: string }
 
 /** Assez pour ne pas revoir un exercice trop tôt : le lot en compte 1 000. */
@@ -77,6 +79,7 @@ export class Storage {
   readonly #reviews: Table<SavedReview, string>;
   readonly #attempts: Table<SavedAttempt, number>;
   readonly #puzzleRatings: Table<PuzzleRating, string>;
+  readonly #lessons: Table<DoneLessons, string>;
   readonly #settings: Table<Setting, string>;
 
   constructor(name = 'rumikube', now: () => number = Date.now) {
@@ -91,12 +94,14 @@ export class Storage {
     });
     this.#db.version(2).stores({ reviews: 'id' });
     this.#db.version(3).stores({ attempts: '++id, [profileId+at]', puzzleRatings: 'profileId' });
+    this.#db.version(4).stores({ lessons: 'profileId' });
     this.#profiles = this.#db.table('profiles');
     this.#games = this.#db.table('games');
     this.#current = this.#db.table('currentGame');
     this.#reviews = this.#db.table('reviews');
     this.#attempts = this.#db.table('attempts');
     this.#puzzleRatings = this.#db.table('puzzleRatings');
+    this.#lessons = this.#db.table('lessons');
     this.#settings = this.#db.table('settings');
   }
 
@@ -135,11 +140,12 @@ export class Storage {
 
   /** Efface aussi ses parties et ses exercices. Le dernier profil reste. */
   deleteProfile(id: string): Promise<void> {
-    return this.#db.transaction('rw', [this.#profiles, this.#games, this.#current, this.#reviews, this.#attempts, this.#puzzleRatings], async () => {
+    return this.#db.transaction('rw', [this.#profiles, this.#games, this.#current, this.#reviews, this.#attempts, this.#puzzleRatings, this.#lessons], async () => {
       if (await this.#profiles.count() <= 1) return;
       await this.#profiles.delete(id);
       await this.#current.bulkDelete([id, asideOf(id)]);
       await this.#puzzleRatings.delete(id);
+      await this.#lessons.delete(id);
       await this.#attemptsOf(id).delete();
       const games = this.#games.where('[profileId+finishedAt]').between([id, Dexie.minKey], [id, Dexie.maxKey]);
       await this.#reviews.bulkDelete(await games.primaryKeys());
@@ -225,6 +231,16 @@ export class Storage {
     return this.#db.transaction('rw', this.#attempts, this.#puzzleRatings, async () => {
       await this.#attempts.add({ ...attempt, profileId, at: this.#now() });
       await this.#puzzleRatings.put({ profileId, rating });
+    });
+  }
+
+  /** Les leçons finies. */
+  lessons = async (profileId: string): Promise<LessonId[]> => (await this.#lessons.get(profileId))?.done ?? [];
+
+  finishLesson(profileId: string, id: LessonId): Promise<void> {
+    return this.#db.transaction('rw', this.#lessons, async () => {
+      const done = await this.lessons(profileId);
+      if (!done.includes(id)) await this.#lessons.put({ profileId, done: [...done, id] });
     });
   }
 

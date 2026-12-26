@@ -41,7 +41,7 @@ export function aidsOf({ goal, solution, themes }: Puzzle): Aid[] {
   const [move] = solution;
   if (goal.type === 'choice' || goal.type === 'win-endgame' || move?.type !== 'play' || move.steps.length === 0) return [];
   const [step] = move.steps;
-  return [{ theme: themes[0]! }, { tile: step!.tiles[0]! }, { steps: [step!] }];
+  return [...themes.slice(0, 1).map((theme) => ({ theme })), { tile: step!.tiles[0]! }, { steps: [step!] }];
 }
 
 /** Les tables à regarder, puis à se rappeler. */
