@@ -39,7 +39,8 @@ def wait_for(what: str, found, seconds: int = 90):
             return result
         time.sleep(1.5)
     print("Dernier écran :\n" + "\n".join(filter(None, map(name_of, read_screen()))))
-    print(adb("logcat", "-d").decode(errors="replace")[-6000:])
+    log = adb("logcat", "-d").decode(errors="replace").splitlines()
+    print("\n".join([line for line in log if re.search("rumikube|chromium|AndroidRuntime", line, re.I)][-40:]))
     sys.exit(f"Pas trouvé : {what}")
 
 
@@ -72,7 +73,9 @@ def main() -> None:
     def start(nodes):
         point = button("Commencer|Start")(nodes)
         if not point and nodes:
-            adb("shell", "input", "swipe", "540", "1500", "540", "700", "300")
+            # Le bouton est plus bas : on fait défiler d'un tiers d'écran.
+            width, height = map(int, re.findall(r"-?\d+", nodes[0].get("bounds", ""))[2:])
+            adb("shell", "input", "swipe", str(width // 2), str(height * 2 // 3), str(width // 2), str(height // 3), "300")
         return point
     tap(wait_for("réglages de la partie : Commencer", start))
 

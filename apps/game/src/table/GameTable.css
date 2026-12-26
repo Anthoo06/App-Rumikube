@@ -40,6 +40,8 @@
 .game[data-dragging] * { cursor: grabbing !important; }
 .game .tile { position: relative; }
 .game .tile[data-mark]::after { content: ''; position: absolute; top: 6%; right: 7%; width: 20%; aspect-ratio: 1; border-radius: 50%; border: 2px solid currentColor; }
+.game .tile[data-mark='hint'] { outline: 3px solid var(--ink); outline-offset: 2px; translate: 0 -6%; }
+.game .tile[data-mark='hint']::after { display: none; }
 .game .tile[data-mark='new']::after, .game .tile[data-mark='drawn']::after { background: currentColor; }
 .game[data-waiting] .board .tile { cursor: default; }
 

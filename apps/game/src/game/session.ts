@@ -20,7 +20,7 @@ export interface SessionView {
 
 export interface SessionOptions {
   core: CoreApi;
-  engine: Pick<EngineApi, 'botMove'>;
+  engine: Pick<EngineApi, 'botMove' | 'bestPlay'>;
   match: Match;
   /** Laisse le temps de voir : réflexion d'un bot, ou étape de son coup. S'interrompt avec `signal`. */
   pause: (moment: 'thinking' | 'step', signal: AbortSignal) => Promise<void>;
@@ -41,6 +41,8 @@ export class GameSession {
   #view: SessionView;
   #running: AbortController | null = null;
   #places: Places;
+  /** Le conseil du tour, demandé une seule fois au moteur. */
+  #hint: { state: GameState; move: Promise<EngineMove | null> } | null = null;
 
   constructor(options: SessionOptions) {
     this.#options = options;
@@ -89,6 +91,20 @@ export class GameSession {
     this.#show(this.#viewOf({ ...match, record, assisted: true }, state, history, []));
     this.#save();
   }
+
+  /** Le meilleur coup à poser, ou null s'il n'y en a pas. La partie ne compte plus pour l'Elo. */
+  hint = (): Promise<EngineMove | null> => {
+    const { match, state, history } = this.#view;
+    if (this.#hint?.state === state) return this.#hint.move;
+    const move = this.#options.engine.bestPlay(this.#options.core.viewFor(state, ME, history));
+    this.#hint = { state, move };
+    move.catch(() => { if (this.#hint?.move === move) this.#hint = null; });
+    if (!match.assisted) {
+      this.#show({ ...this.#view, match: { ...match, assisted: true } });
+      this.#save();
+    }
+    return move;
+  };
 
   places = (): Places => this.#places;
 

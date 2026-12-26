@@ -9,6 +9,8 @@ export interface BotSetup { level: number; persona: Persona }
 export interface GameSetup extends GameConfig {
   bots: BotSetup[];
   format: MatchFormat;
+  /** Absent des parties commencées avant les conseils : permis. */
+  hints?: boolean;
 }
 
 export interface Match {

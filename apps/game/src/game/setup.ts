@@ -11,6 +11,7 @@ export const RULE_VALUES = {
   turnSeconds: [null, 30, 60, 120],
   timeoutDraw: [1, 3],
   format: ['one', 'three', 'five', 'points200'],
+  hints: [true, false],
 } as const;
 
 export const DEFAULT_SETUP: GameSetup = {
@@ -19,6 +20,7 @@ export const DEFAULT_SETUP: GameSetup = {
   turnSeconds: null,
   timeoutDraw: 1,
   format: 'one',
+  hints: true,
 };
 
 function isBot(value: unknown): value is BotSetup {
@@ -43,6 +45,7 @@ export function readSetup(text: string | null): GameSetup {
     turnSeconds: rule('turnSeconds'),
     timeoutDraw: rule('timeoutDraw'),
     format: rule('format'),
+    hints: rule('hints'),
   };
 }
 

@@ -13,8 +13,9 @@ Branche : `claude/awesome-mendel-mexdht`
 | B3 | terminé : parties complètes contre 1, 2 et 3 vrais bots, chronomètre, manches, retour en arrière, abandon. 78 tests unitaires, 84 parcours sur 3 tailles d’écran |
 | B4 | terminé : IndexedDB, reprise après fermeture ou rechargement, historique filtrable avec favoris, profils. 93 tests unitaires, 108 parcours |
 | B5 | en cours : hors ligne et installable sur le web (testé, une partie sans réseau). Versions Windows et Android à jour en fabrication, avec un tour joué contre un bot. Reste : clé de signature stable, adresse du site, essai de l’utilisateur |
+| B6 | terminé : quatre degrés (bouton ou touche H), solution montrée étape par étape et annulable, option pour les interdire. Une partie avec conseil devient `assisted` |
 | B2b | terminé, gestes à un et deux doigts et lasso compris. Places gardées entre les tours et à la reprise. 132 tests unitaires, 147 parcours au doigt et à la souris |
-| B19 | trois directions montrées à l’utilisateur (Café du soir, Bonbon, Papier découpé) : https://claude.ai/artifact/SDndpp2JVhGmDZzP1CYj1b . Attend son choix |
+| B19 | trois directions montrées à l’utilisateur (Café du soir, Bonbon, Papier découpé) : https://claude.ai/artifact/SDndpp2JVhGmDZzP1CYj1b . Attend son choix. En cours, commun aux trois : personnages, mouvements, célébration |
 | B0b | terminé : installés et ouverts dans GitHub Actions sur Windows et sur un émulateur Android 14, le moteur natif y rend le même contrôle que `self-test.txt` |
 
 ## Demandes à Claude A

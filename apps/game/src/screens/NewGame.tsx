@@ -70,6 +70,7 @@ export function NewGame() {
           {rule('openingPoints', 'new.opening', String)}
           {rule('turnSeconds', 'new.time', (seconds) => (seconds === null ? text('new.time.none') : text('new.time.seconds', { seconds })))}
           {setup.turnSeconds === null ? null : rule('timeoutDraw', 'new.penalty', String)}
+          {rule('hints', 'new.hints', (value) => text(`new.hints.${value ?? true}`))}
         </details>
         {current ? <p>{text('new.replaces')}</p> : null}
         <button type="submit" className="button" disabled={starting}>{text('new.start')}</button>
