@@ -166,5 +166,6 @@ jobs:
           find fichiers -type f -exec ls -l {} +
           cp "$(find fichiers -name '*.apk')" rumikube.apk
           cp "$(find fichiers -name '*.exe')" rumikube-windows.exe
-          # L'étiquette doit déjà exister : ce jeton n'a pas le droit d'en créer sur un envoi qui change les essais.
-          gh release create "$VERSION" rumikube.apk rumikube-windows.exe --verify-tag --title "Rumikube $VERSION" --notes "Android : rumikube.apk. Windows : rumikube-windows.exe."
+          # L'étiquette va sur la branche principale : ce jeton n'a pas le droit d'en mettre sur un envoi qui change les essais.
+          commit="$(gh api "repos/$GH_REPO/actions/runs/$ESSAI" --jq .head_sha)"
+          gh release create "$VERSION" rumikube.apk rumikube-windows.exe --title "Rumikube $VERSION" --notes "Android : rumikube.apk. Windows : rumikube-windows.exe. Fabriqué depuis $commit."
