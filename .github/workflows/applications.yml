@@ -8,7 +8,11 @@ on:
       cible:
         description: Ce qu'il faut construire
         type: choice
-        options: [android et windows, android, windows, linux, tout]
+        options: [android et windows, android, windows, linux, tout, publier]
+      essai:
+        description: Pour publier, le numéro de l'essai qui a fabriqué les fichiers
+      version:
+        description: Pour publier, le nom de la version (v0.1.0)
 
 concurrency:
   group: applications-${{ github.ref }}
@@ -143,3 +147,23 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: capture-android, path: capture-android.png, if-no-files-found: warn }
+
+  # Une page de téléchargement ouverte à tous : les fichiers d'un essai demandent un compte GitHub.
+  publier:
+    if: inputs.cible == 'publier'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: write, actions: read }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ESSAI: ${{ inputs.essai }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - run: |
+          gh run download "$ESSAI" -n rumikube-android -n rumikube-windows -D fichiers
+          find fichiers -type f -exec ls -l {} +
+          cp "$(find fichiers -name '*.apk')" rumikube.apk
+          cp "$(find fichiers -name '*.exe')" rumikube-windows.exe
+          commit="$(gh api "repos/$GH_REPO/actions/runs/$ESSAI" --jq .head_sha)"
+          gh release create "$VERSION" rumikube.apk rumikube-windows.exe --target "$commit" --title "Rumikube $VERSION" --notes "Android : rumikube.apk. Windows : rumikube-windows.exe."
