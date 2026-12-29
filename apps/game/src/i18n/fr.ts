@@ -59,6 +59,7 @@ export const fr = {
   'table.play': 'Valider',
   'table.placeAlone': 'Poser à part',
   'table.takeBack': 'Reprendre en main',
+  'table.myTurn': 'À toi !',
   'table.problem.nothing-played': 'À toi de jouer.',
   'table.problem.invalid-sets': 'Combinaisons à corriger : {count}.',
   'table.problem.opening-too-low': 'Encore {missing} points',

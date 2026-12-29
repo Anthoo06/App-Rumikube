@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { initCore, type EngineMove, type PlayerView } from '@rumikube/bridge';
+import { initCore, kindOf, type EngineMove, type PlayerView, type TableSet } from '@rumikube/bridge';
 import { readWasm } from '@rumikube/bridge/node';
 import { DEFAULT_SETUP } from '../game/setup';
 import { isMatchOver, nextRound, type GameSetup } from '../game/match';
+import type { Places } from '../table/places';
 import { GameSession } from '../game/session';
 import { startOnline } from './start';
 import { Room } from './room';
@@ -242,4 +243,119 @@ test('un message abîmé est ignoré', async () => {
   expect(host.room.view().people).toHaveLength(2);
   expect(guest.room.view().refused).toBe(null);
   warn.mockRestore();
+});
+
+/** Une tuile de sa main, posée à part. */
+const arrange = (table: Table, sets: TableSet[], places: Places = {}) => table.room.arrange(sets, places, true);
+const alone = ({ state }: Table) => [...state.table, { id: 'essai', tiles: [state.racks[state.current]![0]!] }];
+
+test('la table que quelqu’un arrange se voit aussitôt chez les autres, sans rien jouer', async () => {
+  new Table('ana', true);
+  new Table('tom');
+  new Table('eva');
+  await settle();
+  tables[0]!.start();
+  await settle();
+  // Chacun à son tour, hôte comme invités.
+  for (let turn = 0; turn < 3; turn++) {
+    const active = tables.find(({ session }) => session!.view().phase === 'human')!;
+    const others = tables.filter((table) => table !== active);
+    const before = active.state;
+    const draft = alone(active);
+    arrange(active, draft);
+    await settle();
+    for (const { session } of others) expect(session!.view()).toMatchObject({ phase: 'thinking', table: draft });
+    // Il change d'avis, et reprend sa tuile.
+    arrange(active, before.table);
+    await settle();
+    for (const { session } of others) expect(session!.view().table).toEqual(before.table);
+    // Le brouillon perdu est redit, puis la pioche l'efface.
+    isLost = ({ type }) => type === 'draft';
+    arrange(active, draft);
+    await settle();
+    isLost = () => false;
+    for (const { session } of others) expect(session!.view().table).toEqual(before.table);
+    await settle(4000);
+    for (const { session } of others) expect(session!.view().table).toEqual(draft);
+    expectSame();
+    active.session!.draw();
+    await settle(4000);
+    for (const { session } of tables) expect(session!.view().table).toEqual(before.table);
+    expectSame();
+  }
+});
+
+test('un brouillon faux, ou de quelqu’un dont ce n’est pas le tour, est ignoré', async () => {
+  const [host] = [new Table('ana', true), new Table('tom'), new Table('eva')];
+  await settle();
+  host.start();
+  await settle();
+  const active = tables.find(({ session }) => session!.view().phase === 'human')!;
+  const [watcher, other] = tables.filter((table) => table !== active) as [Table, Table];
+  const { match, state } = watcher.session!.view();
+  let number = Date.now() + 1e9;
+  const real = { key: match.record.initial.seed, count: match.record.actions.length, type: 'draft' };
+  const say = (from: Table, message: object) => watcher.room.receive({ ...real, from: from.id, n: number++, ...message });
+  const [mine] = state.racks[state.current]!;
+  const hidden = state.pool[0]!;
+  const bad = [null, 3, [null], [{ id: 'x' }], [{ id: 'x', tiles: [] }], [{ id: 'x', tiles: [mine, mine] }], [{ id: 'x', tiles: [hidden] }], [{ id: 'x', tiles: [mine] }, { id: 'x', tiles: [state.racks[state.current]![1]] }]];
+  for (const table of bad) await say(active, { table });
+  await say(active, { table: alone(active), count: 9 });
+  if (other !== host) await say(other, { table: alone(active) });
+  expect(watcher.session!.view().table).toEqual([]);
+  await say(active, { table: alone(active) });
+  expect(watcher.session!.view().table).toEqual(alone(active));
+});
+
+test('le bot de l’hôte pose ses tuiles une à une chez les invités aussi', async () => {
+  const [host, guest] = [new Table('ana', true), new Table('tom')];
+  await settle();
+  // Une donne où le bot tient trois mêmes nombres.
+  const rules = { ...setup, openingPoints: 0 as const, openingRun: 'none' as const, bots: [{ level: 3, persona: 'balanced' as const }] };
+  let group: number[] = [];
+  let match = startOnline(core, rules, 'ABCDEFGH', host.room.view().people, 'b0');
+  for (let i = 1; group.length < 3 || match.record.initial.current !== 0; i++) {
+    match = startOnline(core, rules, 'ABCDEFGH', host.room.view().people, `b${i}`);
+    const hand = match.record.initial.racks[2]!.filter((tile) => kindOf(tile) < 52);
+    group = Array.from({ length: 13 }, (_, n) => [0, 1, 2].flatMap((color) => hand.find((tile) => kindOf(tile) === color * 13 + n) ?? [])).find(({ length }) => length === 3) ?? [];
+  }
+  const [a, b, c] = group as [number, number, number];
+  const steps = [a, b, c].map((tile, index) => ({ tiles: [tile], from: { kind: 'rack' as const }, to: { setId: 'bot', index } }));
+  const thinks = vi.spyOn(engine, 'botMove').mockResolvedValue({ type: 'play', tiles: [a, b, c], table: [{ id: 'bot', tiles: [a, b, c] }], steps });
+  host.open(match);
+  await settle();
+  const seen: number[] = [];
+  guest.session!.subscribe(() => seen.push(guest.session!.view().table.flatMap(({ tiles }) => tiles).length));
+  await playOn(2);
+  await settle(4000);
+  thinks.mockRestore();
+  expect(seen.filter((count, at) => count !== seen[at - 1])).toEqual(expect.arrayContaining([1, 2, 3]));
+  expect(guest.state.table).toEqual([{ id: 'bot', tiles: [a, b, c] }]);
+  expectSame();
+});
+
+test('une combinaison déplacée bouge chez tous, à son tour ou non, même si un message se perd', async () => {
+  const [host] = [new Table('ana', true), new Table('tom'), new Table('eva')];
+  await settle();
+  host.start();
+  await settle();
+  const active = tables.find(({ session }) => session!.view().phase === 'human')!;
+  const draft = alone(active);
+  arrange(active, draft, { essai: { x: 2, y: 3 } });
+  await settle();
+  const places = () => tables.map(({ room }) => { const { x, y } = room.view().layout.essai!; return [x, y]; });
+  expect(places()).toEqual([[2, 3], [2, 3], [2, 3]]);
+  // Un autre la pousse, sans que le brouillon change.
+  const other = tables.find((table) => table !== active && table !== host) ?? host;
+  isLost = () => true;
+  arrange(other, draft, { essai: { x: 5, y: 1 } });
+  await settle();
+  isLost = () => false;
+  await settle(4000);
+  expect(places()).toEqual([[5, 1], [5, 1], [5, 1]]);
+  for (const { session } of tables) if (session !== active.session) expect(session!.view().table).toEqual(draft);
+  // Un écran qui n'a fait que ranger tout seul ne déplace rien chez les autres.
+  other.room.arrange(draft, { essai: { x: 8, y: 8 } }, other === host);
+  await settle(4000);
+  if (other !== host) expect(places()).toEqual([[5, 1], [5, 1], [5, 1]]);
 });

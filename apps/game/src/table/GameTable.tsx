@@ -14,7 +14,7 @@ import { toWorld } from './camera';
 import { arrange, pickUp, place, take, type Rules, type Target } from './gestures';
 import { GAP, PAD_X, PAD_Y, around, boundsOf, grow, moveSets, rectOf, settle, tidy, type Places, type Point } from './places';
 import {
-  beginTurn, canMove, change, isPlaced, nextTurn, problemOf, rackOf, redo, reset, sortRack, undo,
+  beginTurn, canMove, change, follow, isPlaced, nextTurn, problemOf, rackOf, redo, reset, sortRack, undo,
   type SortMode, type Turn, type TurnStart,
 } from './turn';
 import { WORLD_TILE, useCamera, type CameraControl } from './useCamera';
@@ -46,6 +46,12 @@ interface GameTableProps {
   /** À gauche et à droite des joueurs. */
   menu?: ReactNode;
   clock?: ReactNode;
+  /** La table telle qu'elle est à l'écran. `isMine` : après un geste d'ici. */
+  onArrange?: ((table: TableSet[], places: Places, isMine: boolean) => void) | undefined;
+  /** Les places que tous partagent. Un nouvel objet à chaque changement. */
+  sharedPlaces?: Places | undefined;
+  /** Signale que c'est à moi. */
+  hasTurnSign?: boolean;
   /** Rend faux si les règles refusent ce coup. */
   onPlay: (table: TableSet[]) => boolean;
   /** Absent : on ne pioche pas ici. */
@@ -102,7 +108,7 @@ const RACK_WIDTHS = [54, 51, 48, 45, 42, 39, 36, 33];
 const isAnimated = () =>
   document.documentElement.dataset.motion !== 'reduced' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poolCount, lastTiles, drawn, places: savedPlaces, onPlaces, goal, menu, clock, onPlay, onDraw, playLabel, drawLabel, rackLabel, footer, panel, onHint, isLastHint = false, hasPile = false, coach }: GameTableProps) {
+export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poolCount, lastTiles, drawn, places: savedPlaces, onPlaces, goal, menu, clock, onArrange, sharedPlaces, hasTurnSign = false, onPlay, onDraw, playLabel, drawLabel, rackLabel, footer, panel, onHint, isLastHint = false, hasPile = false, coach }: GameTableProps) {
   const text = useText();
   const root = useRef<HTMLElement>(null);
   const board = useRef<HTMLDivElement>(null);
@@ -126,8 +132,16 @@ export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poo
   const [solution, setSolution] = useState<readonly MoveStep[]>([]);
   const myTurn = isMyTurn && solution.length === 0;
 
-  if (turn.start !== start) {
-    setTurn(nextTurn(turn, start, camera.view()));
+  const [followed, setFollowed] = useState<Places | undefined>(undefined);
+  const isNewStart = turn.start !== start;
+  if (isNewStart || followed !== sharedPlaces) {
+    const next = isNewStart ? nextTurn(turn, start, camera.view()) : turn;
+    // Une combinaison agrandie sur place garde ses tuiles où elles sont, sauf si quelqu'un vient de la déplacer.
+    const news = Object.fromEntries(Object.entries(sharedPlaces ?? {}).filter(([id, place]) => place !== followed?.[id] || !turn.places[id]));
+    setTurn(follow(next, news));
+    setFollowed(sharedPlaces);
+  }
+  if (isNewStart) {
     setSelected([]);
     setNotice(null);
     setHint(null);
@@ -157,6 +171,8 @@ export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poo
     // Un brouillon n'est pas gardé : seules comptent les places de la vraie table.
     if (turn.table === turn.start.table) onPlaces?.(turn.places);
   }, [turn, onPlaces]);
+
+  useEffect(() => onArrange?.(turn.table, turn.places, turn.past.length + turn.future.length > 0), [turn, onArrange]);
 
   const animateFrom = (from?: Snapshot) => { before.current = from ?? { boxes: measureTiles(root.current!), camera: camera.get() }; };
 
@@ -419,7 +435,7 @@ export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poo
     finishMoves(root.current!);
 
     // Une table découverte d'un coup se range si l'on n'y lit rien et que les tuiles y gagnent. Sinon, elle garde ses espaces libres.
-    if (isFirst && !savedPlaces && turn.table.length > 0) {
+    if (isFirst && !savedPlaces && !Object.keys(sharedPlaces ?? {}).length && turn.table.length > 0) {
       const { width, height } = camera.screen();
       const tileSize = (places: Places) => {
         const { left, top, right, bottom } = boundsOf(turn.table, places)!;
@@ -511,6 +527,7 @@ export function GameTable({ rules, start, myTurn: isMyTurn, news, opponents, poo
         <p role="status" className={shownText ? 'toast' : 'sr-only'}>{shownText ?? spoken}</p>
       </div>
 
+      {hasTurnSign && isMyTurn ? <p className="my-turn" aria-hidden="true"><span>{text('table.myTurn')}</span></p> : null}
       <div ref={rackArea} className="rack" data-unused={start.rack.length === 0 || undefined} role="group" aria-label={rackLabel ?? text('table.rack')} onClick={onClick}>
         {rack.map((tile) => <Tile key={tile} id={tile} kind={kindOf(tile)} selected={selected.includes(tile)} held={isHeld(tile)} mark={isHinted(tile) ? 'hint' : drawn.includes(tile) ? 'drawn' : undefined} />)}
       </div>

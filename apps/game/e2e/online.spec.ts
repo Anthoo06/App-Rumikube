@@ -28,7 +28,7 @@ class Relay {
   }
 }
 
-test.beforeEach(({}, info) => { test.setTimeout(60_000); test.skip(info.project.name === 'petit' && info.title.startsWith('à trois'), 'la taille de l’écran n’y change rien'); });
+test.beforeEach(({}, info) => { test.setTimeout(60_000); test.skip(info.project.name === 'petit' && /^(à trois|avec des bots)/.test(info.title), 'la taille de l’écran n’y change rien'); });
 
 async function join(browser: Browser, relay: Relay, info: { project: { use: object } }, name: string, code?: string) {
   const context = await browser.newContext(info.project.use);
@@ -103,6 +103,69 @@ test('à deux : entrer avec le code, jouer, perdre la connexion, recharger, aban
   const all = Buffer.concat(relay.seen).toString('latin1');
   for (const word of ['Ana', 'Tom', 'actions', code, code.replace('-', '')]) expect(all).not.toContain(word);
   for (const page of pages) await page.context().close();
+});
+
+test('les tuiles d’un ami se posent en direct, avant qu’il ait fini son tour', async ({ browser }, info) => {
+  const relay = new Relay();
+  const ana = await join(browser, relay, info, 'Ana');
+  const tom = await join(browser, relay, info, 'Tom', await codeOf(ana));
+  await expect(ana.getByRole('list', { name: 'Joueurs' }).getByRole('listitem')).toHaveCount(2);
+  await ana.getByRole('button', { name: 'Commencer' }).click();
+  const player = await active([ana, tom]);
+  const watcher = player === ana ? tom : ana;
+  const onBoard = (page: Page) => page.locator('.board [data-tile]').evaluateAll((all) => all.map((tile) => tile.getAttribute('data-tile')!));
+  const placed = (await tilesOf(player))[0]!;
+  await player.locator(`.rack [data-tile="${placed}"]`).press('Enter');
+  await player.getByRole('button', { name: 'Poser à part' }).press('Enter');
+  await expect.poll(() => onBoard(watcher)).toEqual([placed]);
+  await expect(watcher.locator('.players .count')).toHaveText('13');
+  await expect(draw(watcher)).toBeDisabled();
+  await expect(player.locator('.my-turn')).toHaveText('À toi !');
+  await expect(watcher.locator('.my-turn')).toHaveCount(0);
+  // Au même endroit chez les deux, et chacun peut la déplacer pour l'autre.
+  const spot = (page: Page) => page.locator('.board [data-set]').evaluate((set) => [(set as HTMLElement).style.left, (set as HTMLElement).style.top].join());
+  expect(await spot(watcher)).toBe(await spot(player));
+  for (const [mover, other] of [[player, watcher], [watcher, player]] as const) {
+    const before = await spot(mover);
+    const box = (await mover.locator('.board [data-set]').boundingBox())!;
+    await mover.mouse.move(box.x + 4, box.y + box.height / 2);
+    await mover.mouse.down();
+    await mover.mouse.move(box.x + 60, box.y + box.height / 2 + 50, { steps: 5 });
+    await mover.mouse.up();
+    await expect.poll(() => spot(mover)).not.toBe(before);
+    await expect.poll(async () => await spot(other) === await spot(mover)).toBe(true);
+  }
+  if (process.env.SHOTS) for (const [page, name] of [[player, 'joue'], [watcher, 'regarde']] as const) await page.screenshot({ path: `${process.env.SHOTS}/${info.project.name}-${name}.png` });
+
+  await player.getByRole('button', { name: 'Réinitialiser' }).click();
+  await expect.poll(() => onBoard(watcher)).toEqual([]);
+  await expect(watcher.locator('.players .count')).toHaveText('14');
+  await draw(player).click();
+  await expect(draw(watcher)).toBeEnabled({ timeout: 15_000 });
+  for (const page of [ana, tom]) await page.context().close();
+});
+
+test('avec des bots, tout le plateau est au même endroit chez les deux', async ({ browser }, info) => {
+  const relay = new Relay();
+  const ana = await join(browser, relay, info, 'Ana');
+  const tom = await join(browser, relay, info, 'Tom', await codeOf(ana));
+  await ana.getByRole('radio', { name: '2' }).check();
+  await expect(tom.getByRole('list', { name: 'Joueurs' }).getByRole('listitem')).toHaveCount(4);
+  await ana.getByRole('slider').fill('12');
+  await ana.getByRole('button', { name: 'Commencer' }).click();
+  const board = (page: Page) => page.locator('.board [data-set]').evaluateAll((sets) => sets.map((set) => `${set.textContent} ${(set as HTMLElement).style.cssText}`).sort());
+  let sets = 0;
+  for (let turn = 0; turn < 24 && sets < 6; turn++) {
+    await draw(await active([ana, tom])).click();
+    await active([ana, tom]);
+    await expect.poll(async () => (await board(tom)).join() === (await board(ana)).join(), { timeout: 10_000 }).toBe(true);
+    sets = (await board(ana)).length;
+  }
+  expect(sets).toBeGreaterThan(1);
+  // Celui qui revient retrouve les mêmes places.
+  await tom.reload();
+  await expect.poll(async () => (await board(tom)).join() === (await board(ana)).join(), { timeout: 10_000 }).toBe(true);
+  for (const page of [ana, tom]) await page.context().close();
 });
 
 test('à trois avec un bot : un ami s’en va, un bot finit pour lui, puis il revient', async ({ browser }, info) => {

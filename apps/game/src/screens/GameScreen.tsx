@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import type { PlayerIndex, PublicEvent } from '@rumikube/bridge';
+import type { PlayerIndex, PublicEvent, TableSet } from '@rumikube/bridge';
 import { useCurrentGame } from '../game/current';
 import { ME, type OnlineSeats } from '../game/match';
 import type { GameSession, SessionView } from '../game/session';
@@ -90,7 +90,7 @@ function OnlineGame({ session, view, online }: { session: GameSession; view: Ses
       </div>
     );
   };
-  return <Board session={session} view={view} seat={online.me} isMyTurn={isMyTurn} footer={wait()} />;
+  return <Board session={session} view={view} seat={online.me} isMyTurn={isMyTurn} footer={wait()} onArrange={open?.room.arrange} sharedPlaces={open?.view.layout} />;
 }
 
 /** On se passe l'appareil : après son tour, chacun le tend au suivant, qui découvre sa main. */
@@ -143,11 +143,14 @@ interface BoardProps {
   seat: PlayerIndex | null;
   isMyTurn: boolean;
   isHandHidden?: boolean;
+  /** En ligne : la même table pour tous, tuiles et places. */
+  onArrange?: ((table: TableSet[], places: Places, isMine: boolean) => void) | undefined;
+  sharedPlaces?: Places | undefined;
   footer?: ReactNode;
   aside?: ReactNode;
 }
 
-function Board({ session, view, seat, isMyTurn, isHandHidden = false, footer, aside }: BoardProps) {
+function Board({ session, view, seat, isMyTurn, isHandHidden = false, onArrange, sharedPlaces, footer, aside }: BoardProps) {
   const text = useText();
   const core = useCore();
   const { state, table, lastTiles, drawn } = view;
@@ -158,12 +161,12 @@ function Board({ session, view, seat, isMyTurn, isHandHidden = false, footer, as
   const hand = state.racks[player]!;
   const opened = state.opened[player]!;
   const { openingPoints, openingRun, turnSeconds } = state.config;
-  // Pendant le coup d'un bot, ses tuiles passent de sa main à la table.
+  // Pendant le coup d'un autre, ses tuiles passent de sa main à la table.
+  const placed = useMemo(() => new Set(table.flatMap((set) => set.tiles)), [table]);
   const rack = useMemo(() => {
     if (isHandHidden) return [];
-    const placed = new Set(table.flatMap((set) => set.tiles));
     return hand.some((tile) => placed.has(tile)) ? hand.filter((tile) => !placed.has(tile)) : hand;
-  }, [hand, table, isHandHidden]);
+  }, [hand, placed, isHandHidden]);
   const start = useMemo<TurnStart>(() => ({ rack, table, opened, openingPoints, openingRun }), [rack, table, opened, openingPoints, openingRun]);
 
   const left = useCountdown(isMyTurn ? turnSeconds : null, String(state.turn), session.timeout);
@@ -178,7 +181,7 @@ function Board({ session, view, seat, isMyTurn, isHandHidden = false, footer, as
         myTurn={isMyTurn}
         news={news}
         opponents={state.seats.flatMap((other, i) => (i === seat ? []
-          : [{ name: other.name, face: faceOfPlayer(other, i), tiles: state.racks[i]!.length, active: state.current === i }]))}
+          : [{ name: other.name, face: faceOfPlayer(other, i), tiles: state.racks[i]!.filter((tile) => !placed.has(tile)).length, active: state.current === i }]))}
         poolCount={state.pool.length}
         lastTiles={lastTiles}
         drawn={drawn}
@@ -193,6 +196,9 @@ function Board({ session, view, seat, isMyTurn, isHandHidden = false, footer, as
             </span>
           )}
         </>}
+        onArrange={onArrange}
+        sharedPlaces={sharedPlaces}
+        hasTurnSign
         onPlay={(finalTable) => session.play(finalTable) === null}
         onDraw={session.draw}
         drawLabel={state.hasDrawn && isMyTurn ? text('table.endTurn') : undefined}

@@ -42,6 +42,17 @@ export function nextTurn(turn: Turn, start: TurnStart, view: Rect): Turn {
   return beginTurn(start, settle({ before, table: start.table, view }));
 }
 
+/** Les places que les autres ont choisies, dans tout le tour : annuler un geste ne défait que les miens. */
+export function follow(turn: Turn, shared: Places): Turn {
+  const put = (places: Places): Places => {
+    const moved = Object.keys(places).filter((id) => shared[id] && (shared[id].x !== places[id]!.x || shared[id].y !== places[id]!.y));
+    return moved.length === 0 ? places : { ...places, ...Object.fromEntries(moved.map((id) => [id, { x: shared[id]!.x, y: shared[id]!.y }])) };
+  };
+  const all = (drafts: Draft[]) => drafts.map((draft) => ({ ...draft, places: put(draft.places) }));
+  const places = put(turn.places);
+  return places === turn.places ? turn : { ...turn, places, startPlaces: put(turn.startPlaces), past: all(turn.past), future: all(turn.future) };
+}
+
 const draftOf = ({ table, places }: Draft): Draft => ({ table, places });
 
 export const change = (turn: Turn, table: TableSet[], places: Places = turn.places): Turn =>

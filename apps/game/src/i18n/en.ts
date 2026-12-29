@@ -61,6 +61,7 @@ export const en: Record<TextKey, string> = {
   'table.play': 'Play',
   'table.placeAlone': 'Place separately',
   'table.takeBack': 'Take back',
+  'table.myTurn': 'Your turn!',
   'table.problem.nothing-played': 'Your turn.',
   'table.problem.invalid-sets': 'Sets to fix: {count}.',
   'table.problem.opening-too-low': '{missing} more points',

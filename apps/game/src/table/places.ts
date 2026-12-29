@@ -4,8 +4,10 @@ import type { TableSet, TileId } from '@rumikube/bridge';
 
 export interface Point { x: number; y: number }
 export interface Rect { left: number; top: number; right: number; bottom: number }
-/** Coin haut gauche de chaque combinaison, par `setId`. */
-export type Places = Readonly<Record<string, Point>>;
+/** Le coin haut gauche d'une combinaison. */
+export type Place = Point;
+/** Par `setId`. */
+export type Places = Readonly<Record<string, Place>>;
 
 export interface Draft { table: TableSet[]; places: Places }
 

@@ -1,9 +1,11 @@
 // Une table en ligne. L'hôte fait foi : il tient la liste des joueurs et les actions de la manche, et joue les bots.
 // Les messages peuvent se perdre ou arriver deux fois. Chacun redit donc régulièrement où il en est,
 // et l'hôte renvoie ce qui manque. Ne connaît ni l'affichage ni le réseau.
-import type { Action, GameRecord, PlayerIndex } from '@rumikube/bridge';
+import type { Action, GameRecord, PlayerIndex, TableSet } from '@rumikube/bridge';
 import { isMatchOver, type GameSetup, type Match } from '../game/match';
 import type { GameSession } from '../game/session';
+import { isSameTable, type Places } from '../table/places';
+import { mergeLayout, stampMoves, type Layout } from './layout';
 
 export const MAX_PEOPLE = 4;
 const BEAT = 4000;
@@ -26,6 +28,10 @@ type Body =
   | { type: 'table'; people: Person[]; bots: number; isOpen: boolean; game: Progress | null }
   | { type: 'round'; round: Round }
   | { type: 'actions'; key: string; start: number; actions: Action[] }
+  /** La table que quelqu'un arrange en ce moment, après `count` actions. Pour voir seulement. `layout` : où il la pose. */
+  | { type: 'draft'; key: string; count: number; table: TableSet[]; layout: Layout }
+  /** Des combinaisons changent de place. Permis à tous, à tout moment. */
+  | { type: 'layout'; key: string; layout: Layout }
   | { type: 'here'; name: string; tag?: string; game: Progress | null }
   | { type: 'bye' };
 /** `n` : grandit toujours, même après un redémarrage. `to` : pour un seul joueur. */
@@ -41,6 +47,8 @@ export interface RoomView {
   bots: number;
   /** Pourquoi l'on ne peut pas entrer, ou plus rester. */
   refused: 'full' | 'started' | 'closed' | null;
+  /** Où sont les combinaisons, les mêmes places pour tous. */
+  layout: Layout;
 }
 
 export interface RoomOptions {
@@ -73,6 +81,8 @@ export class Room {
   #unsubscribe: (() => void) | null = null;
   /** Actions que les autres ont déjà reçues de moi, ou moi d'eux. */
   #sent = 0;
+  /** Ma table en cours d'arrangement, ou celle du bot que je fais jouer. */
+  #draft: { count: number; table: TableSet[] } | null = null;
   #number = 0;
   #queue: Promise<void> = Promise.resolve();
   #beat: ReturnType<typeof setInterval>;
@@ -83,7 +93,7 @@ export class Room {
     const { code, isHost, me, name, tag } = options;
     const people = isHost ? [{ id: me, name, isHere: true, ...(tag && { tag }) }, ...(options.people ?? []).filter(({ id }) => id !== me)] : [];
     for (const { id } of people) this.#heardAt.set(id, this.#now());
-    this.#view = { code, isHost, me, isOnline: false, people, bots: options.bots ?? 0, refused: null };
+    this.#view = { code, isHost, me, isOnline: false, people, bots: options.bots ?? 0, refused: null, layout: {} };
     this.#beat = setInterval(() => this.beat(), BEAT);
   }
 
@@ -117,12 +127,39 @@ export class Room {
       this.#lookAround();
       this.#send({ type: 'here', name: this.#options.name, tag: this.#options.tag, game: this.#progress() });
     }
+    // Les derniers ont pu se perdre.
+    this.#sendDraft();
+    this.#sendLayout(isHost ? this.#view.layout : this.#mine());
+  }
+
+  /**
+   * Ma table telle que je la vois. Les autres voient mes tuiles se poser sans attendre la fin de mon tour,
+   * et bouger même hors de mon tour. `isMine` : j'ai fait un geste. Sinon, les places viennent du jeu, et ce sont celles de l'hôte qui comptent.
+   */
+  arrange = (table: TableSet[], places: Places, isMine: boolean): void => {
+    if (!this.#session) return;
+    const { isHost, me, layout } = this.#view;
+    const moved = isMine || isHost ? stampMoves(layout, table.map(({ id }) => id), places, me) : null;
+    if (moved) this.#show({ layout: { ...layout, ...moved } });
+    if (this.#session.view().phase === 'human' && this.#keepDraft(table)) this.#sendDraft();
+    else if (moved) this.#sendLayout(moved);
+  };
+
+  /** Faux si les autres la voient déjà ainsi. */
+  #keepDraft(table: TableSet[]): boolean {
+    const { state, match } = this.#session!.view();
+    const count = match.record.actions.length;
+    if (isSameTable(this.#draft?.count === count ? this.#draft.table : state.table, table)) return false;
+    this.#draft = { count, table };
+    return true;
   }
 
   /** La manche ouverte à l'écran. L'hôte l'annonce aux autres. */
   attach(session: GameSession): void {
     this.#unsubscribe?.();
+    if (this.#progress()?.key !== keyOf(session.view().match)) this.#show({ layout: {} });
     this.#session = session;
+    this.#draft = null;
     this.#sent = session.view().match.record.actions.length;
     this.#unsubscribe = session.subscribe(() => this.#publish());
     if (!this.#view.isHost || !this.isPlaying()) return;
@@ -175,8 +212,19 @@ export class Room {
     if (n <= (this.#lastNumber.get(from) ?? 0)) return;
     this.#lastNumber.set(from, n);
     if (to !== undefined && to !== me) return;
+    if (message.type === 'draft' || message.type === 'layout') return this.#watch(message);
     if (isHost) this.#asHost(message);
     else await this.#asGuest(message);
+  }
+
+  /** Les places de tous ; mais le brouillon seulement de celui dont c'est le tour, ou de l'hôte quand il fait jouer un bot. */
+  #watch(message: Message & { type: 'draft' | 'layout' }): void {
+    const { from, key } = message;
+    if (!this.#session || key !== this.#progress()!.key || this.#replaced.has(from) || this.#seatOf(from) === null) return;
+    const layout = mergeLayout(this.#view.layout, message.layout);
+    if (layout !== this.#view.layout) this.#show({ layout });
+    const { current } = this.#session.view().state;
+    if (message.type === 'draft' && (this.#seatOf(from) === current || from === this.#view.people[0]?.id)) this.#session.preview(message.count, message.table);
   }
 
   #asHost(message: Message): void {
@@ -266,6 +314,8 @@ export class Room {
   }
 
   #publish(): void {
+    const { phase, table } = this.#session!.view();
+    if (phase === 'moving' && this.#keepDraft(table)) this.#sendDraft();
     const count = this.#progress()!.count;
     if (count <= this.#sent) return;
     const from = this.#sent;
@@ -317,6 +367,22 @@ export class Room {
     const { match } = this.#session!.view();
     const { actions } = match.record;
     for (let from = start; from < actions.length; from += CHUNK) this.#send({ type: 'actions', key: keyOf(match), start: from, actions: actions.slice(from, from + CHUNK) }, to);
+  }
+
+  #sendDraft(): void {
+    const mine = this.#progress();
+    if (this.#draft && this.#draft.count === mine?.count) this.#send({ type: 'draft', key: mine.key, ...this.#draft, layout: this.#mine() });
+  }
+
+  /** Les places que j'ai choisies. */
+  #mine = (): Layout => Object.fromEntries(Object.entries(this.#view.layout).filter(([, { by }]) => by === this.#view.me));
+
+  /** Seulement les combinaisons encore sur la table. */
+  #sendLayout(layout: Layout): void {
+    if (!this.#session) return;
+    const { match, table } = this.#session.view();
+    const known = table.flatMap(({ id }) => (layout[id] ? [[id, layout[id]]] : []));
+    if (known.length > 0) this.#send({ type: 'layout', key: keyOf(match), layout: Object.fromEntries(known) });
   }
 
   #send(body: Body, to?: string): void {

@@ -9,7 +9,7 @@ export interface SessionView {
   match: Match;
   state: GameState;
   history: PublicEvent[];
-  /** La table à montrer : pendant le coup d'un bot, elle avance étape par étape. */
+  /** La table à montrer : pendant le coup d'un bot ou d'un ami, elle avance étape par étape. */
   table: TableSet[];
   phase: 'human' | 'thinking' | 'moving' | 'over';
   /** Tuiles posées par les adversaires depuis mon dernier tour. */
@@ -44,6 +44,17 @@ function lastIndexOf(history: readonly PublicEvent[], player: PlayerIndex): numb
 const actionOf = (move: EngineMove): Action => (move.type === 'play' ? { type: 'play', table: move.table } : move);
 
 const drawOrPass = ({ pool, hasDrawn }: GameState): { type: 'draw' | 'pass' } => ({ type: pool.length > 0 && !hasDrawn ? 'draw' : 'pass' });
+
+/** Toutes les tuiles de la table, plus certaines de la main de celui qui joue, chacune une fois. */
+function isDraftOf({ table, racks, current }: GameState, draft: unknown): draft is TableSet[] {
+  if (!Array.isArray(draft) || !draft.every((set) => typeof set?.id === 'string' && Array.isArray(set.tiles) && set.tiles.length > 0)) return false;
+  const tiles = (draft as TableSet[]).flatMap((set) => set.tiles);
+  const shown = new Set(tiles);
+  const known = table.flatMap((set) => set.tiles);
+  const allowed = new Set([...known, ...racks[current]!]);
+  return shown.size === tiles.length && new Set(draft.map(({ id }) => id)).size === draft.length
+    && known.every((tile) => shown.has(tile)) && tiles.every((tile) => allowed.has(tile));
+}
 
 export class GameSession {
   readonly #options: SessionOptions;
@@ -113,6 +124,16 @@ export class GameSession {
     }
     this.start();
     return true;
+  }
+
+  /**
+   * En ligne : la table telle qu'un autre joueur est en train de l'arranger, après `count` actions.
+   * Rien n'est joué : le coup validé, la pioche ou le brouillon suivant la remplace.
+   */
+  preview(count: number, table: TableSet[]): void {
+    const { match, state, phase } = this.#view;
+    if (phase !== 'thinking' || this.#running || count !== match.record.actions.length || !isDraftOf(state, table)) return;
+    this.#show({ ...this.#view, table });
   }
 
   dispose(): void {
@@ -292,6 +313,8 @@ export class GameSession {
     signal.throwIfAborted();
 
     if (move.type === 'play') {
+      // L'ami qu'il remplace a pu laisser un brouillon.
+      this.#show({ ...this.#view, table: state.table });
       for (const step of move.steps) {
         this.#show({ ...this.#view, phase: 'moving', table: applyStep(this.#view.table, step) });
         await pause('step', signal);
