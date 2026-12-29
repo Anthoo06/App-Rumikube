@@ -15,7 +15,8 @@ on:
         description: Pour publier, le nom de la version (v0.1.0)
 
 concurrency:
-  group: applications-${{ github.ref }}
+  # Publier n'arrête pas un essai en cours.
+  group: applications-${{ github.ref }}-${{ inputs.cible == 'publier' && 'publier' || 'essai' }}
   cancel-in-progress: true
 
 permissions:
